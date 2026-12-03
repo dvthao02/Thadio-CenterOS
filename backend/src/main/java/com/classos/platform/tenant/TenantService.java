@@ -18,7 +18,7 @@ import com.classos.common.web.PageResponse;
 import com.classos.audit.AuditAction;
 import com.classos.audit.AuditService;
 import com.classos.audit.ReasonCode;
-import com.classos.platform.membership.MembershipMapper;
+import com.classos.identity.membership.MembershipMapper;
 import com.classos.platform.provisioning.ProvisionJobMapper;
 
 // Cần mapper runtime nên không nạp trong tiến trình migration (profile migrate-platform).

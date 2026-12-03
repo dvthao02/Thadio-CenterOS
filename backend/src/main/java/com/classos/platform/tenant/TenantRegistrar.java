@@ -14,10 +14,10 @@ import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
 import com.classos.audit.AuditAction;
 import com.classos.audit.AuditService;
-import com.classos.platform.identity.User;
-import com.classos.platform.identity.UserService;
-import com.classos.platform.membership.MembershipService;
-import com.classos.platform.membership.TenantRole;
+import com.classos.identity.account.User;
+import com.classos.identity.account.UserService;
+import com.classos.identity.membership.MembershipService;
+import com.classos.identity.membership.TenantRole;
 import com.classos.platform.provisioning.ProvisionJobMapper;
 
 /**

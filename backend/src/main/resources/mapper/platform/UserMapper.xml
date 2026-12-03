@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
-<mapper namespace="com.classos.platform.identity.UserMapper">
+<mapper namespace="com.classos.identity.account.UserMapper">
 
 	<sql id="userColumns">
 		id, email, phone_e164, display_name, status, created_at, updated_at, version
 	</sql>
 
-	<select id="findById" resultType="com.classos.platform.identity.User">
+	<select id="findById" resultType="com.classos.identity.account.User">
 		SELECT <include refid="userColumns"/>
 		FROM platform.users
 		WHERE id = #{id}
 	</select>
 
-	<select id="findByEmail" resultType="com.classos.platform.identity.User">
+	<select id="findByEmail" resultType="com.classos.identity.account.User">
 		SELECT <include refid="userColumns"/>
 		FROM platform.users
 		WHERE email = #{email}
 	</select>
 
-	<select id="findByPhone" resultType="com.classos.platform.identity.User">
+	<select id="findByPhone" resultType="com.classos.identity.account.User">
 		SELECT <include refid="userColumns"/>
 		FROM platform.users
 		WHERE phone_e164 = #{phoneE164}
 	</select>
 
-	<insert id="insert" parameterType="com.classos.platform.identity.User">
+	<insert id="insert" parameterType="com.classos.identity.account.User">
 		INSERT INTO platform.users (id, email, phone_e164, display_name, status)
 		VALUES (#{id}, #{email}, #{phoneE164}, #{displayName}, #{status})
 	</insert>

@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
-<mapper namespace="com.classos.platform.membership.MembershipMapper">
+<mapper namespace="com.classos.identity.membership.MembershipMapper">
 
-	<select id="findByTenantAndUser" resultType="com.classos.platform.membership.Membership">
+	<select id="findByTenantAndUser" resultType="com.classos.identity.membership.Membership">
 		SELECT id, tenant_id, user_id, status, created_at, updated_at, version
 		FROM platform.memberships
 		WHERE tenant_id = #{tenantId} AND user_id = #{userId}
 	</select>
 
-	<insert id="insert" parameterType="com.classos.platform.membership.Membership">
+	<insert id="insert" parameterType="com.classos.identity.membership.Membership">
 		INSERT INTO platform.memberships (id, tenant_id, user_id, status)
 		VALUES (#{id}, #{tenantId}, #{userId}, #{status})
 	</insert>
@@ -38,7 +38,7 @@
 		  AND m.user_id &lt;&gt; #{excludedUserId}
 	</select>
 
-	<select id="findActiveOwners" resultType="com.classos.platform.membership.OwnerRow">
+	<select id="findActiveOwners" resultType="com.classos.identity.membership.OwnerRow">
 		SELECT u.id AS user_id, u.display_name
 		FROM platform.memberships m
 		JOIN platform.membership_roles mr ON mr.membership_id = m.id

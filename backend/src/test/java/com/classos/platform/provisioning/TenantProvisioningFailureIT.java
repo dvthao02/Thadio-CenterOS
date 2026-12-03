@@ -21,7 +21,7 @@ import org.springframework.beans.factory.annotation.Value;
 
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
-import com.classos.platform.identity.UserService;
+import com.classos.identity.account.UserService;
 import com.classos.platform.tenant.CreateTenantRequest;
 import com.classos.platform.tenant.TenantDetailResponse;
 import com.classos.platform.tenant.TenantRegistrationService;

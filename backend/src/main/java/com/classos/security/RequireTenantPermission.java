@@ -5,6 +5,7 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import com.classos.identity.access.Permission;
 
 /**
  * Bắt buộc trên mọi handler dưới {@code /api/v1/tenants/{tenantId}/...} (có test chốt chặn).

@@ -12,7 +12,7 @@ import org.springframework.security.authorization.method.AuthorizationIntercepto
 import org.springframework.security.authorization.method.AuthorizationManagerBeforeMethodInterceptor;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
-import com.classos.platform.membership.AccessService;
+import com.classos.identity.membership.AccessService;
 
 /** Gắn kiểm quyền vào mọi method có {@link RequireTenantPermission} hoặc {@link RequirePlatformPermission}. */
 @Configuration(proxyBeanMethods = false)

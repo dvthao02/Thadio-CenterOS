@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
-<mapper namespace="com.classos.platform.identity.SessionMapper">
+<mapper namespace="com.classos.identity.account.SessionMapper">
 
-	<insert id="insert" parameterType="com.classos.platform.identity.UserSession">
+	<insert id="insert" parameterType="com.classos.identity.account.UserSession">
 		INSERT INTO platform.sessions (id, user_id, token_hash, created_at, last_seen_at, expires_at, absolute_expires_at)
 		VALUES (#{id}, #{userId}, #{tokenHash}, #{createdAt}, #{lastSeenAt}, #{expiresAt}, #{absoluteExpiresAt})
 	</insert>
 
-	<select id="findActiveByTokenHash" resultType="com.classos.platform.identity.UserSession">
+	<select id="findActiveByTokenHash" resultType="com.classos.identity.account.UserSession">
 		SELECT s.id, s.user_id, s.token_hash, s.created_at, s.last_seen_at, s.expires_at, s.absolute_expires_at, s.revoked_at
 		FROM platform.sessions s
 		JOIN platform.users u ON u.id = s.user_id

@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.classos.tenancy.registry.TenantStatus;
 import com.classos.common.web.PageResponse;
-import com.classos.security.Permission;
+import com.classos.identity.access.Permission;
 import com.classos.security.RequirePlatformPermission;
 
 import jakarta.validation.Valid;

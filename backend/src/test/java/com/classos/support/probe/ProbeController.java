@@ -10,8 +10,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.classos.security.AccessContext;
-import com.classos.security.Permission;
+import com.classos.identity.access.AccessContext;
+import com.classos.identity.access.Permission;
 import com.classos.security.RequirePlatformPermission;
 import com.classos.security.RequireTenantPermission;
 

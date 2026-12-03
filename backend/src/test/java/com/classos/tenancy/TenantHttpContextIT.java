@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
-import com.classos.platform.identity.UserService;
+import com.classos.identity.account.UserService;
 import com.classos.support.AbstractTenantIT;
 import com.classos.support.RbacFixtures;
 import com.classos.support.TestHttpClient;

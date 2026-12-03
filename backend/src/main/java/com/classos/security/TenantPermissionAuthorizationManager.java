@@ -16,10 +16,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
+import com.classos.identity.access.AccessContext;
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
 import com.classos.common.auth.AuthenticatedUser;
-import com.classos.platform.membership.AccessService;
+import com.classos.identity.membership.AccessService;
 
 /**
  * Kiểm quyền cho {@link RequireTenantPermission}. {@code tenantId} chỉ lấy từ đường dẫn rồi đối chiếu với membership trong DB;

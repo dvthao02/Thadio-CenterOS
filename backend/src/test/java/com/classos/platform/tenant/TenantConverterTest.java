@@ -41,7 +41,7 @@ class TenantConverterTest {
 	@Test
 	@DisplayName("Chuyển chủ tổ chức chỉ gồm id và tên hiển thị")
 	void shouldMapOwnerToResponse() {
-		com.classos.platform.membership.OwnerRow row = new com.classos.platform.membership.OwnerRow();
+		com.classos.identity.membership.OwnerRow row = new com.classos.identity.membership.OwnerRow();
 		UUID userId = UUID.randomUUID();
 		row.setUserId(userId);
 		row.setDisplayName("Cô Lan");

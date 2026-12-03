@@ -3,7 +3,7 @@ package com.classos.platform.tenant;
 import org.mapstruct.Mapper;
 
 import com.classos.tenancy.registry.Tenant;
-import com.classos.platform.membership.OwnerRow;
+import com.classos.identity.membership.OwnerRow;
 import com.classos.platform.provisioning.ProvisionJob;
 
 /**

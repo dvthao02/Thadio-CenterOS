@@ -27,12 +27,12 @@ import com.zaxxer.hikari.HikariDataSource;
  * nên không bao giờ giữ credential runtime.
  *
  * <p>Cấu hình tường minh theo từng DataSource để thêm pool tenant (TASK-011) mà không phải làm lại.
- * Chỉ quét mapper trong các gói platform-schema ({@code com.classos.platform}, {@code com.classos.audit}, {@code com.classos.tenancy.registry}).
+ * Chỉ quét mapper trong các gói platform-schema ({@code com.classos.platform}, {@code com.classos.audit}, {@code com.classos.tenancy.registry}, {@code com.classos.identity}).
  */
 @Configuration(proxyBeanMethods = false)
 @Profile("!migrate-platform")
 @MapperScan(
-		basePackages = {"com.classos.platform", "com.classos.audit", "com.classos.tenancy.registry"},
+		basePackages = {"com.classos.platform", "com.classos.audit", "com.classos.tenancy.registry", "com.classos.identity"},
 		annotationClass = org.apache.ibatis.annotations.Mapper.class,
 		sqlSessionTemplateRef = "platformSqlSessionTemplate")
 public class PlatformPersistenceConfig {

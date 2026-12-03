@@ -15,7 +15,8 @@ import org.springframework.security.web.authentication.session.NullAuthenticated
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
-import com.classos.platform.identity.SessionService;
+import com.classos.identity.account.AuthProperties;
+import com.classos.identity.account.SessionService;
 
 /**
  * Chuỗi bảo mật duy nhất của ứng dụng (ADR-009, ADR-013). Mặc định từ chối: chỉ health, lấy CSRF và đăng nhập
@@ -29,7 +30,7 @@ class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, SessionService sessionService,
-			SecurityProperties properties, ProblemSecurityHandler problemHandler) throws Exception {
+			AuthProperties properties, ProblemSecurityHandler problemHandler) throws Exception {
 		CookieCsrfTokenRepository csrfRepository = CookieCsrfTokenRepository.withHttpOnlyFalse();
 		csrfRepository.setCookieCustomizer(cookie -> cookie
 				.secure(properties.cookieSecure())

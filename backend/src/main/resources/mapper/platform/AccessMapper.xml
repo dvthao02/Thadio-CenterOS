@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
-<mapper namespace="com.classos.platform.membership.AccessMapper">
+<mapper namespace="com.classos.identity.membership.AccessMapper">
 
-	<select id="findActiveMembership" resultType="com.classos.platform.membership.TenantAccessRow">
+	<select id="findActiveMembership" resultType="com.classos.identity.membership.TenantAccessRow">
 		SELECT m.id AS membership_id, t.status AS tenant_status
 		FROM platform.memberships m
 		JOIN platform.tenants t ON t.id = m.tenant_id
@@ -12,7 +12,7 @@
 		  AND m.status = 'ACTIVE'
 	</select>
 
-	<select id="findRoleScopes" resultType="com.classos.platform.membership.RoleScopeRow">
+	<select id="findRoleScopes" resultType="com.classos.identity.membership.RoleScopeRow">
 		SELECT r.code AS role_code, r.data_scope
 		FROM platform.membership_roles mr
 		JOIN platform.roles r ON r.code = mr.role_code AND r.scope = mr.role_scope
@@ -33,7 +33,7 @@
 		WHERE upr.user_id = #{userId}
 	</select>
 
-	<select id="findMyMemberships" resultType="com.classos.platform.membership.MyMembershipRow">
+	<select id="findMyMemberships" resultType="com.classos.identity.membership.MyMembershipRow">
 		SELECT t.id AS tenant_id, t.slug, mr.role_code
 		FROM platform.memberships m
 		JOIN platform.tenants t ON t.id = m.tenant_id
@@ -44,7 +44,7 @@
 		ORDER BY t.slug, mr.role_code
 	</select>
 
-	<select id="findTenantRolePermissions" resultType="com.classos.platform.membership.RolePermissionRow">
+	<select id="findTenantRolePermissions" resultType="com.classos.identity.membership.RolePermissionRow">
 		SELECT role_code, permission_code
 		FROM platform.role_permissions
 		WHERE scope = 'TENANT'

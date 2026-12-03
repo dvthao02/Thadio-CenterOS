@@ -5,7 +5,7 @@ import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
 
-import com.classos.platform.identity.UserService;
+import com.classos.identity.account.UserService;
 import com.classos.platform.provisioning.TenantProvisioningService;
 import com.classos.platform.tenant.CreateTenantRequest;
 import com.classos.platform.tenant.TenantRegistrationService;

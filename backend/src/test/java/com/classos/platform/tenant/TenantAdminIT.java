@@ -18,9 +18,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 
-import com.classos.platform.identity.UserService;
-import com.classos.platform.membership.MembershipService;
-import com.classos.platform.membership.TenantRole;
+import com.classos.identity.account.UserService;
+import com.classos.identity.membership.MembershipService;
+import com.classos.identity.membership.TenantRole;
 import com.classos.support.AbstractIntegrationTest;
 import com.classos.support.RbacFixtures;
 import com.classos.support.TestHttpClient;

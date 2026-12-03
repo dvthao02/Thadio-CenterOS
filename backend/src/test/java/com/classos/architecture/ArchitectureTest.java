@@ -1,5 +1,6 @@
 package com.classos.architecture;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
@@ -71,10 +72,67 @@ class ArchitectureTest {
 	}
 
 	@Test
-	@DisplayName("tenancy không phụ thuộc platform (registry tenant nằm trong tenancy; platform dùng lại nó)")
-	void shouldKeepTenancyIndependentOfPlatform() {
+	@DisplayName("tenancy chỉ phụ thuộc common (identity đọc context tenant qua TenantScoped, không ngược lại)")
+	void shouldKeepTenancyDependingOnCommonOnly() {
 		noClasses().that().resideInAPackage("com.classos.tenancy..")
+				.should().dependOnClassesThat().resideInAnyPackage(
+						"com.classos.identity..", "com.classos.security..", "com.classos.audit..",
+						"com.classos.platform..", "com.classos.management..", "com.classos.learning..")
+				.check(classes);
+	}
+
+	@Test
+	@DisplayName("identity chỉ dùng common, audit và tenancy (không biết security hay các cổng)")
+	void shouldKeepIdentityBelowSecurityAndPortals() {
+		noClasses().that().resideInAPackage("com.classos.identity..")
+				.should().dependOnClassesThat().resideInAnyPackage(
+						"com.classos.security..", "com.classos.platform..", "com.classos.management..",
+						"com.classos.learning..")
+				.check(classes);
+	}
+
+	@Test
+	@DisplayName("security chỉ dùng common và identity (không biết platform hay các cổng)")
+	void shouldKeepSecurityBelowPortals() {
+		noClasses().that().resideInAPackage("com.classos.security..")
+				.should().dependOnClassesThat().resideInAnyPackage(
+						"com.classos.platform..", "com.classos.management..", "com.classos.learning..")
+				.check(classes);
+	}
+
+	@Test
+	@DisplayName("management và learning không phụ thuộc platform; learning không chạm Mapper của management")
+	void shouldKeepTenantPortalsApartFromPlatform() {
+		noClasses().that().resideInAnyPackage("com.classos.management..", "com.classos.learning..")
 				.should().dependOnClassesThat().resideInAPackage("com.classos.platform..")
+				.allowEmptyShould(true)
+				.check(classes);
+		noClasses().that().resideInAPackage("com.classos.learning..")
+				.should().dependOnClassesThat().haveSimpleNameEndingWith("Mapper")
+				.andShould().dependOnClassesThat().resideInAPackage("com.classos.management..")
+				.allowEmptyShould(true)
+				.check(classes);
+	}
+
+	@Test
+	@DisplayName("Các module cấp cao (common, tenancy, audit, identity, security, platform...) không có vòng phụ thuộc")
+	void shouldHaveNoCyclesBetweenModules() {
+		slices().matching("com.classos.(*)..").should().beFreeOfCycles().check(classes);
+	}
+
+	@Test
+	@DisplayName("Các package con của identity không có vòng phụ thuộc")
+	void shouldHaveNoCyclesBetweenIdentityPackages() {
+		slices().matching("com.classos.identity.(*)..").should().beFreeOfCycles().check(classes);
+	}
+
+	@Test
+	@DisplayName("Mỗi @Mapper nằm trong đúng một nhóm quét: platform-schema hoặc tenant-schema")
+	void shouldPlaceEveryMapperInAScannedPackage() {
+		classes().that().areAnnotatedWith(org.apache.ibatis.annotations.Mapper.class)
+				.should().resideInAnyPackage(
+						"com.classos.platform..", "com.classos.audit..", "com.classos.tenancy.registry..",
+						"com.classos.identity..", "com.classos.management..", "com.classos.learning..")
 				.check(classes);
 	}
 

@@ -6,12 +6,10 @@ import java.util.UUID;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 
-import com.classos.security.AccessContext;
-
 /**
  * Cho biết transaction tenant sắp bắt đầu thuộc tenant nào. Chỉ có hai nguồn, cả hai đều do server xác lập:
  * <ol>
- * <li>request web: {@link AccessContext} do bộ kiểm quyền đặt vào request SAU khi kiểm membership, quyền và trạng thái tenant;</li>
+ * <li>request web: {@link TenantScoped} (AccessContext) do bộ kiểm quyền đặt vào request SAU khi kiểm membership, quyền và trạng thái tenant;</li>
  * <li>job nền và test: một scope tường minh qua {@link #open(UUID)} (try-with-resources).</li>
  * </ol>
  * Hai nguồn cùng có mà khác tenant thì ném lỗi. Luồng khác (async, executor) không thừa kế nguồn nào, nên đóng cửa.
@@ -79,8 +77,8 @@ public class TenantContextSource {
 		if (attributes == null) {
 			return null;
 		}
-		Object value = attributes.getAttribute(AccessContext.REQUEST_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
-		return value instanceof AccessContext context ? context.tenantId() : null;
+		Object value = attributes.getAttribute(TenantScoped.REQUEST_ATTRIBUTE, RequestAttributes.SCOPE_REQUEST);
+		return value instanceof TenantScoped scoped ? scoped.tenantId() : null;
 	}
 
 }
