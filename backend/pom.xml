@@ -19,6 +19,8 @@
 		<!-- Không nằm trong BOM của Spring Boot nên khóa tại đây (TASK-006). MyBatis starter 4.1.0 dựng trên Spring Boot 4.1.0. -->
 		<mybatis-spring-boot.version>4.1.0</mybatis-spring-boot.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
+		<!-- Không nằm trong BOM của Spring Boot; chỉ dùng trong test để bảo vệ hướng phụ thuộc giữa các module (TASK-011B). -->
+		<archunit.version>1.5.1</archunit.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -88,6 +90,12 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.tngtech.archunit</groupId>
+			<artifactId>archunit</artifactId>
+			<version>${archunit.version}</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
