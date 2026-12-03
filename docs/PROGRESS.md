@@ -1,7 +1,7 @@
 # ClassOS Progress
 
 - Current phase: Foundation (backend)
-- Current task: chưa bắt đầu TASK-012 (TASK-001 đến 011 DONE, 2026-12-03; ADR-001 đến ADR-017 trong DECISIONS.md; Git đã khởi tạo, chưa commit)
+- Current task: chưa bắt đầu TASK-012 (TASK-001 đến 011B DONE, 2026-12-03; ADR-001 đến ADR-018; Git: baseline trên `main`, TASK-011B trên nhánh `feature/TASK-011B-architecture`, chưa merge, chưa push)
 - Approved decisions:
   - ADR-001: phương án A (Java Spring Boot) — docs/DECISIONS.md
   - ADR-002: quy tắc đặt tên N1–N11, `sessions` → `class_sessions` — docs/CONVENTIONS.md
@@ -35,4 +35,8 @@
 - Nợ đã ghi vào ADR-016: lệnh migrate mọi tenant ACTIVE khi có migration tenant mới (cần trước TASK-014); schema chưa là ranh giới cứng vì `classos_tenant` đọc được mọi schema tenant (TASK-012).
 - TASK-011 DONE (2026-12-03), ADR-017. Verification thật: `.\mvnw.cmd -B verify` → BUILD SUCCESS; unit `Tests run: 115`, integration `Tests run: 185, Failures: 0, Errors: 0, Skipped: 0` (PostgreSQL 18.7 thật qua Testcontainers). Thử đột biến: 5 đột biến chính đều bị test bắt; 1 đột biến tương đương (kiểm tra thừa trong TenantExecutor, giữ làm lớp phòng thủ thứ hai).
 - Chạy tay: lần đầu API không khởi động vì `classpath:mapper/tenant/*.xml` lỗi khi chưa có thư mục (test không thấy vì test có XML thăm dò); sửa thành `classpath*:`, API lên UP với hai pool. Từ nay API cần `CLASSOS_DB_TENANT_PASSWORD` (đã có trong `.env.example`).
+- TASK-011B DONE (2026-12-03), ADR-018. Chỉ di chuyển package, không đổi API/DB/hành vi. Verification thật: `.\mvnw.cmd -B verify` → BUILD SUCCESS; unit `Tests run: 128`, integration `Tests run: 185, Failures: 0, Errors: 0, Skipped: 0` (baseline 115 + 185; thêm 12 test ArchUnit và 1 test guard mapper). SHA-256 6 file migration không đổi; thử lại 3 đột biến tenant isolation đều bị bắt; chạy tay API: health UP, 401 khi chưa đăng nhập, không lỗi trong log.
+- Cấu trúc mới: ba vùng `platform` / `management` / `learning`; module nền `common`, `tenancy` (+`registry`), `audit`, `identity` (`account`, `membership`, `access`), `security`. 6 vòng phụ thuộc đã phá, ArchUnit bảo vệ (`ArchitectureTest`). `management` và `learning` chưa có code (từ TASK-014 và TASK-024). Xem README mục "Bản đồ mã nguồn".
+- Git: commit baseline `8b108e3` trên `main`; nhánh `feature/TASK-011B-architecture` gồm 5 commit refactor, 1 commit test, 1 commit tài liệu. Danh tính Git đặt cục bộ trong repo (không đụng cấu hình toàn máy). Docker Desktop từng tắt khiến 185 IT lỗi môi trường; bật lại thì xanh.
+- Câu hỏi mở mới: Q14 (subdomain tenant và cookie), Q15 (đường dẫn API Learning), Q16 (audit cục bộ trong tenant), Q17 (tài khoản học sinh).
 - Next task: TASK-012 Tenant isolation gate (ma trận đối kháng SEC-002/003/004/006, DB-001/002, review độc lập, quyết định về role-per-tenant). Cần lập kế hoạch và PO duyệt.

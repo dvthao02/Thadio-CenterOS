@@ -2,7 +2,7 @@
 
 Nền tảng SaaS quản lý hoạt động giáo dục ngoài nhà trường (gia sư, lớp dạy thêm, trung tâm nhỏ). Giá trị cốt lõi của MVP: **điểm danh → tính học phí → gửi thông báo → ghi nhận thanh toán**.
 
-> Trạng thái: đang xây dựng nền tảng backend (TASK-001 đến TASK-011 xong). Chưa có API nghiệp vụ giáo dục, chưa có frontend. Xem [docs/PROGRESS.md](docs/PROGRESS.md) để biết kết quả kiểm tra thực tế; các tài liệu thiết kế khác là ý định, chưa phải hệ thống đã kiểm thử.
+> Trạng thái: đang xây dựng nền tảng backend (TASK-001 đến TASK-011B xong). Chưa có API nghiệp vụ giáo dục, chưa có frontend. Xem [docs/PROGRESS.md](docs/PROGRESS.md) để biết kết quả kiểm tra thực tế; các tài liệu thiết kế khác là ý định, chưa phải hệ thống đã kiểm thử.
 
 ## Đọc theo thứ tự
 1. [AGENTS.md](AGENTS.md): blueprint và quy tắc làm việc (cũng là hướng dẫn cho Claude Code/Codex qua [CLAUDE.md](CLAUDE.md)).
@@ -14,6 +14,26 @@ Nền tảng SaaS quản lý hoạt động giáo dục ngoài nhà trường (g
 
 ## Công nghệ
 Spring Boot 4.1.3 (Java 21) + MyBatis + MapStruct + PostgreSQL 18 (schema theo từng tenant) + Flyway; Next.js sẽ thêm ở TASK-013. Phiên bản đã khóa: xem [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Bản đồ mã nguồn
+
+Mở `classOS.code-workspace` trong VS Code để thấy các khối: backend, docs, infra, gốc dự án. Mọi tên vùng dùng thống nhất ở backend, frontend và tài liệu (ADR-018).
+
+| Vùng / module | Thư mục (`backend/src/main/java/com/classos/`) | Nội dung |
+|---|---|---|
+| **platform** (Admin Portal) | `platform/` | Quản trị tổ chức, provisioning schema, migration (sau này: gói, thuê bao, cài đặt) |
+| **management** (Management Portal) | `management/` | Nghiệp vụ trong schema từng tổ chức: học viên, lớp, điểm danh, học phí (từ TASK-014; chưa có code) |
+| **learning** (Learning Portal) | `learning/` | Lớp API mỏng cho học sinh, người học, phụ huynh; gọi lại service của `management` (TASK-024; chưa có code) |
+| nền: `common` | `common/` | Lỗi chuẩn, traceId, phân trang, `AuthenticatedUser`, cấu hình pool platform |
+| nền: `tenancy` | `tenancy/` | Tenant context, `TenantTransactionManager` (`search_path` theo transaction), `registry/` (dữ liệu đăng ký tenant) |
+| nền: `audit` | `audit/` | Nhật ký `platform.audit_events`, ghi cùng transaction |
+| nền: `identity` | `identity/` | `account/` (người dùng, phiên), `membership/` (membership, role), `access/` (permission, data scope) |
+| nền: `security` | `security/` | Bộ lọc đăng nhập, `@Require...Permission`, kiểm quyền |
+
+- SQL: `backend/src/main/resources/mapper/platform/` (schema platform) và `mapper/tenant/` (schema từng tenant); migration ở `db/migration/platform/` và `db/migration/tenant/`.
+- Hướng phụ thuộc: `common ← tenancy, audit ← identity ← security ← platform`; `management` dùng nền; `learning` dùng nền và service của `management`. Không có vòng; `ArchitectureTest` bảo vệ.
+- Frontend (TASK-013) sẽ là một ứng dụng Next.js với ba route group `(platform)`, `(management)`, `(learning)`.
+- Test: `backend/src/test/java/com/classos/` theo cùng cấu trúc; test tích hợp (`*IT`) cần Docker.
 
 ## Chạy dự án
 Yêu cầu: JDK 21 (đặt `JAVA_HOME`). Maven đã có sẵn qua Maven Wrapper.

@@ -56,13 +56,13 @@ Thành công của pilot: có 3–5 giáo viên dùng thử; hoàn tất một c
 
 | Portal | Người dùng | Chức năng |
 |---|---|---|
-| Platform Admin | Nhân sự vận hành ClassOS | Tenant, gói dịch vụ, thuê bao, provisioning, migration, audit, trạng thái hệ thống |
-| Center Portal | Chủ cơ sở, quản lý, giáo viên, kế toán | Học viên, phụ huynh, lớp, lịch học, điểm danh, học phí, thu tiền, báo cáo |
-| Parent Portal | Phụ huynh/học viên được cấp quyền | Lịch học, chuyên cần, khoản phải thu, lịch sử thanh toán, thông báo |
+| Admin Portal (vùng `platform`) | Nhân sự vận hành ClassOS | Tenant, gói dịch vụ, thuê bao, provisioning, migration, audit, trạng thái hệ thống |
+| Management Portal (vùng `management`) | Chủ tổ chức, quản lý, giáo viên, kế toán | Học viên, người giám hộ, lớp, lịch học, điểm danh, học phí, thu tiền, báo cáo |
+| Learning Portal (vùng `learning`) | Học sinh, người học, phụ huynh/người giám hộ được cấp quyền | Lịch học, chuyên cần, khoản phải thu, lịch sử thanh toán, thông báo |
 
-Ba cổng độc lập về phạm vi quyền. MVP có thể dùng một ứng dụng Next.js với ba route group; tách thành ba ứng dụng/deployment khi có nhu cầu. Không dựa vào route group hay ẩn nút frontend để bảo mật API.
+Ba cổng độc lập về phạm vi quyền. MVP dùng **một** ứng dụng Next.js với ba route group (ADR-018); tách thành nhiều ứng dụng/deployment chỉ khi có nhu cầu thực tế. Không dựa vào route group hay ẩn nút frontend để bảo mật API. Tên vùng dùng thống nhất ở backend (`platform`, `management`, `learning`), frontend (route group) và tài liệu; không dùng `family`, `parent`, `member`, `center`, `workspace` làm tên vùng. Vai trò nghiệp vụ `GUARDIAN` giữ nguyên; người dùng Learning Portal không mặc định là phụ huynh (học sinh, người học trưởng thành có thể được thêm sau, chưa thuộc MVP).
 
-Tên miền minh họa: `admin.classos.vn`, `app.classos.vn`, `parent.classos.vn`. Chưa xác minh hoặc đăng ký tên miền.
+Tên miền minh họa: `admin.classos.vn`, `app.classos.vn`, `parent.classos.vn` (nháp cũ; hướng mới là mỗi tenant một subdomain, xem `docs/OPEN_QUESTIONS.md`). Chưa xác minh hoặc đăng ký tên miền.
 
 ## 3. Technology stack (ADR-001, đề xuất thay thế Rust v0.2 — chờ người dùng chốt qua Decision Gate §3.1)
 
@@ -159,8 +159,8 @@ Quy tắc đặt tên phải được chốt một lần, ghi vào `docs/CONVENT
 ```mermaid
 flowchart TD
     A[Platform Admin] --> W[Next.js]
-    B[Center Portal] --> W
-    C[Parent Portal] --> W
+    B[Management Portal] --> W
+    C[Learning Portal] --> W
     W --> API[Spring Boot REST API]
     API --> SEC[Spring Security and Tenant Resolver]
     SEC --> P[Platform Services]
@@ -188,7 +188,7 @@ Luồng thông thường: Controller → Service → MyBatis Mapper → PostgreS
 | M05 | Classroom & Enrollment | Lớp, ghi danh, ngày hiệu lực, trạng thái | Chuyển lớp nâng cao, danh sách chờ |
 | M06 | Schedule & Attendance | Buổi học, điểm danh, hủy buổi | Lịch lặp phức tạp, học bù nâng cao |
 | M07 | Tuition & Payment | Chính sách theo buổi/tháng, hóa đơn, phiếu thu, công nợ | Theo khóa/gói, tích hợp thanh toán |
-| M08 | Parent Portal | Tra cứu có xác thực, chia sẻ thông báo | Bài tập, điểm, nhận xét, thông báo tự động |
+| M08 | Learning Portal | Tra cứu có xác thực, chia sẻ thông báo | Bài tập, điểm, nhận xét, thông báo tự động |
 | M09 | Report | Báo cáo cơ bản, CSV | Excel nâng cao, dashboard BI |
 | M10 | Subscription | Gói dùng thử, gói dịch vụ, kích hoạt thủ công | Thanh toán SaaS tự động |
 | M11 | Staff & Payroll | Hồ sơ giáo viên và phân công tối thiểu | Chấm công, lương, thưởng |
@@ -354,56 +354,60 @@ backend/src/main/resources/db/migration/
 
 Hai bộ migration và lịch sử Flyway riêng. Platform migration chạy có kiểm soát; tenant migration chạy theo schema với `defaultSchema` và locations riêng, qua worker credential. Dùng lock/idempotency để không tạo tenant đồng thời hai lần. Retry phải kiểm tra trạng thái thực, không xóa schema để làm lại tùy tiện. Chỉ ACTIVE khi khởi tạo và migration thành công. Không sửa migration đã apply; tạo migration mới. Trước rollout nhiều tenant: backup, canary, giới hạn concurrency, ghi version/lỗi, đánh giá app tương thích schema cũ/mới; khi không tương thích, chặn tenant bị ảnh hưởng cho đến khi khôi phục. Không tự động chạy Flyway clean trên môi trường có dữ liệu thật.
 
-## 7. Source code mục tiêu (không tạo toàn bộ ngay)
+## 7. Source code mục tiêu (không tạo toàn bộ ngay; ADR-018)
+
+Chỉ tạo package/module khi có nghiệp vụ thật. Tên vùng thống nhất: `platform` (Admin Portal), `management` (Management Portal), `learning` (Learning Portal).
 
 ```text
 classos/
-  AGENTS.md
-  CLAUDE.md
-  README.md
-  .gitignore
-  .env.example
+  AGENTS.md  CLAUDE.md  README.md  .gitignore  .env.example  compose.yml
+  classOS.code-workspace
   docs/
-  frontend/
-    app/
-      (platform)/
-      (center)/
-      (parent)/
-    components/
-    features/
-    lib/api/
+  infra/
+  frontend/                     # một ứng dụng Next.js (TASK-013), chưa tạo
+    src/
+      app/                      # route group không tạo URL segment: thiết kế URL rõ ràng
+        (public)/               # /
+        (auth)/                 # /login
+        (platform)/             # Admin Portal
+        (management)/           # /manage/...
+        (learning)/             # /learning/...
+      features/{platform,management,learning}/
+      components/  hooks/  lib/  services/  types/  styles/
+    public/  package.json
   backend/
-    pom.xml
-    mvnw
-    mvnw.cmd
+    pom.xml  mvnw  mvnw.cmd
     src/main/java/com/classos/
       ClassOsApplication.java
-      common/                 # config, errors, pagination
-      security/               # auth, RBAC, data scope
-      tenancy/                # resolver, transaction, provisioning
-      platform/               # tenant, plan, subscription, audit
-      modules/
-        branch/
-        student/
-        guardian/
-        teacher/
-        classroom/
-        enrollment/
-        schedule/
-        attendance/
-        tuition/
-        payment/
-        report/
+      # --- bốn module nền (không phụ thuộc cổng) ---
+      common/                   # lỗi chuẩn, web (traceId, phân trang), auth (AuthenticatedUser), persistence (pool platform)
+      tenancy/                  # tenant context, TenantRegistry, TenantTransactionManager, search_path
+        registry/               #   Tenant, TenantStatus, TenantMapper (dữ liệu đăng ký tenant, schema platform)
+      audit/                    # platform.audit_events, ghi cùng transaction
+      identity/
+        account/                #   người dùng, mật khẩu, phiên đăng nhập, AuthProperties
+        membership/             #   membership, role, AccessService
+        access/                 #   Permission, DataScope, AccessContext
+      security/                 # bộ lọc, @Require...Permission, kiểm quyền
+      # --- ba vùng ---
+      platform/                 # Admin Portal
+        tenant/ provisioning/ migration/    # (sau này: subscription, billing, setting)
+      management/               # Management Portal: nghiệp vụ trong schema tenant (từ TASK-014)
+        branch/ student/ guardian/ teacher/ classroom/ enrollment/ schedule/ attendance/ invoice/ payment/ report/
+      learning/                 # Learning Portal: lớp API mỏng, gọi lại service của management
     src/main/resources/
-      mapper/platform/
-      mapper/tenant/
-      db/migration/platform/
-      db/migration/tenant/
+      mapper/platform/  mapper/tenant/
+      db/migration/platform/  db/migration/tenant/
       application.yml
     src/test/java/com/classos/
-  infra/
-  compose.yml
+  .github/                      # CI (sau này)
 ```
+
+**Hướng phụ thuộc (được ArchUnit bảo vệ trong `ArchitectureTest`):** `common ← tenancy`, `common ← audit`, `tenancy, audit ← identity ← security ← platform`; `management` dùng nền (không dùng `platform`); `learning` dùng nền và service công khai của `management` (không chạm Mapper của `management`). Không có vòng phụ thuộc. `audit` nằm cấp cao (không trong `platform`) vì `identity` ghi audit trong cùng transaction.
+
+**Hai nhóm mapper:** pool platform quét `platform`, `audit`, `tenancy.registry`, `identity` (XML ở `mapper/platform`); pool tenant quét `management`, `learning` (XML ở `mapper/tenant`). Hai nhóm không giao nhau.
+
+**Cấu trúc bên trong một module:** module hiện có giữ phẳng theo tính năng. Module mới từ TASK-014 có thể dùng `controller/ service/ mapper/ entity/ dto/{request,response}/ converter/ validator/` khi đủ lớn; không bắt buộc, không tạo interface/abstraction nếu không có giá trị.
 
 Ví dụ module `student`: controller, service, mapper, converter, entity, dto/request, dto/response. Không cần interface Service + ServiceImpl mặc định. MyBatis `@Mapper` là `org.apache.ibatis.annotations.Mapper`, MapStruct là `org.mapstruct.Mapper`. Converter không tự gán quyền/tenant hoặc copy trường nhạy cảm từ request; service quản lý field phía server. Mapper dùng `#{...}` bind parameter; sort column và identifier động chỉ từ whitelist server. Không dùng `${...}` với input người dùng.
 
@@ -427,7 +431,7 @@ Design patterns: MVC, Service Layer, Data Mapper, DTO, DI; Strategy cho học ph
 | POST | /api/v1/tenants/{tenantId}/invoices/drafts | tuition.manage |
 | POST | /api/v1/tenants/{tenantId}/invoices/{id}/finalize | tuition.finalize |
 | POST | /api/v1/tenants/{tenantId}/payments | payment.record + idempotency |
-| GET | /api/v1/tenants/{tenantId}/parent/children | guardian relationship |
+| GET | /api/v1/tenants/{tenantId}/learning/children | guardian relationship |
 
 API naming ở đây là đề xuất; hợp đồng chính thức đặt tại `docs/openapi.yaml`. Dùng HTTP status phù hợp, validation server-side, pagination và filter có giới hạn. Lỗi dùng Problem Details (RFC 9457), code ổn định, traceId, không lộ stacktrace hay SQL. Dữ liệu tiền truyền theo quy ước nhất quán (ví dụ decimal string + currency), không làm tròn bằng JavaScript float.
 
@@ -437,9 +441,9 @@ Authentication MVP đề xuất session cookie HttpOnly, Secure khi HTTPS, SameS
 
 | Portal | Màn hình MVP |
 |---|---|
-| Platform | Login, tenant list/detail, provisioning status/retry, plan/subscription, migration status, audit |
-| Center | Dashboard, danh sách học viên, lớp, lịch học, điểm danh mobile-first, học phí, công nợ, thu tiền, settings |
-| Parent | Xác thực, chọn con, lịch học, chuyên cần, hóa đơn và lịch sử thu tiền |
+| Platform (Admin Portal) | Login, tenant list/detail, provisioning status/retry, plan/subscription, migration status, audit |
+| Management | Dashboard, danh sách học viên, lớp, lịch học, điểm danh mobile-first, học phí, công nợ, thu tiền, settings |
+| Learning | Xác thực, chọn học sinh (khi là người giám hộ), lịch học, chuyên cần, hóa đơn và lịch sử thu tiền |
 
 Ưu tiên luồng điểm danh ít thao tác, lỗi hiển thị rõ, loading/empty state, bàn phím, responsive và khả năng truy cập. Import CSV/Excel ở giai đoạn sau khi CRUD ổn định; preview lỗi từng dòng và không ghi dữ liệu âm thầm. Không hiển thị PII thật trong mockup, demo hoặc test fixture.
 
@@ -521,7 +525,7 @@ Mỗi task dưới đây là một đơn vị phạm vi; có thể tách nhỏ h
 | TASK-021 | Invoice finalization | State transition, permission, adjustment audit; FIN-004. |
 | TASK-022 | Payment & Allocation | Thu một phần/đủ, transaction, idempotency, FIN-003. |
 | TASK-023 | Reports & Export | Báo cáo cơ bản, CSV có phân quyền; không lộ tenant khác. |
-| TASK-024 | Parent Portal | Luồng xác thực, liên kết giám hộ, lịch/điểm danh/hóa đơn; SEC-005. |
+| TASK-024 | Learning Portal | Luồng xác thực, liên kết giám hộ, lịch/điểm danh/hóa đơn; SEC-005. |
 | TASK-025 | Platform Admin UI & Subscription | Danh sách tenant, retry, migration status, gói dùng thử/quota thủ công. |
 | TASK-026 | Operational hardening | Audit, backup/restore, monitoring, MFA admin, secret management, privacy review. |
 | TASK-027 | End-to-end & Pilot | Luồng A/B/C hoàn chỉnh staging, test kết quả, phản hồi pilot và quyết định go/no-go. |

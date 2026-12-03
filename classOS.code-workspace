@@ -1,0 +1,43 @@
+{
+	// Mở file này trong VS Code (File > Open Workspace from File) để thấy dự án theo từng khối.
+	// Thư mục "frontend" sẽ được thêm ở TASK-013, khi nó tồn tại. Không đặt secret hay mật khẩu vào file này.
+	"folders": [
+		{ "name": "backend (Spring Boot)", "path": "backend" },
+		{ "name": "docs (tài liệu, ADR, tasks)", "path": "docs" },
+		{ "name": "infra (PostgreSQL, Docker)", "path": "infra" },
+		{ "name": "gốc dự án (AGENTS, README, compose)", "path": "." }
+	],
+	"settings": {
+		// Khối "gốc dự án" ẩn backend, docs, infra vì đã có khối riêng ở trên (tránh hiện hai lần).
+		"files.exclude": {
+			"backend": true,
+			"docs": true,
+			"infra": true,
+			"**/target": true,
+			"**/node_modules": true
+		},
+		"search.exclude": {
+			"**/target": true,
+			"**/node_modules": true
+		},
+		"explorer.compactFolders": true,
+		"java.configuration.updateBuildConfiguration": "automatic",
+		"files.associations": {
+			"*.xml": "xml"
+		}
+	},
+	"extensions": {
+		"recommendations": [
+			"vscjava.vscode-java-pack",
+			"vmware.vscode-boot-dev-pack",
+			"redhat.vscode-xml",
+			"redhat.vscode-yaml",
+			"ms-ossdata.vscode-pgsql",
+			"ms-azuretools.vscode-docker",
+			"eamodio.gitlens",
+			"dbaeumer.vscode-eslint",
+			"esbenp.prettier-vscode",
+			"bradlc.vscode-tailwindcss"
+		]
+	}
+}

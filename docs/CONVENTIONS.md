@@ -63,7 +63,8 @@ Trạng thái: Approved (2026-12-03). Nguồn quyết định: ADR-002 trong [DE
 | URL API | `kebab-case`, số nhiều (`/class-sessions`, `/fee-policies`); tham số path và JSON dùng `camelCase` |
 | Mã lỗi | `UPPER_SNAKE_CASE` ổn định (`ENROLLMENT_DUPLICATE`); FE dựa vào mã lỗi, không dựa vào câu chữ |
 | Biến môi trường | Tiền tố `CLASSOS_`, `UPPER_SNAKE_CASE` (`CLASSOS_DB_URL`) |
-| Package Java | Gốc `com.classos`, gói theo tính năng (`com.classos.modules.student`) |
+| Package Java | Gốc `com.classos`; ba vùng `platform`, `management`, `learning` và module nền `common`, `tenancy`, `audit`, `identity`, `security` (ADR-018); gói theo tính năng, ví dụ `com.classos.management.student` |
+| Thuật ngữ vùng | Tenant = ranh giới cô lập dữ liệu; Organization = tổ chức giáo dục; Account = tài khoản đăng nhập; Membership = quan hệ tài khoản và tổ chức; không dùng `family`, `parent`, `member`, `center`, `workspace` làm tên vùng |
 | Tên schema tenant | `tn` + 6 ký tự ngẫu nhiên `[a-z0-9]` (ví dụ `tnk7m2qx`), server sinh, không chứa tên người/tổ chức, bất biến, UNIQUE trong `platform.tenants.schema_name`. Thay `tenant_<32 hex>` ở blueprint ban đầu |
 
 Biến trong code dùng `camelCase` (`studentName`); dấu gạch ngang `-` không hợp lệ trong tên biến Java/TypeScript nên chỉ dùng cho tên file FE, URL và CSS.

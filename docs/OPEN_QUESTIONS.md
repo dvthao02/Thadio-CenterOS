@@ -28,3 +28,7 @@ Quy ước: **Đã trả lời** = Product Owner xác nhận; **Mở** = chưa q
 | Q11 | Phụ huynh có nhiều người giám hộ không? Thu hồi quyền khi nào, ai thu hồi? Link mời hết hạn sau bao lâu? | TASK-024 | Mở |
 | Q12 | Chính sách lưu trữ, export, xóa dữ liệu, backup, khôi phục, hỗ trợ kỹ thuật | TASK-026 | Mở; cần rà soát pháp lý trước pilot thật |
 | Q13 | Rà soát pháp luật Việt Nam về dữ liệu cá nhân của trẻ em và phụ huynh | Trước pilot thật | Mở; không phải tư vấn pháp lý |
+| Q14 | Mỗi tenant một subdomain (`thaynam.classos.vn`) và `api.classos.vn` là host khác nhau, trong khi AGENTS.md §8 nghiêng về cùng origin để đơn giản cookie/CSRF. Chọn cách phân giải tenant từ host và phạm vi cookie nào? | Trước TASK-013 | Mở; cần ADR riêng, không quyết định trong TASK-011B |
+| Q15 | Đường dẫn API của Learning Portal: `/api/v1/tenants/{id}/learning/**` (đề xuất) hay khác? Link của tenant dẫn tới cổng đăng nhập hay website công khai (M12, ngoài MVP)? | TASK-024 | Mở; đề xuất: cổng đăng nhập, link không tự cấp quyền (BR-010) |
+| Q16 | Audit của hành động trong tenant (học phí, điểm danh) ghi ở bảng audit trong schema tenant (ADR-017) hay dùng `platform.audit_events`? | TASK-018/021 | Mở; đề xuất: bảng cục bộ trong tenant |
+| Q17 | Học sinh/người học trưởng thành có tài khoản riêng không, độ tuổi và quyền thế nào? Cần role mới (`STUDENT`) và migration. | Sau MVP | Mở; MVP chỉ có tài khoản người giám hộ |
