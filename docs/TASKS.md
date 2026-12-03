@@ -1,0 +1,33 @@
+# ClassOS — Tasks
+
+Nguồn: AGENTS.md §12. Trạng thái: TODO / IN PROGRESS / DONE. Chỉ ghi DONE khi acceptance criteria đạt và đã duyệt.
+
+| ID | Task | Trạng thái | Phụ thuộc | Ghi chú |
+|---|---|---|---|---|
+| TASK-001 | Phân tích yêu cầu và pilot persona | DONE | — | PO duyệt phạm vi MVP 2026-12-03 (PRODUCT.md §6). Q2–Q6, Q10, Q11 vẫn mở, chặn TASK-019/020/024 |
+| TASK-002 | Chốt ADR và mô hình DB logic | DONE | 001 | Công nghệ (ADR-001) và đặt tên (ADR-002) đã duyệt; còn tenant boundary, auth, permissions, ERD logic |
+| TASK-003 | Khởi tạo repository và tài liệu | DONE | 002 | git init (nhánh main, chưa commit); CLAUDE.md, .gitignore, .env.example, README.md |
+| TASK-004 | Bootstrap Java Spring Boot | DONE | 003 | Spring Boot 4.1.3, Java 21, Maven Wrapper (Maven 3.10.2); `mvnw verify` xanh, 2 test. Chưa khóa MyBatis/MapStruct/Flyway/Testcontainers (làm ở TASK-005/006) |
+| TASK-005 | PostgreSQL local và Flyway platform | DONE | 004 | PostgreSQL 18.7 qua compose, 3 role, V001 `platform.tenants`, 11 test IT xanh (2026-12-03) |
+| TASK-006 | MyBatis + MapStruct + error handling | DONE | 005 | MyBatis starter 4.1.0, MapStruct 1.6.3, Problem Details + traceId; 11 unit + 24 IT xanh (2026-12-03). Chưa có endpoint tenant (chờ TASK-007) |
+| TASK-007 | Authentication | DONE | 006 | ADR-013: login/logout/me/csrf, phiên trong DB, CSRF, khóa tạm; 41 unit + 64 IT xanh (2026-12-03). Chưa có role/permission (TASK-008) |
+| TASK-008 | Membership và RBAC | DONE | 007 | ADR-014: memberships, roles/permissions trong DB, @RequireTenantPermission, 404 cho người ngoài, OWNER cuối cùng; 41 unit + 101 IT xanh (2026-12-03). Chưa lọc dữ liệu theo lớp/con (TASK-014+) |
+| TASK-009 | Tenant registry và Admin API | DONE | 008 | ADR-015: V004 (tenants.name + audit_events chỉ thêm), Admin API `/api/v1/platform/tenants` (tạo, danh sách, chi tiết, suspend/reactivate/archive), audit cùng transaction, cờ quản trị platform ở `create-user`; 71 unit + 132 IT xanh (2026-12-03). Tenant tạo xong ở PROVISIONING; tạo schema thật là TASK-010 |
+| TASK-010 | Tenant provisioning | DONE | 009 | ADR-016: V005 provision_jobs, worker riêng (profile provision-worker) tạo schema tn…, Flyway tenant V001 (branches + chi nhánh mặc định), kiểm tra rồi mới ACTIVE, retry-provision, không tự thử lại; DB-001/DB-002 qua test PostgreSQL thật (2026-12-03) |
+| TASK-011 | Tenant context và transaction | DONE | 010 | |
+| TASK-012 | Tenant isolation gate | TODO | 011 | Chặn mọi nghiệp vụ thật |
+| TASK-013 | Next.js shell | TODO | 007 | |
+| TASK-014 | Branch & Teacher | TODO | 012 | |
+| TASK-015 | Student & Guardian | TODO | 014 | |
+| TASK-016 | Classroom & Enrollment | TODO | 015 | |
+| TASK-017 | Schedule | TODO | 016 | Bảng `class_sessions` |
+| TASK-018 | Attendance | TODO | 017 | |
+| TASK-019 | Fee policy | TODO | 016, Q2–Q6 | Theo buổi và theo tháng |
+| TASK-020 | Invoice calculation | TODO | 018, 019 | |
+| TASK-021 | Invoice finalization | TODO | 020 | |
+| TASK-022 | Payment & Allocation | TODO | 021 | |
+| TASK-023 | Reports & Export | TODO | 022 | |
+| TASK-024 | Parent Portal | TODO | 022, Q11 | Lời mời từ giáo viên |
+| TASK-025 | Platform Admin UI & Subscription | TODO | 012, 013 | |
+| TASK-026 | Operational hardening | TODO | 023 | |
+| TASK-027 | End-to-end & Pilot | TODO | 024, 025, 026 | |

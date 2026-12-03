@@ -1,0 +1,18 @@
+# Worker tạo schema tenant (TASK-010), tiến trình riêng khỏi API vì cần credential DDL:
+#   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=provision-worker"
+# Một lần rồi thoát: thêm --classos.provisioning.run-once=true (hoặc CLASSOS_PROVISIONING_RUN_ONCE=true).
+# Cần biến môi trường từ .env: CLASSOS_DB_PLATFORM_PASSWORD (metadata) và CLASSOS_DB_MIGRATION_PASSWORD (DDL).
+spring:
+  main:
+    web-application-type: none
+
+classos:
+  db:
+    url: jdbc:postgresql://${CLASSOS_DB_HOST:localhost}:${CLASSOS_DB_PORT:5432}/${CLASSOS_DB_NAME:classos_db}
+    migration-user: ${CLASSOS_DB_MIGRATION_USER:classos_migration}
+    migration-password: ${CLASSOS_DB_MIGRATION_PASSWORD}
+  provisioning:
+    enabled: true
+  tenancy:
+    # Worker chỉ dùng pool platform (metadata) và kết nối DDL riêng; không mở pool tenant.
+    enabled: false

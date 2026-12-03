@@ -1,0 +1,34 @@
+package com.classos.platform.audit;
+
+/** Hành động được ghi audit. Mã dạng {@code nhom.hanh_dong} khớp ràng buộc {@code ck_audit_events_action_format}. */
+public enum AuditAction {
+
+	TENANT_CREATED("tenant.created", "tenant"),
+	TENANT_SUSPENDED("tenant.suspended", "tenant"),
+	TENANT_REACTIVATED("tenant.reactivated", "tenant"),
+	TENANT_ARCHIVED("tenant.archived", "tenant"),
+	TENANT_PROVISIONED("tenant.provisioned", "tenant"),
+	TENANT_PROVISIONING_FAILED("tenant.provisioning_failed", "tenant"),
+	TENANT_PROVISION_RETRIED("tenant.provision_retried", "tenant"),
+	MEMBERSHIP_GRANTED("membership.granted", "membership"),
+	MEMBERSHIP_ROLES_CHANGED("membership.roles_changed", "membership"),
+	MEMBERSHIP_REVOKED("membership.revoked", "membership"),
+	PLATFORM_ADMIN_GRANTED("platform_admin.granted", "user");
+
+	private final String code;
+	private final String targetType;
+
+	AuditAction(String code, String targetType) {
+		this.code = code;
+		this.targetType = targetType;
+	}
+
+	public String code() {
+		return code;
+	}
+
+	public String targetType() {
+		return targetType;
+	}
+
+}

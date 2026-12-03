@@ -1,0 +1,44 @@
+# Secrets và biến môi trường (chỉ commit .env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+
+# Java / Maven
+target/
+*.class
+*.log
+hs_err_pid*
+.mvn/wrapper/maven-wrapper.jar
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+coverage/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# IDE và hệ điều hành
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Dữ liệu cục bộ, backup, dump (có thể chứa dữ liệu cá nhân)
+*.dump
+*.sql.gz
+*.bak
+/data/
+/backups/
+
+# Cấu hình cục bộ của Claude Code
+.claude/settings.local.json

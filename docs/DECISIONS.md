@@ -1,0 +1,168 @@
+# ClassOS — Decisions (ADR)
+
+## ADR-001 — Lựa chọn công nghệ
+
+- Trạng thái: **Approved** (Product Owner duyệt qua Decision Gate A, 2026-12-03)
+- Bối cảnh: dự án Greenfield, vừa học vừa xây; SaaS đa tenant, nghiệp vụ tài chính (học phí, công nợ) cần chính xác; người dùng muốn học Java/Spring.
+- Phương án đã xét:
+  - A. Java Modular Monolith: Next.js + Spring Boot + MyBatis + Flyway + PostgreSQL, Schema-per-Tenant.
+  - B. Full-stack TypeScript: Next.js + NestJS + PostgreSQL, Schema-per-Tenant.
+  - C. Next.js + Supabase: shared schema + `tenant_id` + RLS.
+- **Quyết định: phương án A.** Giữ nguyên stack và kiến trúc ở AGENTS.md §3, §4, §6, §7.
+- Lý do: nhất quán với blueprint; mạnh nhất cho transaction và tiền (BigDecimal/NUMERIC); kiểm thử PostgreSQL thật bằng Testcontainers; phù hợp mục tiêu học dài hạn.
+- Đánh đổi: học lâu hơn, nhiều boilerplate, bản thử ra chậm hơn B và C.
+- Phiên bản đã khóa tại TASK-004 (2026-12-03): Java 21 (Temurin 21.0.13), Spring Boot 4.1.3. Spring Boot 3.5 bị loại vì hết hỗ trợ mã nguồn mở 30/6/2026 (nguồn thứ cấp). Đã chạy `mvnw verify` thành công.
+- MyBatis, MapStruct, Flyway, Testcontainers đã khóa ở ADR-011 và ADR-012.
+
+## ADR-002 — Quy tắc đặt tên
+
+- Trạng thái: **Approved** (Product Owner duyệt qua Decision Gate B, 2026-12-03)
+- Quyết định: áp dụng toàn bộ gợi ý N1–N11 và đổi `sessions` (buổi học) thành `class_sessions`. Chi tiết tại [CONVENTIONS.md](CONVENTIONS.md).
+- Lý do: theo thông lệ phổ biến của Java/Spring + Next.js, tên tự giải thích, tránh nhầm `session` nghiệp vụ với phiên đăng nhập.
+- Đánh đổi: không có tên tiếng Việt trong code, cần bảng thuật ngữ để thống nhất.
+
+## ADR-006 — Định danh bổ sung (UUID, tên schema, quy tắc DB/API)
+
+- Trạng thái: **Approved** (2026-12-03). Chi tiết: [CONVENTIONS.md](CONVENTIONS.md).
+- Điểm chính: UUID v7 cho dữ liệu nghiệp vụ, v4 cho tenant/user/token; schema tenant là `tn` + 6 ký tự ngẫu nhiên (thay `tenant_<32 hex>`).
+- Đánh đổi tên schema: ngắn, không chứa dữ liệu cá nhân; không tự giải thích nên phải tra `platform.tenants`; 36^6 tổ hợp, trùng thì sinh lại nhờ ràng buộc UNIQUE.
+
+## ADR-007 — Liên kết user, phạm vi pilot, vai trò gia sư
+
+- Trạng thái: **Approved** (2026-12-03).
+- `user_id` trong bảng tenant là UUID thường, **không FK** sang `platform.users`; quyền kiểm tra qua membership ở platform. Lý do: backup/restore từng tenant, tránh phụ thuộc chéo schema. Đánh đổi: phải tự kiểm tra tính hợp lệ ở tầng ứng dụng.
+- Pilot đầu: **thu sau, theo buổi**; thu trước, theo tháng, prorate làm sau.
+- Gia sư cá nhân dùng một tài khoản mang cả OWNER và TEACHER.
+- Học phí theo buổi (Q2): buổi tính phí khi điểm danh là PRESENT, LATE hoặc ABSENT_UNEXCUSED; ABSENT_EXCUSED không tính. Buổi CANCELLED không tự thu phí. Chưa làm học bù và giảm phí khi đi muộn ở pilot đầu.
+- Tiền (Q6): VND, số nguyên đồng, không lẻ. Lưu bằng kiểu số chính xác (NUMERIC), không float/double; kèm cột `currency`.
+
+## ADR-008 — Cách ly tenant
+
+- Trạng thái: **Approved** (2026-12-03). Chi tiết bắt buộc: AGENTS.md §6.3.
+- Cơ chế đặt `search_path` và context tenant đã triển khai ở ADR-017 (TASK-011).
+- Mỗi tổ chức một schema `tn` + 6 ký tự ngẫu nhiên, registry ở `platform.tenants` (`schema_name` UNIQUE, bất biến).
+- Mỗi request tenant: một transaction, `search_path` đặt bằng `set_config(..., true)` trên đúng connection MyBatis dùng; tên schema lấy từ registry, không từ client. Một pool theo role (migration, platform, tenant), không pool theo tenant. Tắt cache cấp hai MyBatis.
+- Rủi ro đã biết: nếu role runtime đọc được mọi schema thì schema không phải ranh giới bảo mật cứng; TASK-012 kiểm chứng bằng PostgreSQL thật (pool size 1, tenant A/B xen kẽ).
+
+## ADR-009 — Đăng nhập
+
+- Trạng thái: **Approved** (2026-12-03).
+- Session cookie `HttpOnly`, `Secure`, `SameSite=Lax` + CSRF token; session lưu `platform.sessions`, chưa dùng Redis. Hash mật khẩu bằng encoder mặc định Spring Security; giới hạn số lần đăng nhập sai. MFA cho platform admin trước production.
+- Phụ huynh vào bằng link mời (ADR-007); DB chỉ lưu băm của token.
+- Đánh đổi: session trong DB chịu tải kém hơn Redis, chấp nhận ở quy mô pilot.
+
+## ADR-010 — Phân quyền
+
+- Trạng thái: **Approved** (2026-12-03).
+- Permission là hằng số trong code; role gom permission; membership gắn role; mặc định từ chối. Backend kiểm tra membership + permission + data scope.
+- Data scope MVP: cả tổ chức (OWNER), lớp được phân công (TEACHER), con có liên kết giám hộ (GUARDIAN). Phạm vi theo chi nhánh để sau.
+
+## ADR-011 — PostgreSQL 18 và cách chạy migration platform
+
+- Trạng thái: **Approved** (2026-12-03), đã triển khai ở TASK-005.
+- PostgreSQL **18** (image `postgres:18.7-alpine`) cho local, CI và Testcontainers; có `uuidv7()` native cho UUID v7 (ADR-006). Volume mount vào `/var/lib/postgresql` (thư mục dữ liệu của bản 18 nằm trong thư mục con theo phiên bản).
+- Ba role riêng: `classos_migration` (DDL, sở hữu schema `platform`), `classos_platform` (runtime, chỉ đọc/thêm tenant và sửa `status`), `classos_tenant` (chưa có quyền nào). Thu hồi quyền mặc định của PUBLIC trên database, schema `public` và `TEMP`. Tên role cố định, migration tham chiếu trực tiếp.
+- Migration platform chạy bằng **Spring profile `migrate-platform`** (Flyway Java API, một lần rồi thoát, credential migration). API chạy bình thường không tự migrate và không giữ quyền DDL. Không dùng `spring-boot-starter-flyway`.
+- `schema_name` và `id` của `platform.tenants` bất biến: runtime chỉ được UPDATE cột `status`, `updated_at`, `version`.
+- Bản V001 chỉ có `platform.tenants`; `users`, `credentials`, `sessions` thêm ở V002 (TASK-007, ADR-013), `memberships` ở TASK-008.
+- Đánh đổi: `mvnw verify` từ nay cần Docker chạy (test `*IT`); script tạo role chỉ chạy ở lần khởi tạo volume đầu tiên, đổi script sau đó cần tạo lại volume (mất dữ liệu local).
+- Phiên bản đã khóa qua Spring Boot BOM 4.1.3: Flyway 12.4.0, PostgreSQL JDBC 42.7.14, Testcontainers 2.0.5.
+
+## ADR-012 — Persistence, DTO và lỗi chuẩn (TASK-006)
+
+- Trạng thái: **Approved** (2026-12-03), đã triển khai.
+- Phiên bản khóa trong `pom.xml`: `mybatis-spring-boot-starter` **4.1.0** (POM của nó dựng trên Spring Boot 4.1.0; MyBatis 3.5.19, MyBatis-Spring 4.1.0), MapStruct **1.6.3** (1.7.0 mới chỉ có beta). Bean Validation do Spring Boot BOM quản lý.
+- Cấu hình tường minh theo từng DataSource (`PlatformPersistenceConfig`: HikariCP + `SqlSessionFactory` + transaction manager + `@MapperScan` theo gói), để thêm pool tenant ở TASK-011 không phải làm lại. MyBatis: tắt cache cấp hai, `localCacheScope=STATEMENT`, `mapUnderscoreToCamelCase`. Tự đăng ký `UuidTypeHandler` vì MyBatis 3.5 không có handler cho UUID.
+- Tiến trình migration (profile `migrate-platform`) loại DataSource/MyBatis/service runtime ra, chỉ dùng credential migration.
+- MapStruct biên dịch với `unmappedTargetPolicy=ERROR` (đã kiểm chứng bằng thử nghiệm đột biến): thêm trường vào DTO mà không ánh xạ thì không biên dịch được. DTO `TenantResponse` cố ý không có `schemaName` và `version`.
+- Lỗi chuẩn: Problem Details (RFC 9457) với `code` ổn định (`ErrorCode`) và `traceId`; `TraceIdFilter` luôn tự sinh traceId (không tin client), trả header `X-Trace-Id`. Không lộ stacktrace, SQL hay tên ràng buộc.
+- **Chưa mở endpoint tenant nào** cho đến khi có đăng nhập (TASK-007), theo SEC-001.
+- Test chặn `${...}` trong mapper XML (`MapperXmlGuardTest`).
+- Đánh đổi: ứng dụng không khởi động nếu thiếu biến `CLASSOS_DB_PLATFORM_PASSWORD` (cố ý, fail closed).
+
+
+## ADR-013 — Đăng nhập, phiên và CSRF (TASK-007)
+
+- Trạng thái: **Approved** (2026-12-03), đã triển khai. Cụ thể hóa ADR-009.
+- Quyết định của PO: đăng nhập bằng **email hoặc số điện thoại** (mỗi tài khoản có ít nhất một, mỗi loại UNIQUE); khóa 15 phút sau 5 lần sai liên tiếp, đếm theo tài khoản trong DB; phiên hết hạn sau 30 ngày không dùng, tối đa 90 ngày; tài khoản dev tạo bằng profile `create-user`.
+- Bảng `platform.users`, `credentials`, `sessions` (migration V002). Email lưu chữ thường, số điện thoại lưu E.164 (`+84...`); `0901234567` và `84901234567` đều được hiểu là số Việt Nam. Role runtime chỉ có SELECT/INSERT và UPDATE đúng cột cần; không có DELETE; định danh và `token_hash` bất biến.
+- Phiên tự viết (không dùng Spring Session JDBC): cookie giữ token ngẫu nhiên 256-bit, DB chỉ lưu SHA-256. Mỗi lần đăng nhập sinh token mới. `last_seen_at` chỉ ghi lại mỗi 5 phút. Cookie `HttpOnly`, `SameSite=Lax`, `Secure` mặc định bật (`classos.security.cookie-secure`), Max-Age = hạn tuyệt đối 90 ngày.
+- Mật khẩu: `DelegatingPasswordEncoder` (bcrypt), có `upgradeEncoding`. Khi tạo: từ 8 ký tự và tối đa 72 byte UTF-8 (giới hạn bcrypt, từ chối thay vì cắt). Khi đăng nhập, mật khẩu quá dài luôn bị từ chối 401.
+- Chống dò tài khoản: mọi lý do thất bại (không có tài khoản, sai mật khẩu, đang bị khóa, tài khoản bị vô hiệu) trả cùng `401 INVALID_CREDENTIALS` và đều tốn một lần băm. Khi đang khóa, mật khẩu đúng cũng bị từ chối và bộ đếm không tăng. Hết khóa thì đếm lại từ 0.
+- CSRF: cookie `XSRF-TOKEN` (JS đọc được) + header `X-XSRF-TOKEN`, áp dụng cả cho đăng nhập; client gọi `GET /api/v1/auth/csrf` để lấy cookie (gọi lại nếu mất cookie).
+- Từ chối mặc định: chỉ `/actuator/health`, `GET /api/v1/auth/csrf`, `POST /api/v1/auth/login` công khai; mọi đường dẫn khác cần phiên (kể cả đường dẫn không tồn tại trả 401, không lộ cấu trúc API). Lỗi 401/403 đi qua `GlobalExceptionHandler` nên cùng dạng Problem Details. Thêm mã `UNAUTHENTICATED`, `INVALID_CREDENTIALS`, `ACCESS_DENIED`, `CSRF_REJECTED`.
+- Rủi ro đã biết: (1) số điện thoại chưa xác minh bằng OTP nên chưa mở đăng ký công khai; (2) khóa theo tài khoản cho phép kẻ xấu cố ý khóa tài khoản người khác 15 phút, giảm bằng giới hạn theo IP ở TASK-026; (3) chưa có job dọn phiên hết hạn (TASK-026); (4) `Authentication` chưa có role/permission (TASK-008).
+
+## ADR-014 — Membership và RBAC (TASK-008)
+
+- Trạng thái: **Approved** (2026-12-03), đã triển khai. Cụ thể hóa và điều chỉnh ADR-010.
+- **Điều chỉnh ADR-010:** role, permission và ánh xạ role→permission nằm trong DB (bảng `roles`, `permissions`, `role_permissions`, đúng blueprint §6) thay vì chỉ trong code. Để không lệch nhau: mã permission vẫn là enum `Permission` trong code (dùng cho annotation); role runtime chỉ có `SELECT` trên ba bảng này nên quyền chỉ đổi qua migration có review; test `RbacMatrixIT` khóa ma trận (viết tay) và bảo đảm enum khớp DB hai chiều. Role tùy biến do tổ chức tự tạo: chưa làm.
+- Bảng (migration V003): `memberships` (UNIQUE tenant+user, trạng thái `ACTIVE`/`SUSPENDED`/`REVOKED`, không xóa dòng), `membership_roles` (một người có thể mang nhiều role, ví dụ gia sư là OWNER + TEACHER), `user_platform_roles` (PLATFORM_ADMIN tách hẳn khỏi membership). Khóa ngoại kép (code, scope) ép role/permission tenant và platform không lẫn nhau: role tenant không thể có permission platform, PLATFORM_ADMIN không có permission nào đọc dữ liệu học viên (SEC-006).
+- **Ma trận pilot** (OWNER có mọi quyền tenant trừ `parent.read`):
+  - MANAGER: vận hành toàn tổ chức; chỉ XEM `tuition.read`, `payment.read`, `report.read`; không chốt hóa đơn, không ghi thu, không phân quyền.
+  - TEACHER: `branch.read`, `teacher.read`, `student.read`, `class.read`, `attendance.read/write`; không có quyền tài chính.
+  - ACCOUNTANT: `student.read`, `class.read`, học phí (`tuition.read/manage/finalize`), thu tiền (`payment.read/record`), `report.read`.
+  - GUARDIAN: chỉ `parent.read`.
+  - PLATFORM_ADMIN: `platform.tenant.read/manage`.
+- **Phạm vi dữ liệu (chốt Q8 cho pilot):** MANAGER và ACCOUNTANT xem cả tổ chức (`ORGANIZATION`), TEACHER chỉ lớp được phân công (`ASSIGNED_CLASSES`), GUARDIAN chỉ con có liên kết giám hộ (`LINKED_CHILDREN`). TASK-008 chỉ cung cấp loại phạm vi trong `AccessContext`; việc lọc thật do module nghiệp vụ làm từ TASK-014. Phạm vi theo chi nhánh để sau.
+- **Cách kiểm quyền:** annotation `@RequireTenantPermission(Permission.X)` (đường dẫn `/api/v1/tenants/{tenantId}/...`) và `@RequirePlatformPermission` (`/api/v1/platform/...`), kiểm bởi `AuthorizationManager` gắn qua advisor của Spring Security (có `LazyAuthorizationManager` để advisor hạ tầng không kéo bean nghiệp vụ dậy sớm). `tenantId` chỉ lấy từ đường dẫn rồi đối chiếu membership trong DB; header, query hay body của client không có tác dụng. Mỗi request tra DB, không cache, nên đổi role hay thu hồi có hiệu lực ngay.
+- **Phản hồi:** chưa đăng nhập 401; tổ chức không tồn tại hoặc không có membership `ACTIVE` đều 404 `TENANT_NOT_FOUND` (cùng phản hồi, không dò được tổ chức có thật); có membership nhưng tenant không `ACTIVE` thì 403 `TENANT_UNAVAILABLE` (kiểm membership trước nên người ngoài không biết trạng thái tenant); thiếu permission 403 `ACCESS_DENIED`.
+- **Chốt chặn:** `AuthorizationCoverageIT` quét mọi handler `/api/v1`; endpoint mới thiếu annotation quyền, không `public`, hoặc không thuộc nhóm `/auth`, `/tenants/{tenantId}`, `/platform` thì build đỏ.
+- `MembershipService` (cấp, đổi role, thu hồi; chưa có API công khai riêng): không bao giờ bỏ OWNER cuối cùng (`LAST_OWNER_REQUIRED`, khóa dòng membership của tổ chức để hai thu hồi đồng thời không lách được); từ TASK-009 mọi thay đổi ghi `audit_events` (ADR-015).
+- `GET /api/v1/auth/memberships`: các tổ chức đang hoạt động của tôi kèm role và permission (chỉ để frontend ẩn/hiện chức năng; backend luôn kiểm tra lại).
+- Lỗi đã gặp và sửa khi làm: mặc định Spring Security coi mỗi request được xác thực bởi filter phiên tự viết là "vừa đăng nhập" và xóa cookie CSRF, buộc client gọi lại `/auth/csrf` trước mỗi lần ghi. Đã tắt bằng `csrf.sessionAuthenticationStrategy(NullAuthenticatedSessionStrategy)`; test hồi quy `AuthIT.shouldKeepCsrfCookieAcrossAuthenticatedRequests`. (Bug này tồn tại từ TASK-007 nhưng chưa lộ vì các test cũ chỉ ghi một lần sau đăng nhập.)
+- Rủi ro đã biết: quyền nằm trong SQL migration nên sai một dòng seed là sai quyền (giảm bằng test khóa ma trận); mỗi request thêm vài truy vấn (chấp nhận ở quy mô pilot); chưa có cách tạo membership từ bên ngoài đến TASK-009/010; CSRF double-submit chưa xoay token khi đăng nhập (xem xét ở TASK-026).
+
+## ADR-015 — Tenant registry, Admin API và audit (TASK-009)
+
+- Trạng thái: Approved (2026-12-03). Chốt Q7 cho pilot.
+- **Ai tạo tổ chức:** chỉ platform admin, qua `POST /api/v1/platform/tenants` (`{slug, name, ownerIdentifier}`). Chủ phải là tài khoản **đã có** (email hoặc số điện thoại, cùng quy tắc chuẩn hóa với đăng nhập) và đang ACTIVE; không tạo tài khoản ngầm. Tự đăng ký công khai chưa làm (cần xác minh email/SĐT).
+- **Tạo xong ở `PROVISIONING`:** một transaction ghi tenant + membership OWNER + audit; không có schema thật cho đến TASK-010 (worker tạo schema, migration, seed rồi mới ACTIVE). Chủ chưa vào được dữ liệu tổ chức trong lúc đó vì membership chỉ tính khi tenant ACTIVE.
+- **`schema_name`:** `tn` + 6 ký tự `[a-z0-9]` do `SecureRandom` ở server sinh (ADR-006); client có gửi `schemaName`/`status` cũng bị bỏ qua; không bao giờ có trong response. Trùng schema_name (cực hiếm) thì sinh lại tối đa 5 lần, mỗi lần một transaction riêng (PostgreSQL hủy cả transaction khi vi phạm ràng buộc). Trùng slug trả 409 `SLUG_UNAVAILABLE`; slug dành riêng (`admin`, `app`, `api`...) cũng vậy.
+- **Đổi trạng thái do admin:** `suspend` (ACTIVE→SUSPENDED), `reactivate` (SUSPENDED→ACTIVE), `archive` (ACTIVE/SUSPENDED/FAILED→ARCHIVED, điểm cuối). Chuyển do hệ thống (PROVISIONING→ACTIVE/FAILED, FAILED→PROVISIONING) thuộc TASK-010. Dùng so-sánh-và-đặt (`UPDATE ... WHERE status = <cũ>`) nên hai thao tác đồng thời chỉ một thắng, còn lại 409. Lý do là **mã cố định** (`REQUESTED_BY_OWNER`, `NON_PAYMENT`, `POLICY_VIOLATION`, `OTHER`), không văn bản tự do, để audit không chứa dữ liệu cá nhân. Tạm khóa có hiệu lực ngay (mỗi request kiểm lại, ADR-014): thành viên nhận 403 `TENANT_UNAVAILABLE`.
+- **Audit (`platform.audit_events`, migration V004):** chỉ thêm; role runtime chỉ có `SELECT, INSERT` (không UPDATE/DELETE/TRUNCATE). Cột thường (không jsonb): người thực hiện, hành động `nhom.hanh_dong`, đối tượng, tenant, giá trị cũ/mới (mã trạng thái/role, không email/SĐT), mã lý do, `traceId`. Cố ý không có khóa ngoại để audit sống độc lập với user/tenant. `AuditService.record` dùng `Propagation.MANDATORY`: bắt buộc nằm trong transaction của thay đổi nên không có thay đổi thiếu dấu vết, cũng không có dấu vết của thay đổi đã hoàn tác. Ghi cho: tạo tenant, đổi trạng thái, cấp/đổi role/thu hồi membership, cấp quản trị platform. Chưa có API đọc audit (TASK-025).
+- **Cấp quản trị platform:** không có API. Chỉ profile `create-user` với `CLASSOS_NEW_USER_PLATFORM_ADMIN=true` **và** `CLASSOS_ALLOW_PLATFORM_ADMIN_CREATION=true` (thiếu cờ thứ hai thì dừng trước khi tạo gì). Production cần MFA cho admin trước khi mở (TASK-026).
+- **API đọc:** `GET /platform/tenants?status=&page=&size=` (size ≤ 100, kèm `totalItems`) và `GET /platform/tenants/{id}` (kèm chủ đang hoạt động: chỉ id và tên hiển thị). Quyền `platform.tenant.read/manage`; PLATFORM_ADMIN vẫn không đọc được dữ liệu học viên (SEC-006).
+- Đã thêm: `tenants.name` (1..100 ký tự; tenant cũ lấy slug làm tên).
+- Rủi ro còn lại: tenant mồ côi ở PROVISIONING nếu TASK-010 chưa chạy (chỉ lưu trữ được khi đã FAILED/ACTIVE/SUSPENDED); tên tổ chức không duy nhất (chỉ slug duy nhất); chưa giới hạn tần suất gọi Admin API (TASK-026).
+
+## ADR-016 — Tạo schema tenant (provisioning) (TASK-010)
+
+- Trạng thái: **Approved** (2026-12-03), đã triển khai. Cụ thể hóa ADR-008 và AGENTS.md §5.2, §6.4.
+- **Hàng đợi:** bảng `platform.provision_jobs` (migration V005; trạng thái `PENDING/RUNNING/SUCCEEDED/FAILED`, `attempts`, `error_code`, `locked_until`). Unique một phần: mỗi tổ chức tối đa **một job đang mở** (PENDING hoặc RUNNING). Job tạo trong **cùng transaction** với tenant (`TenantRegistrar`) nên không có tenant PROVISIONING mồ côi thiếu job; V005 bù job cho tenant PROVISIONING đã có từ trước.
+- **Worker là tiến trình riêng** (`provision-worker`, chạy mãi hoặc `classos.provisioning.run-once=true`), không chạy trong API vì cần quyền DDL. Bean worker chỉ tồn tại khi `classos.provisioning.enabled=true` (profile bật sẵn); API runtime không bật nên không có credential DDL (có test). Hai bộ credential tách nhau: pool `classos_platform` cho metadata (job, trạng thái tenant, audit) và kết nối `classos_migration` chỉ cho DDL (tạo schema, grant, Flyway).
+- **Nhận job:** `UPDATE ... WHERE id = (SELECT ... FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING`, đặt `locked_until` (mặc định 10 phút). Job RUNNING quá hạn (worker đã chết) được nhận lại; vượt 3 lần nhận thì FAILED `ATTEMPTS_EXCEEDED`. `SKIP LOCKED` chỉ để không đứng chờ (tính đúng nhờ kiểm lại trạng thái sau khi khóa); có test riêng cho hành vi bỏ qua dòng bị khóa.
+- **Các bước DDL (đều idempotent, chạy lại an toàn):** khóa advisory theo tenant trên kết nối DDL → `CREATE SCHEMA` (chủ sở hữu `classos_migration`) nếu chưa có → thu hồi quyền PUBLIC, cấp `USAGE` và quyền mặc định `SELECT/INSERT/UPDATE/DELETE` trên bảng cho `classos_tenant` → Flyway (`defaultSchema` riêng, `createSchemas=false`, `cleanDisabled`) → thu lại mọi quyền của `classos_tenant` trên `flyway_schema_history` → kiểm tra sau cùng. Không bao giờ xóa schema.
+- **Schema đã tồn tại:** chỉ dùng tiếp nếu đúng chủ sở hữu và (có lịch sử Flyway hoặc còn trống); ngược lại `SCHEMA_CONFLICT` và không đụng vào.
+- **Kiểm tra sau cùng:** không còn migration chờ/lỗi, đúng một chi nhánh mặc định, `classos_tenant` có đủ quyền DML trên bảng nghiệp vụ nhưng không CREATE trong schema và không đụng lịch sử Flyway, `classos_platform` không dùng được schema tenant. **Chỉ khi đạt mới `ACTIVE`**, trong một transaction duy nhất (so-sánh-và-đặt PROVISIONING→ACTIVE + job SUCCEEDED + audit `tenant.provisioned`).
+- **Lỗi:** mã cố định `MIGRATION_FAILED`, `SCHEMA_CONFLICT`, `VERIFICATION_FAILED`, `ATTEMPTS_EXCEEDED`, `TENANT_STATE_CHANGED`, `UNEXPECTED` (có ràng buộc CHECK ở DB). Thông điệp ngoại lệ (có thể chứa SQL) chỉ ở log kèm `traceId`; DB, audit và API chỉ có mã. Tenant → FAILED kèm audit `tenant.provisioning_failed`. **Không tự thử lại** (chốt 2026-12-03): admin gọi `POST /platform/tenants/{id}/retry-provision` (FAILED→PROVISIONING + job mới + audit `tenant.provision_retried`; trạng thái khác 409).
+- **Tên schema trong DDL:** luôn lấy từ `platform.tenants`, kiểm tra `^tn[a-z0-9]{6}$` rồi đặt trong dấu nháy kép (DDL không bind được tên đối tượng).
+- **Migration tenant đầu tiên** (`db/migration/tenant/V001__branches.sql`): chỉ bảng `branches` (đúng một chi nhánh mặc định bằng unique một phần) và dòng seed "Chi nhánh chính" ngay trong migration (nguyên tử, tự idempotent). Các bảng khác thêm ở task tương ứng.
+- **Rủi ro còn lại (chấp nhận):** `classos_tenant` đọc/ghi được mọi schema tenant nên schema chưa phải ranh giới cứng (AGENTS.md §6.3) — TASK-012 kiểm chứng và quyết định có cần role theo tenant; chưa có lệnh "migrate mọi tenant đang ACTIVE" khi có migration tenant mới (V002 ở TASK-014 phải kèm lệnh này); tenant ACTIVE tạo trước TASK-010 bằng SQL tay (`lop-co-hoa` trên máy dev) không có schema thật; worker một tiến trình là đủ cho pilot (đã an toàn khi chạy nhiều).
+
+## ADR-017 — Tenant context và transaction (TASK-011)
+
+- Trạng thái: **Approved** (2026-12-03), đã triển khai. Cụ thể hóa AGENTS.md §6.3 và ADR-003/008.
+- **Một pool tenant** (role `classos_tenant`, không DDL, không thấy `platform`), không pool theo tenant. Pool đặt `connectionInitSql = SET search_path = pg_catalog`: truy vấn ngoài transaction tenant không rơi vào schema nào và báo lỗi "bảng không tồn tại".
+- **Nơi duy nhất đặt `search_path`:** `TenantTransactionManager.doBegin` (kế thừa `DataSourceTransactionManager`). Thứ tự: lấy tenantId từ `TenantContextSource` → `TenantRegistry.resolveActive` (tra `platform.tenants`, bắt buộc ACTIVE, không cache nên tạm khóa có hiệu lực ở transaction kế tiếp) → lấy connection → `SELECT set_config('search_path', ?, true)` với giá trị `pg_catalog, tnxxxxxx` do server dựng (bind parameter, đã kiểm `^tn[a-z0-9]{6}$`). Tham số `true` = chỉ trong transaction, tự về mặc định khi commit/rollback nên connection trả về pool sạch. MyBatis-Spring lấy connection qua cùng DataSource nên dùng đúng connection này. Không có đường nào bắt đầu transaction tenant mà không qua đây, nên dev không thể quên.
+- **Nguồn context (`TenantContextSource`):** (1) `AccessContext` của request, chỉ có sau khi `@RequireTenantPermission` đã kiểm quyền; (2) phạm vi tường minh `open(tenantId)` (qua `TenantExecutor`) cho job, test, tác vụ nền. Hai nguồn mâu thuẫn, hoặc đổi sang tenant khác khi đang trong phạm vi/transaction, đều ném `TenantContextException` (500 chung chung, không lộ chi tiết). Luồng khác không thừa kế gì (ThreadLocal thường) nên async phải tự `open`.
+- **Đóng cửa:** thiếu context, tenant lạ hoặc không ACTIVE thì lỗi TRƯỚC khi lấy connection. Đặt `search_path` lỗi thì rollback và trả connection ngay. Ngăn xếp context trên luồng hỗ trợ `REQUIRES_NEW`.
+- **Ranh giới hai pool:** transaction tenant và platform là hai connection riêng, không chung transaction; audit của hành động tenant phải ghi trong tenant (chưa làm). Mapper nghiệp vụ tenant nằm ở `com.classos.modules` (`@MapperScan` riêng, XML ở `mapper/tenant`, không nhắc `platform.`); `TenantTransactionGuardTest` bắt `@Transactional` nghiệp vụ dùng nhầm manager. MyBatis cache cấp 2 tắt, local cache cấp STATEMENT.
+- **Kiểm chứng:** `TenantTransactionIT` (pool size 1: A→B→A, rollback, chỉ-đọc, lồng nhau, không rò connection), `TenantContextFailClosedIT`, `TenantConcurrencyIT` (8 luồng × 60 vòng, pool 3), `TenantHttpContextIT` (HTTP thật, header/query giả mạo vô tác dụng). Test dùng mapper/service thăm dò đặt trong test, chưa có mapper nghiệp vụ.
+- **Đột biến đã thử:** `set_config(..., false)`, bỏ `connectionInitSql`, bỏ `pop()` khi dọn, bỏ chặn đổi tenant trong phạm vi, registry nhận tenant không ACTIVE đều bị test bắt. Ngoại lệ: kiểm tra đổi tenant trong `TenantExecutor` thừa so với kiểm tra ở `open()` nên bỏ nó không đổi hành vi (giữ làm lớp phòng thủ thứ hai).
+- **Bug tìm ra khi chạy tay:** `classpath:mapper/tenant/*.xml` ném lỗi khi thư mục chưa tồn tại ở bản chạy thật (chỉ test mới có XML); đã đổi sang `classpath*:`.
+- **Rủi ro còn lại (chấp nhận):** `classos_tenant` vẫn đọc/ghi được mọi schema tenant nên chưa là ranh giới cứng. TASK-012 làm ma trận đối kháng (SEC-002/003/004/006, DB-001/002) và review độc lập, quyết định có cần role-per-tenant không.
+
+## ERD logic — lát cắt pilot gia sư (thu sau, theo buổi)
+
+`branches` (một mặc định) → `teachers`, `students`, `guardians`, `student_guardians` → `classes`, `class_teachers`, `enrollments` → `class_sessions` → `attendance` → `fee_policies`, `enrollment_fee_policies` → `invoices`, `invoice_items` → `payments`, `payment_allocations`.
+
+Ràng buộc bắt buộc đưa vào thiết kế vật lý:
+- `attendance.class_id` + khóa ngoại kép tới `class_sessions(id, class_id)` và `enrollments(id, class_id)`; unique (`class_session_id`, `enrollment_id`) (BR-004).
+- `invoices` unique (`student_id`, kỳ tính) (BR-006).
+- `payments.student_id`; allocation dùng khóa ngoại kép để không gán vào hóa đơn học viên khác; unique `idempotency_key` trên `payments` (BR-009).
+- `invoice_items` lưu snapshot đơn giá và chính sách khi chốt (BR-005).
+- Số dư trả trước = phiếu thu chưa phân bổ; chưa cần ở pilot đầu.
+- `user_id` trong bảng tenant là UUID thường, không FK (ADR-007).
+- Rủi ro còn lại: Q4, Q5 (prorate, hóa đơn gộp nhiều lớp) chưa chốt nên `invoices`/`invoice_items` chỉ thiết kế cho một học viên, theo kỳ.
+- Link mời phụ huynh: dùng một lần, chỉ để tạo tài khoản và liên kết với con (không phải link xem hồ sơ); hết hạn sau **7 ngày** nếu chưa dùng; hết hạn không ảnh hưởng quyền đã cấp. Còn mở: nhiều người giám hộ, thu hồi quyền (OPEN_QUESTIONS Q11).

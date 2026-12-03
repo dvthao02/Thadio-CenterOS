@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.provisioning.ProvisionJobMapper">
+
+	<sql id="jobColumns">
+		id, tenant_id, status, attempts, error_code, locked_until, created_at, updated_at, finished_at
+	</sql>
+
+	<insert id="insertPending">
+		INSERT INTO platform.provision_jobs (id, tenant_id, status)
+		VALUES (#{id}, #{tenantId}, 'PENDING')
+	</insert>
+
+	<!-- UPDATE ... RETURNING chạy như truy vấn: nhận và trả job trong một câu lệnh nguyên tử. -->
+	<select id="claimNext" resultType="com.classos.platform.provisioning.ProvisionJob">
+		UPDATE platform.provision_jobs
+		SET status = 'RUNNING', attempts = attempts + 1, locked_until = #{lockedUntil}, updated_at = #{now}
+		WHERE id = (
+			SELECT id FROM platform.provision_jobs
+			WHERE status = 'PENDING' OR (status = 'RUNNING' AND locked_until &lt; #{now})
+			ORDER BY created_at, id
+			LIMIT 1
+			FOR UPDATE SKIP LOCKED)
+		RETURNING <include refid="jobColumns"/>
+	</select>
+
+	<update id="finish">
+		UPDATE platform.provision_jobs
+		SET status = #{status}, error_code = #{errorCode}, locked_until = NULL, updated_at = #{now}, finished_at = #{now}
+		WHERE id = #{id} AND status = 'RUNNING'
+	</update>
+
+	<select id="findLatestByTenant" resultType="com.classos.platform.provisioning.ProvisionJob">
+		SELECT <include refid="jobColumns"/>
+		FROM platform.provision_jobs
+		WHERE tenant_id = #{tenantId}
+		ORDER BY created_at DESC, id DESC
+		LIMIT 1
+	</select>
+
+	<select id="findById" resultType="com.classos.platform.provisioning.ProvisionJob">
+		SELECT <include refid="jobColumns"/>
+		FROM platform.provision_jobs
+		WHERE id = #{id}
+	</select>
+
+</mapper>

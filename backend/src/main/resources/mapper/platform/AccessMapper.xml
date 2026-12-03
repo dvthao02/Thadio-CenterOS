@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.membership.AccessMapper">
+
+	<select id="findActiveMembership" resultType="com.classos.platform.membership.TenantAccessRow">
+		SELECT m.id AS membership_id, t.status AS tenant_status
+		FROM platform.memberships m
+		JOIN platform.tenants t ON t.id = m.tenant_id
+		WHERE m.tenant_id = #{tenantId}
+		  AND m.user_id = #{userId}
+		  AND m.status = 'ACTIVE'
+	</select>
+
+	<select id="findRoleScopes" resultType="com.classos.platform.membership.RoleScopeRow">
+		SELECT r.code AS role_code, r.data_scope
+		FROM platform.membership_roles mr
+		JOIN platform.roles r ON r.code = mr.role_code AND r.scope = mr.role_scope
+		WHERE mr.membership_id = #{membershipId}
+	</select>
+
+	<select id="findPermissionCodes" resultType="string">
+		SELECT DISTINCT rp.permission_code
+		FROM platform.membership_roles mr
+		JOIN platform.role_permissions rp ON rp.role_code = mr.role_code AND rp.scope = mr.role_scope
+		WHERE mr.membership_id = #{membershipId}
+	</select>
+
+	<select id="findPlatformPermissionCodes" resultType="string">
+		SELECT DISTINCT rp.permission_code
+		FROM platform.user_platform_roles upr
+		JOIN platform.role_permissions rp ON rp.role_code = upr.role_code AND rp.scope = upr.role_scope
+		WHERE upr.user_id = #{userId}
+	</select>
+
+	<select id="findMyMemberships" resultType="com.classos.platform.membership.MyMembershipRow">
+		SELECT t.id AS tenant_id, t.slug, mr.role_code
+		FROM platform.memberships m
+		JOIN platform.tenants t ON t.id = m.tenant_id
+		JOIN platform.membership_roles mr ON mr.membership_id = m.id
+		WHERE m.user_id = #{userId}
+		  AND m.status = 'ACTIVE'
+		  AND t.status = 'ACTIVE'
+		ORDER BY t.slug, mr.role_code
+	</select>
+
+	<select id="findTenantRolePermissions" resultType="com.classos.platform.membership.RolePermissionRow">
+		SELECT role_code, permission_code
+		FROM platform.role_permissions
+		WHERE scope = 'TENANT'
+		ORDER BY role_code, permission_code
+	</select>
+
+</mapper>

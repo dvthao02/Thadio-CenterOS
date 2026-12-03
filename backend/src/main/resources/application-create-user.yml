@@ -1,0 +1,12 @@
+# Tạo một tài khoản dev rồi thoát:
+#   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=create-user"
+# Đặt trước các biến môi trường: CLASSOS_NEW_USER_EMAIL và/hoặc CLASSOS_NEW_USER_PHONE,
+# CLASSOS_NEW_USER_DISPLAY_NAME, CLASSOS_NEW_USER_PASSWORD (cùng .env để có CLASSOS_DB_PLATFORM_PASSWORD).
+spring:
+  main:
+    web-application-type: none
+
+classos:
+  tenancy:
+    # Tiến trình dòng lệnh này không đụng dữ liệu tenant nên không mở pool tenant (không cần mật khẩu tenant).
+    enabled: false

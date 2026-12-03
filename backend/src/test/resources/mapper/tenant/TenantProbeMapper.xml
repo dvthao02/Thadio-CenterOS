@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng trong test. Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định. -->
+<mapper namespace="com.classos.modules.probe.TenantProbeMapper">
+
+	<select id="branchNames" resultType="string">
+		SELECT name FROM branches ORDER BY name
+	</select>
+
+	<select id="branchName" resultType="string">
+		SELECT name FROM branches WHERE id = #{id}
+	</select>
+
+	<insert id="insertBranch">
+		INSERT INTO branches (id, name) VALUES (#{id}, #{name})
+	</insert>
+
+	<select id="searchPath" resultType="string">
+		SELECT current_setting('search_path')
+	</select>
+
+	<select id="currentUser" resultType="string">
+		SELECT current_user
+	</select>
+
+	<select id="backendPid" resultType="int">
+		SELECT pg_backend_pid()
+	</select>
+
+</mapper>

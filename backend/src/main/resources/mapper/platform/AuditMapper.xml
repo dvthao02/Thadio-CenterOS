@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.audit.AuditMapper">
+
+	<!-- Cố ý chỉ có INSERT: audit không bao giờ sửa hay xóa. -->
+	<insert id="insert" parameterType="com.classos.platform.audit.AuditEvent">
+		INSERT INTO platform.audit_events
+			(id, occurred_at, actor_user_id, action, target_type, target_id, tenant_id, old_value, new_value, reason, trace_id)
+		VALUES
+			(#{id}, #{occurredAt}, #{actorUserId}, #{action}, #{targetType}, #{targetId}, #{tenantId},
+			 #{oldValue}, #{newValue}, #{reason}, #{traceId})
+	</insert>
+
+</mapper>

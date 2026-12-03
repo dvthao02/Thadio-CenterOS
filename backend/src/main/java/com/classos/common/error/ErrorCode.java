@@ -1,0 +1,46 @@
+package com.classos.common.error;
+
+import org.springframework.http.HttpStatus;
+
+/**
+ * Mã lỗi ổn định trả về cho client (trường {@code code} của Problem Details).
+ * Frontend dựa vào mã này, không dựa vào câu chữ. Đổi tên mã là thay đổi hợp đồng API.
+ */
+public enum ErrorCode {
+
+	VALIDATION_FAILED(HttpStatus.BAD_REQUEST, "Dữ liệu gửi lên không hợp lệ"),
+	MALFORMED_REQUEST(HttpStatus.BAD_REQUEST, "Yêu cầu không đúng định dạng"),
+	RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy tài nguyên"),
+	METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Phương thức không được hỗ trợ"),
+	UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Kiểu dữ liệu không được hỗ trợ"),
+	RESOURCE_CONFLICT(HttpStatus.CONFLICT, "Dữ liệu xung đột với dữ liệu đã có"),
+	UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Cần đăng nhập"),
+	// Một mã duy nhất cho mọi lý do đăng nhập thất bại (sai mật khẩu, không có tài khoản, đang bị khóa, bị vô hiệu)
+	// để không lộ tài khoản có tồn tại hay không.
+	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không đúng"),
+	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Không có quyền thực hiện thao tác này"),
+	CSRF_REJECTED(HttpStatus.FORBIDDEN, "Yêu cầu bị từ chối do thiếu hoặc sai mã CSRF"),
+	SLUG_UNAVAILABLE(HttpStatus.CONFLICT, "Slug không khả dụng"),
+	TENANT_UNAVAILABLE(HttpStatus.FORBIDDEN, "Tổ chức hiện không hoạt động"),
+	LAST_OWNER_REQUIRED(HttpStatus.CONFLICT, "Tổ chức phải còn ít nhất một chủ sở hữu"),
+	TENANT_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy tổ chức"),
+	REQUEST_REJECTED(HttpStatus.BAD_REQUEST, "Yêu cầu bị từ chối"),
+	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Đã xảy ra lỗi hệ thống");
+
+	private final HttpStatus status;
+	private final String title;
+
+	ErrorCode(HttpStatus status, String title) {
+		this.status = status;
+		this.title = title;
+	}
+
+	public HttpStatus status() {
+		return status;
+	}
+
+	public String title() {
+		return title;
+	}
+
+}

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.membership.MembershipMapper">
+
+	<select id="findByTenantAndUser" resultType="com.classos.platform.membership.Membership">
+		SELECT id, tenant_id, user_id, status, created_at, updated_at, version
+		FROM platform.memberships
+		WHERE tenant_id = #{tenantId} AND user_id = #{userId}
+	</select>
+
+	<insert id="insert" parameterType="com.classos.platform.membership.Membership">
+		INSERT INTO platform.memberships (id, tenant_id, user_id, status)
+		VALUES (#{id}, #{tenantId}, #{userId}, #{status})
+	</insert>
+
+	<update id="updateStatus">
+		UPDATE platform.memberships
+		SET status = #{status}, updated_at = #{updatedAt}, version = version + 1
+		WHERE id = #{id}
+	</update>
+
+	<select id="lockByTenant" resultType="java.util.UUID">
+		SELECT id
+		FROM platform.memberships
+		WHERE tenant_id = #{tenantId}
+		ORDER BY id
+		FOR UPDATE
+	</select>
+
+	<select id="countActiveOwnersExcluding" resultType="int">
+		SELECT count(*)
+		FROM platform.memberships m
+		JOIN platform.membership_roles mr ON mr.membership_id = m.id
+		WHERE m.tenant_id = #{tenantId}
+		  AND m.status = 'ACTIVE'
+		  AND mr.role_code = 'OWNER'
+		  AND m.user_id &lt;&gt; #{excludedUserId}
+	</select>
+
+	<select id="findActiveOwners" resultType="com.classos.platform.membership.OwnerRow">
+		SELECT u.id AS user_id, u.display_name
+		FROM platform.memberships m
+		JOIN platform.membership_roles mr ON mr.membership_id = m.id
+		JOIN platform.users u ON u.id = m.user_id
+		WHERE m.tenant_id = #{tenantId}
+		  AND m.status = 'ACTIVE'
+		  AND mr.role_code = 'OWNER'
+		ORDER BY u.display_name, u.id
+	</select>
+
+	<select id="findRoleCodes" resultType="string">
+		SELECT role_code
+		FROM platform.membership_roles
+		WHERE membership_id = #{membershipId}
+		ORDER BY role_code
+	</select>
+
+	<insert id="insertRole">
+		INSERT INTO platform.membership_roles (membership_id, role_code)
+		VALUES (#{membershipId}, #{roleCode})
+	</insert>
+
+	<delete id="deleteRoles">
+		DELETE FROM platform.membership_roles
+		WHERE membership_id = #{membershipId}
+	</delete>
+
+</mapper>

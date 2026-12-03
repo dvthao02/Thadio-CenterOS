@@ -1,0 +1,32 @@
+# PostgreSQL local cho phát triển. Không dùng cấu hình này cho production.
+# Biến môi trường lấy từ file .env (xem .env.example).
+name: classos
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    container_name: classos-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${CLASSOS_DB_NAME:?Thiếu CLASSOS_DB_NAME trong .env}
+      POSTGRES_USER: ${CLASSOS_DB_SUPERUSER:?Thiếu CLASSOS_DB_SUPERUSER trong .env}
+      POSTGRES_PASSWORD: ${CLASSOS_DB_SUPERUSER_PASSWORD:?Thiếu CLASSOS_DB_SUPERUSER_PASSWORD trong .env}
+      CLASSOS_DB_MIGRATION_PASSWORD: ${CLASSOS_DB_MIGRATION_PASSWORD:?Thiếu CLASSOS_DB_MIGRATION_PASSWORD trong .env}
+      CLASSOS_DB_PLATFORM_PASSWORD: ${CLASSOS_DB_PLATFORM_PASSWORD:?Thiếu CLASSOS_DB_PLATFORM_PASSWORD trong .env}
+      CLASSOS_DB_TENANT_PASSWORD: ${CLASSOS_DB_TENANT_PASSWORD:?Thiếu CLASSOS_DB_TENANT_PASSWORD trong .env}
+    ports:
+      # Chỉ mở cho máy local, không mở ra mạng.
+      - "127.0.0.1:${CLASSOS_DB_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 trở lên: mount vào /var/lib/postgresql (thư mục dữ liệu nằm trong phiên bản con).
+      - classos_pgdata:/var/lib/postgresql
+      # Script chỉ chạy ở lần khởi tạo volume đầu tiên.
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  classos_pgdata:

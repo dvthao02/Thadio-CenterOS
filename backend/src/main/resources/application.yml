@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: classos-backend
+
+classos:
+  db:
+    # Pool runtime của schema platform, dùng role classos_platform (không có DDL).
+    # Mật khẩu không có giá trị mặc định: thiếu biến môi trường thì ứng dụng không khởi động.
+    platform:
+      jdbc-url: jdbc:postgresql://${CLASSOS_DB_HOST:localhost}:${CLASSOS_DB_PORT:5432}/${CLASSOS_DB_NAME:classos_db}
+      username: ${CLASSOS_DB_PLATFORM_USER:classos_platform}
+      password: ${CLASSOS_DB_PLATFORM_PASSWORD}
+      maximum-pool-size: 10
+      pool-name: classos-platform
+    # Pool runtime cho dữ liệu các tenant, role classos_tenant (không DDL). Một pool cho mọi tenant; mật khẩu không có giá trị mặc định.
+    tenant:
+      jdbc-url: jdbc:postgresql://${CLASSOS_DB_HOST:localhost}:${CLASSOS_DB_PORT:5432}/${CLASSOS_DB_NAME:classos_db}
+      username: ${CLASSOS_DB_TENANT_USER:classos_tenant}
+      password: ${CLASSOS_DB_TENANT_PASSWORD}
+      maximum-pool-size: 10
+      pool-name: classos-tenant
+
+# Chỉ mở endpoint health; không mở endpoint quản trị khác (ví dụ env, beans).
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+# Trang lỗi mặc định của Spring cũng không được lộ chi tiết nội bộ.
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
