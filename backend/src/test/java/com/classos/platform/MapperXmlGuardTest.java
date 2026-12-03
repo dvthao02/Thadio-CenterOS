@@ -64,4 +64,33 @@ class MapperXmlGuardTest {
 		return xml.replaceAll("(?s)<!--.*?-->", "");
 	}
 
+	private static final List<String> PLATFORM_MAPPER_PACKAGES = List.of(
+			"com.classos.platform.", "com.classos.audit.", "com.classos.tenancy.registry.", "com.classos.identity.");
+
+	private static final java.util.regex.Pattern NAMESPACE = java.util.regex.Pattern.compile("<mapper\\s+namespace=\"([^\"]+)\"");
+	private static final java.util.regex.Pattern CLASS_REFERENCE = java.util.regex.Pattern
+			.compile("(?:type|resultType|parameterType|javaType)=\"(com\\.classos\\.[A-Za-z0-9_.$]+)\"");
+
+	@Test
+	@DisplayName("Mỗi mapper XML platform ứng với một interface @Mapper nằm trong gói quét của pool platform, và mọi lớp XML nhắc tới đều tồn tại")
+	void shouldBindPlatformMapperXmlToScannedInterfaces() throws Exception {
+		List<Path> files = xmlFiles(MAPPER_DIR.resolve("platform"));
+		assertThat(files).isNotEmpty();
+		for (Path file : files) {
+			String xml = stripComments(Files.readString(file));
+			java.util.regex.Matcher namespace = NAMESPACE.matcher(xml);
+			assertThat(namespace.find()).as("%s phải khai báo namespace", file).isTrue();
+			Class<?> mapper = Class.forName(namespace.group(1));
+			assertThat(mapper.isAnnotationPresent(org.apache.ibatis.annotations.Mapper.class))
+					.as("%s phải là interface @Mapper", mapper.getName()).isTrue();
+			assertThat(PLATFORM_MAPPER_PACKAGES.stream().anyMatch(prefix -> mapper.getName().startsWith(prefix)))
+					.as("%s nằm ngoài các gói quét của pool platform (sẽ không được đăng ký)", mapper.getName()).isTrue();
+
+			java.util.regex.Matcher reference = CLASS_REFERENCE.matcher(xml);
+			while (reference.find()) {
+				Class.forName(reference.group(1));
+			}
+		}
+	}
+
 }
