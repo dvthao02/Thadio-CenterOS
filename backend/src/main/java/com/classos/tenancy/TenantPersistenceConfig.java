@@ -25,7 +25,7 @@ import com.zaxxer.hikari.HikariDataSource;
 /**
  * Kết nối và MyBatis cho dữ liệu của các tenant, dùng role {@code classos_tenant} (không DDL, không thấy schema platform).
  * Một pool cho mọi tenant (không pool theo tenant). Mọi connection mới có {@code search_path = pg_catalog}: truy vấn ngoài
- * transaction tenant không tìm thấy bảng nào thay vì rơi vào một schema bất kỳ. Mapper tenant ở gói {@code com.classos.modules}
+ * transaction tenant không tìm thấy bảng nào thay vì rơi vào một schema bất kỳ. Mapper tenant ở gói {@code com.classos.management} và {@code com.classos.learning}
  * và XML ở {@code mapper/tenant}; tách khỏi mapper platform.
  *
  * <p>Tắt bằng {@code classos.tenancy.enabled=false} (profile create-user và provision-worker không cần pool này).
@@ -34,7 +34,7 @@ import com.zaxxer.hikari.HikariDataSource;
 @Profile("!migrate-platform")
 @ConditionalOnProperty(prefix = "classos.tenancy", name = "enabled", havingValue = "true", matchIfMissing = true)
 @MapperScan(
-		basePackages = "com.classos.modules",
+		basePackages = {"com.classos.management", "com.classos.learning"},
 		annotationClass = org.apache.ibatis.annotations.Mapper.class,
 		sqlSessionTemplateRef = "tenantSqlSessionTemplate")
 public class TenantPersistenceConfig {

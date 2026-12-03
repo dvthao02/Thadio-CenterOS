@@ -13,9 +13,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.test.context.TestPropertySource;
 
-import com.classos.modules.probe.TenantProbeMapper;
-import com.classos.modules.probe.TenantProbeService;
-import com.classos.modules.probe.TenantProbeService.Snapshot;
+import com.classos.management.probe.TenantProbeMapper;
+import com.classos.management.probe.TenantProbeService;
+import com.classos.management.probe.TenantProbeService.Snapshot;
 import com.classos.support.AbstractTenantIT;
 import com.classos.support.TestPostgres;
 import com.zaxxer.hikari.HikariDataSource;

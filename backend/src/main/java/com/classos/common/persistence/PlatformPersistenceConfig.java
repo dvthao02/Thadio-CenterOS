@@ -1,4 +1,4 @@
-package com.classos.platform.config;
+package com.classos.common.persistence;
 
 import java.util.UUID;
 
@@ -18,7 +18,6 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.PlatformTransactionManager;
 
-import com.classos.common.persistence.UuidTypeHandler;
 import com.zaxxer.hikari.HikariDataSource;
 
 /**

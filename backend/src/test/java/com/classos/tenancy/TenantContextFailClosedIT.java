@@ -17,7 +17,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
-import com.classos.modules.probe.TenantProbeService;
+import com.classos.management.probe.TenantProbeService;
 import com.classos.support.AbstractTenantIT;
 import com.classos.support.RbacFixtures;
 import com.classos.support.TestPostgres;

@@ -1,4 +1,4 @@
-package com.classos.modules.probe;
+package com.classos.management.probe;
 
 import java.util.List;
 import java.util.Optional;

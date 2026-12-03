@@ -16,20 +16,20 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Hàng rào kiến trúc: mọi bean trong {@code com.classos.modules} làm việc với dữ liệu tenant, nên mọi {@code @Transactional}
+ * Hàng rào kiến trúc: mọi bean trong {@code com.classos.management} và {@code com.classos.learning} làm việc với dữ liệu tenant, nên mọi {@code @Transactional}
  * ở đó phải dùng {@code tenantTransactionManager}. Dùng nhầm transaction manager mặc định hoặc của platform sẽ bị chặn ngay.
  */
 class TenantTransactionGuardTest {
 
 	@Test
-	@DisplayName("Mọi @Transactional trong com.classos.modules đều chỉ định tenantTransactionManager")
+	@DisplayName("Mọi @Transactional trong management và learning đều chỉ định tenantTransactionManager")
 	void shouldRequireTenantTransactionManagerInModules() throws ClassNotFoundException {
 		ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
 		scanner.addIncludeFilter(new AnnotationTypeFilter(Component.class));
 
 		List<String> violations = new ArrayList<>();
 		int scanned = 0;
-		for (BeanDefinition definition : scanner.findCandidateComponents("com.classos.modules")) {
+		for (BeanDefinition definition : candidates(scanner)) {
 			Class<?> type = Class.forName(definition.getBeanClassName());
 			scanned++;
 			check(type, type.getName(), violations);
@@ -40,6 +40,13 @@ class TenantTransactionGuardTest {
 
 		assertThat(scanned).as("phải quét được ít nhất một bean tenant (probe trong test)").isPositive();
 		assertThat(violations).isEmpty();
+	}
+
+	private static java.util.Set<BeanDefinition> candidates(ClassPathScanningCandidateComponentProvider scanner) {
+		java.util.Set<BeanDefinition> all = new java.util.LinkedHashSet<>();
+		all.addAll(scanner.findCandidateComponents("com.classos.management"));
+		all.addAll(scanner.findCandidateComponents("com.classos.learning"));
+		return all;
 	}
 
 	private static void check(java.lang.reflect.AnnotatedElement element, String where, List<String> violations) {

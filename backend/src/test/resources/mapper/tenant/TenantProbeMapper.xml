@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- Chỉ dùng trong test. Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định. -->
-<mapper namespace="com.classos.modules.probe.TenantProbeMapper">
+<mapper namespace="com.classos.management.probe.TenantProbeMapper">
 
 	<select id="branchNames" resultType="string">
 		SELECT name FROM branches ORDER BY name
