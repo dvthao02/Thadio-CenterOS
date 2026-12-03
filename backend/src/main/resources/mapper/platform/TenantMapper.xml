@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
-<mapper namespace="com.classos.platform.tenant.TenantMapper">
+<mapper namespace="com.classos.tenancy.registry.TenantMapper">
 
 	<sql id="tenantColumns">
 		id, slug, name, schema_name, status, created_at, updated_at, version
 	</sql>
 
-	<select id="findById" resultType="com.classos.platform.tenant.Tenant">
+	<select id="findById" resultType="com.classos.tenancy.registry.Tenant">
 		SELECT <include refid="tenantColumns"/>
 		FROM platform.tenants
 		WHERE id = #{id}
 	</select>
 
-	<select id="findBySlug" resultType="com.classos.platform.tenant.Tenant">
+	<select id="findBySlug" resultType="com.classos.tenancy.registry.Tenant">
 		SELECT <include refid="tenantColumns"/>
 		FROM platform.tenants
 		WHERE slug = #{slug}
 	</select>
 
-	<select id="findBySchemaName" resultType="com.classos.platform.tenant.Tenant">
+	<select id="findBySchemaName" resultType="com.classos.tenancy.registry.Tenant">
 		SELECT <include refid="tenantColumns"/>
 		FROM platform.tenants
 		WHERE schema_name = #{schemaName}
 	</select>
 
-	<select id="list" resultType="com.classos.platform.tenant.Tenant">
+	<select id="list" resultType="com.classos.tenancy.registry.Tenant">
 		SELECT <include refid="tenantColumns"/>
 		FROM platform.tenants
 		<where>
@@ -43,7 +43,7 @@
 		</where>
 	</select>
 
-	<insert id="insert" parameterType="com.classos.platform.tenant.Tenant">
+	<insert id="insert" parameterType="com.classos.tenancy.registry.Tenant">
 		INSERT INTO platform.tenants (id, slug, name, schema_name, status)
 		VALUES (#{id}, #{slug}, #{name}, #{schemaName}, #{status})
 	</insert>

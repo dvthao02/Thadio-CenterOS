@@ -10,8 +10,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 import com.classos.common.web.TraceIdFilter;
-import com.classos.platform.tenant.Tenant;
-import com.classos.platform.tenant.TenantStatus;
+import com.classos.tenancy.registry.Tenant;
+import com.classos.tenancy.registry.TenantStatus;
 
 /**
  * Xử lý một job tạo schema từ đầu đến cuối. Cố ý KHÔNG có {@code @Transactional}: việc DDL không nằm trong transaction

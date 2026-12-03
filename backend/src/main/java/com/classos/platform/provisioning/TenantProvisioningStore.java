@@ -10,9 +10,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.classos.audit.AuditAction;
 import com.classos.audit.AuditService;
-import com.classos.platform.tenant.Tenant;
-import com.classos.platform.tenant.TenantMapper;
-import com.classos.platform.tenant.TenantStatus;
+import com.classos.tenancy.registry.Tenant;
+import com.classos.tenancy.registry.TenantMapper;
+import com.classos.tenancy.registry.TenantStatus;
 
 /**
  * Các bước ghi metadata của worker (nhận job, kết thúc job và đổi trạng thái tenant), mỗi bước một transaction

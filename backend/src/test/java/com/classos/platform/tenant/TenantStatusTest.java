@@ -6,6 +6,7 @@ import java.util.EnumSet;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.classos.tenancy.registry.TenantStatus;
 
 class TenantStatusTest {
 

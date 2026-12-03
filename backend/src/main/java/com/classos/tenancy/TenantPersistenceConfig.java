@@ -19,7 +19,7 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import com.classos.common.persistence.UuidTypeHandler;
-import com.classos.platform.tenant.TenantMapper;
+import com.classos.tenancy.registry.TenantMapper;
 import com.zaxxer.hikari.HikariDataSource;
 
 /**

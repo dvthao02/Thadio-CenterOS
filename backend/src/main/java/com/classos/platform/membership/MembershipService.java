@@ -23,7 +23,7 @@ import com.classos.common.error.ErrorCode;
 import com.classos.audit.AuditAction;
 import com.classos.audit.AuditService;
 import com.classos.platform.identity.UserMapper;
-import com.classos.platform.tenant.TenantMapper;
+import com.classos.tenancy.registry.TenantMapper;
 
 /**
  * Cấp, đổi role và thu hồi membership. Chưa có API công khai riêng (TenantRegistrar gọi khi tạo tổ chức); mọi thay đổi ghi audit_events cùng transaction

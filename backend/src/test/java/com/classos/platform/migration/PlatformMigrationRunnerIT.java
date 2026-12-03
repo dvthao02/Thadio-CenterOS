@@ -11,7 +11,7 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import com.classos.ClassOsApplication;
-import com.classos.platform.tenant.TenantMapper;
+import com.classos.tenancy.registry.TenantMapper;
 import com.classos.platform.tenant.TenantService;
 import com.classos.support.TestPostgres;
 

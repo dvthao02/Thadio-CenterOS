@@ -3,6 +3,7 @@ package com.classos.platform.tenant;
 import java.util.EnumSet;
 import java.util.Set;
 
+import com.classos.tenancy.registry.TenantStatus;
 import com.classos.audit.AuditAction;
 
 /**

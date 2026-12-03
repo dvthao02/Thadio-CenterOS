@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import com.classos.tenancy.registry.TenantStatus;
 import com.classos.platform.provisioning.ProvisionErrorCode;
 import com.classos.platform.provisioning.ProvisionJobStatus;
 

@@ -1,4 +1,4 @@
-package com.classos.platform.tenant;
+package com.classos.tenancy.registry;
 
 import java.time.OffsetDateTime;
 import java.util.List;

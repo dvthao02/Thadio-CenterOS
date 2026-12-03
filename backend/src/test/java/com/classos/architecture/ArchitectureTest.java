@@ -1,6 +1,7 @@
 package com.classos.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -67,6 +68,20 @@ class ArchitectureTest {
 						"com.classos.identity..", "com.classos.security..", "com.classos.tenancy..",
 						"com.classos.platform..", "com.classos.management..", "com.classos.learning..")
 				.check(classes);
+	}
+
+	@Test
+	@DisplayName("tenancy không phụ thuộc platform (registry tenant nằm trong tenancy; platform dùng lại nó)")
+	void shouldKeepTenancyIndependentOfPlatform() {
+		noClasses().that().resideInAPackage("com.classos.tenancy..")
+				.should().dependOnClassesThat().resideInAPackage("com.classos.platform..")
+				.check(classes);
+	}
+
+	@Test
+	@DisplayName("Các package con của platform không có vòng phụ thuộc")
+	void shouldHaveNoCyclesBetweenPlatformPackages() {
+		slices().matching("com.classos.platform.(*)..").should().beFreeOfCycles().check(classes);
 	}
 
 }

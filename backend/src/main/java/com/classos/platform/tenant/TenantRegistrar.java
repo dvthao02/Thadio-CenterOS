@@ -7,6 +7,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.classos.tenancy.registry.TenantMapper;
+import com.classos.tenancy.registry.TenantStatus;
+import com.classos.tenancy.registry.Tenant;
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
 import com.classos.audit.AuditAction;

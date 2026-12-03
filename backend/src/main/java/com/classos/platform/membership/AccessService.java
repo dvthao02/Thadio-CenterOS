@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
-import com.classos.platform.tenant.TenantStatus;
+import com.classos.tenancy.registry.TenantStatus;
 import com.classos.security.AccessContext;
 import com.classos.security.DataScope;
 import com.classos.security.Permission;

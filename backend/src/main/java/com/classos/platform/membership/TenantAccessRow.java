@@ -2,7 +2,7 @@ package com.classos.platform.membership;
 
 import java.util.UUID;
 
-import com.classos.platform.tenant.TenantStatus;
+import com.classos.tenancy.registry.TenantStatus;
 
 /** Một membership ACTIVE cùng trạng thái của tenant tương ứng. */
 public class TenantAccessRow {

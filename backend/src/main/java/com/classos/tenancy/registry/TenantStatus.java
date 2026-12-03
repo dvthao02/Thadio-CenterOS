@@ -1,4 +1,4 @@
-package com.classos.platform.tenant;
+package com.classos.tenancy.registry;
 
 import java.util.EnumSet;
 import java.util.Set;

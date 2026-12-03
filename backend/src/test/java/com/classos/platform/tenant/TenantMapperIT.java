@@ -16,6 +16,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DuplicateKeyException;
 
+import com.classos.tenancy.registry.Tenant;
+import com.classos.tenancy.registry.TenantStatus;
+import com.classos.tenancy.registry.TenantMapper;
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
 import com.classos.support.AbstractIntegrationTest;
