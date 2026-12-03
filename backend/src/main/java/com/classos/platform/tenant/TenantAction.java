@@ -3,7 +3,7 @@ package com.classos.platform.tenant;
 import java.util.EnumSet;
 import java.util.Set;
 
-import com.classos.platform.audit.AuditAction;
+import com.classos.audit.AuditAction;
 
 /**
  * Thao tác đổi trạng thái do quản trị platform thực hiện qua API. Chuyển trạng thái do hệ thống làm

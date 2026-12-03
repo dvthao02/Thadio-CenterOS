@@ -1,4 +1,4 @@
-package com.classos.platform.audit;
+package com.classos.audit;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;

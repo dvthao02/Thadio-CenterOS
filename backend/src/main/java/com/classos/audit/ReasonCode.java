@@ -1,4 +1,4 @@
-package com.classos.platform.audit;
+package com.classos.audit;
 
 /**
  * Mã lý do cố định cho thao tác quản trị (tạm khóa, mở lại, lưu trữ). Cố ý không có văn bản tự do

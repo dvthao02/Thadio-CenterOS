@@ -13,7 +13,7 @@ import org.springframework.security.core.Authentication;
 
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
-import com.classos.platform.identity.AuthenticatedUser;
+import com.classos.common.auth.AuthenticatedUser;
 import com.classos.platform.membership.AccessService;
 
 /** Kiểm quyền cho {@link RequirePlatformPermission}: quyền platform tách biệt hoàn toàn với quyền tenant. */

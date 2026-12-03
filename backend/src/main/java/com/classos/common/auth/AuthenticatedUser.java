@@ -1,4 +1,4 @@
-package com.classos.platform.identity;
+package com.classos.common.auth;
 
 import java.util.UUID;
 

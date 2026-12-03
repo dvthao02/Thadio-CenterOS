@@ -9,7 +9,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.classos.platform.identity.AuthenticatedUser;
+import com.classos.common.auth.AuthenticatedUser;
 import com.classos.platform.identity.SessionService;
 
 import jakarta.servlet.FilterChain;

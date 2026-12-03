@@ -8,8 +8,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.classos.platform.audit.AuditAction;
-import com.classos.platform.audit.AuditService;
+import com.classos.audit.AuditAction;
+import com.classos.audit.AuditService;
 import com.classos.platform.tenant.Tenant;
 import com.classos.platform.tenant.TenantMapper;
 import com.classos.platform.tenant.TenantStatus;

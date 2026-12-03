@@ -1,4 +1,4 @@
-package com.classos.platform.audit;
+package com.classos.audit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

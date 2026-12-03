@@ -20,8 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
-import com.classos.platform.audit.AuditAction;
-import com.classos.platform.audit.AuditService;
+import com.classos.audit.AuditAction;
+import com.classos.audit.AuditService;
 import com.classos.platform.identity.UserMapper;
 import com.classos.platform.tenant.TenantMapper;
 

@@ -9,6 +9,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.classos.common.auth.AuthenticatedUser;
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
 import com.classos.security.SecurityProperties;

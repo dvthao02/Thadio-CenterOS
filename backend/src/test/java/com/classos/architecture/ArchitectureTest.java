@@ -59,4 +59,14 @@ class ArchitectureTest {
 				.check(classes);
 	}
 
+	@Test
+	@DisplayName("audit chỉ phụ thuộc common (ghi sự kiện, không biết nghiệp vụ nào)")
+	void shouldKeepAuditDependingOnCommonOnly() {
+		noClasses().that().resideInAPackage("com.classos.audit..")
+				.should().dependOnClassesThat().resideInAnyPackage(
+						"com.classos.identity..", "com.classos.security..", "com.classos.tenancy..",
+						"com.classos.platform..", "com.classos.management..", "com.classos.learning..")
+				.check(classes);
+	}
+
 }

@@ -4,7 +4,7 @@ import org.springframework.security.core.Authentication;
 
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
-import com.classos.platform.identity.AuthenticatedUser;
+import com.classos.common.auth.AuthenticatedUser;
 
 final class AuthenticatedUsers {
 

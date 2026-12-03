@@ -1,4 +1,4 @@
-package com.classos.platform.audit;
+package com.classos.audit;
 
 /** Hành động được ghi audit. Mã dạng {@code nhom.hanh_dong} khớp ràng buộc {@code ck_audit_events_action_format}. */
 public enum AuditAction {

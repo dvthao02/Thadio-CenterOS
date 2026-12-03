@@ -1,4 +1,4 @@
-package com.classos.platform.audit;
+package com.classos.audit;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.classos.common.web.TraceIdFilter;
-import com.classos.platform.identity.AuthenticatedUser;
+import com.classos.common.auth.AuthenticatedUser;
 
 /**
  * Ghi nhật ký audit. {@code MANDATORY}: bắt buộc chạy trong transaction của thay đổi nghiệp vụ, nên không thể

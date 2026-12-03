@@ -1,6 +1,6 @@
 package com.classos.platform.tenant;
 
-import com.classos.platform.audit.ReasonCode;
+import com.classos.audit.ReasonCode;
 
 import jakarta.validation.constraints.NotNull;
 

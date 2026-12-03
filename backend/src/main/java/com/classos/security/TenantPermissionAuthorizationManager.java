@@ -18,7 +18,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
-import com.classos.platform.identity.AuthenticatedUser;
+import com.classos.common.auth.AuthenticatedUser;
 import com.classos.platform.membership.AccessService;
 
 /**
