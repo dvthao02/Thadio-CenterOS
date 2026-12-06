@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.fee.FeePolicyMapper">
+
+	<sql id="policyColumns">
+		id, name, type, amount, currency, note, status, created_at, updated_at, version
+	</sql>
+
+	<sql id="filters">
+		<where>
+			<if test="status != null">status = #{status}</if>
+			<if test="type != null">AND type = #{type}</if>
+			<if test="namePattern != null">AND name ILIKE #{namePattern} ESCAPE '\'</if>
+		</where>
+	</sql>
+
+	<select id="list" resultType="com.classos.management.fee.FeePolicy">
+		SELECT <include refid="policyColumns"/>
+		FROM fee_policies
+		<include refid="filters"/>
+		ORDER BY name, id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*) FROM fee_policies
+		<include refid="filters"/>
+	</select>
+
+	<select id="findById" resultType="com.classos.management.fee.FeePolicy">
+		SELECT <include refid="policyColumns"/>
+		FROM fee_policies
+		WHERE id = #{id}
+	</select>
+
+	<select id="insert" resultType="com.classos.management.fee.FeePolicy" flushCache="true">
+		INSERT INTO fee_policies (name, type, amount, note)
+		VALUES (#{name}, #{type}, #{amount}, #{note})
+		RETURNING <include refid="policyColumns"/>
+	</select>
+
+	<update id="update">
+		UPDATE fee_policies
+		SET name = #{name}, note = #{note}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND version = #{version}
+	</update>
+
+	<update id="updateStatusIfCurrent">
+		UPDATE fee_policies
+		SET status = #{target}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND status = #{expected}
+	</update>
+
+</mapper>

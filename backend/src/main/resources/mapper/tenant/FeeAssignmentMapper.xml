@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.fee.FeeAssignmentMapper">
+
+	<sql id="assignmentColumns">
+		a.id, a.fee_policy_id, p.name AS policy_name, p.type AS policy_type, p.amount, p.currency, a.effective_from, a.effective_to
+	</sql>
+
+	<select id="lockEnrollment" resultType="com.classos.management.fee.EnrollmentRef">
+		SELECT status, effective_from, effective_to
+		FROM enrollments
+		WHERE id = #{enrollmentId} AND class_id = #{classId}
+		FOR UPDATE
+	</select>
+
+	<select id="findEnrollment" resultType="com.classos.management.fee.EnrollmentRef">
+		SELECT status, effective_from, effective_to
+		FROM enrollments
+		WHERE id = #{enrollmentId} AND class_id = #{classId}
+	</select>
+
+	<select id="findPolicyStatus" resultType="string">
+		SELECT status FROM fee_policies WHERE id = #{feePolicyId}
+	</select>
+
+	<select id="listByEnrollment" resultType="com.classos.management.fee.FeeAssignment">
+		SELECT <include refid="assignmentColumns"/>
+		FROM enrollment_fee_policies a
+		JOIN fee_policies p ON p.id = a.fee_policy_id
+		WHERE a.enrollment_id = #{enrollmentId}
+		ORDER BY a.effective_from DESC, a.id
+	</select>
+
+	<select id="findLatest" resultType="com.classos.management.fee.FeeAssignment">
+		SELECT <include refid="assignmentColumns"/>
+		FROM enrollment_fee_policies a
+		JOIN fee_policies p ON p.id = a.fee_policy_id
+		WHERE a.enrollment_id = #{enrollmentId}
+		ORDER BY a.effective_from DESC, a.id
+		LIMIT 1
+	</select>
+
+	<update id="closeOpen" flushCache="true">
+		UPDATE enrollment_fee_policies
+		SET effective_to = #{closedOn}
+		WHERE enrollment_id = #{enrollmentId} AND effective_to IS NULL
+	</update>
+
+	<select id="insert" resultType="java.util.UUID" flushCache="true">
+		INSERT INTO enrollment_fee_policies (enrollment_id, fee_policy_id, effective_from, created_by)
+		VALUES (#{enrollmentId}, #{feePolicyId}, #{effectiveFrom}, #{createdBy})
+		RETURNING id
+	</select>
+
+</mapper>
