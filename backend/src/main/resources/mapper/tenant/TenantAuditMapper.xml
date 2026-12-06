@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.shared.TenantAuditMapper">
+
+	<insert id="insert" flushCache="true">
+		INSERT INTO audit_events (actor_user_id, action, entity_type, entity_id, old_value, new_value, reason, trace_id)
+		VALUES (#{actorUserId}, #{action}, #{entityType}, #{entityId}, #{oldValue}, #{newValue}, #{reason}, #{traceId})
+	</insert>
+
+</mapper>

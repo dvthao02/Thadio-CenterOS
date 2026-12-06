@@ -27,6 +27,7 @@ public enum Permission {
 	SCHEDULE_MANAGE("schedule.manage"),
 	ATTENDANCE_READ("attendance.read"),
 	ATTENDANCE_WRITE("attendance.write"),
+	ATTENDANCE_ADJUST("attendance.adjust"),
 	TUITION_READ("tuition.read"),
 	TUITION_MANAGE("tuition.manage"),
 	TUITION_FINALIZE("tuition.finalize"),

@@ -36,3 +36,7 @@ Quy ước: **Đã trả lời** = Product Owner xác nhận; **Mở** = chưa q
 ## Q17 — Thêm nhân sự bằng lời mời thay vì tìm tài khoản có sẵn (TASK-016A)
 - Hiện trạng: OWNER nhập email/SĐT của tài khoản đã đăng ký; không có tài khoản thì 404, nghĩa là OWNER dò được một email/SĐT có tài khoản ClassOS hay không. Đã giới hạn ở người có quyền `membership.manage` (OWNER).
 - Đề xuất (theo ủy quyền PO 2026-12-06): giữ cách này cho pilot (vài giáo viên, PO tự tạo tài khoản bằng `create-user`); trước khi mở đăng ký công khai thì chuyển sang luồng lời mời gửi email (token dùng một lần, hết hạn) và trả phản hồi không phân biệt có/không có tài khoản. Cần chọn nhà cung cấp email trước.
+
+## Q18 — Quy tắc điểm danh đã chọn theo ủy quyền (TASK-018)
+- Chốt buổi chỉ khi điểm danh đủ mọi học viên trong danh sách; không điểm danh buổi tương lai; sửa sau chốt cần `attendance.adjust` (OWNER, MANAGER) + lý do + audit.
+- Còn mở cho PO: giáo viên có được chốt buổi hay chỉ quản lý chốt (hiện giáo viên được chốt buổi lớp mình); giới hạn thời gian sửa sau chốt (hiện không giới hạn); có cần thông báo phụ huynh khi vắng không (TASK-024).

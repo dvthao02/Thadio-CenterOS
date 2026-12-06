@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.attendance.AttendanceMapper">
+
+	<sql id="sessionQuery">
+		SELECT s.status, s.starts_at, s.ends_at, c.status AS class_status
+		FROM class_sessions s
+		JOIN classes c ON c.id = s.class_id
+		WHERE s.id = #{sessionId} AND s.class_id = #{classId}
+		<if test="assignedUserId != null">
+			AND s.class_id IN (
+				SELECT ct.class_id FROM class_teachers ct
+				JOIN teachers t ON t.id = ct.teacher_id
+				WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND t.user_id = #{assignedUserId})
+		</if>
+	</sql>
+
+	<select id="findSession" resultType="com.classos.management.attendance.SessionLock">
+		<include refid="sessionQuery"/>
+	</select>
+
+	<select id="lockSession" resultType="com.classos.management.attendance.SessionLock">
+		<include refid="sessionQuery"/>
+		FOR UPDATE OF s
+	</select>
+
+	<select id="roster" resultType="com.classos.management.attendance.AttendanceItem">
+		SELECT e.id AS enrollment_id, e.student_id, st.full_name AS student_name, a.status, a.note, a.marked_at, a.marked_by
+		FROM enrollments e
+		JOIN students st ON st.id = e.student_id
+		LEFT JOIN attendance a ON a.enrollment_id = e.id AND a.class_session_id = #{sessionId}
+		WHERE e.class_id = #{classId}
+		  AND e.effective_from &lt;= #{date}
+		  AND (e.effective_to IS NULL OR e.effective_to &gt;= #{date})
+		ORDER BY st.full_name, e.id
+	</select>
+
+	<insert id="upsert" flushCache="true">
+		INSERT INTO attendance (class_id, class_session_id, enrollment_id, status, note, marked_by)
+		VALUES (#{classId}, #{sessionId}, #{enrollmentId}, #{status}, #{note}, #{markedBy})
+		ON CONFLICT (class_session_id, enrollment_id) DO UPDATE
+		SET status = EXCLUDED.status, note = EXCLUDED.note, marked_by = EXCLUDED.marked_by,
+			marked_at = now(), updated_at = now(), version = attendance.version + 1
+	</insert>
+
+	<update id="complete" flushCache="true">
+		UPDATE class_sessions
+		SET status = 'COMPLETED', completed_at = now(), completed_by = #{completedBy}, updated_at = now(), version = version + 1
+		WHERE id = #{sessionId} AND class_id = #{classId} AND status = 'SCHEDULED'
+	</update>
+
+</mapper>

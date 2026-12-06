@@ -29,7 +29,7 @@ class RbacMatrixIT {
 			"branch.read", "branch.manage", "teacher.read", "teacher.manage",
 			"student.read", "student.create", "student.update", "guardian.manage",
 			"class.read", "class.manage", "enrollment.manage", "schedule.manage",
-			"attendance.read", "attendance.write",
+			"attendance.read", "attendance.write", "attendance.adjust",
 			"tuition.read", "payment.read", "report.read");
 
 	private static final Set<String> OWNER = union(MANAGER,
