@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Báo cáo chỉ đọc. Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.report.ReportMapper">
+
+	<!-- Mỗi hóa đơn đã phát hành kèm số phải thu (tổng + điều chỉnh) và số đã thu (phiếu chưa hủy). -->
+	<sql id="issuedInvoices">
+		SELECT i.id, i.student_id, i.period_start,
+			i.total + coalesce((SELECT sum(a.amount) FROM invoice_adjustments a WHERE a.invoice_id = i.id), 0) AS payable,
+			coalesce((SELECT sum(pa.amount) FROM payment_allocations pa JOIN payments p ON p.id = pa.payment_id WHERE pa.invoice_id = i.id AND p.status = 'RECORDED'), 0) AS paid
+		FROM invoices i
+		<where>
+			i.status = 'ISSUED'
+			<if test="studentId != null">AND i.student_id = #{studentId}</if>
+			<if test="periodFrom != null">AND i.period_start &gt;= #{periodFrom}</if>
+			<if test="periodTo != null">AND i.period_start &lt;= #{periodTo}</if>
+		</where>
+	</sql>
+
+	<sql id="receivableGroups">
+		SELECT v.student_id, count(*) AS invoice_count, sum(v.payable) AS payable_total, sum(v.paid) AS paid_total, sum(v.payable - v.paid) AS outstanding_total,
+			min(v.period_start) AS oldest_period
+		FROM (<include refid="issuedInvoices"/>) v
+		WHERE v.payable - v.paid &gt; 0
+		GROUP BY v.student_id
+	</sql>
+
+	<select id="receivables" resultType="com.classos.management.report.ReceivableRow">
+		SELECT g.student_id, st.full_name AS student_name, g.invoice_count, g.payable_total, g.paid_total, g.outstanding_total, g.oldest_period
+		FROM (<include refid="receivableGroups"/>) g JOIN students st ON st.id = g.student_id
+		ORDER BY g.outstanding_total DESC, st.full_name, g.student_id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countReceivables" resultType="long">
+		SELECT count(*) FROM (<include refid="receivableGroups"/>) g
+	</select>
+
+	<select id="receivableTotals" resultType="com.classos.management.report.ReceivableTotals">
+		SELECT count(*) AS student_count, coalesce(sum(g.payable_total), 0) AS payable_total, coalesce(sum(g.paid_total), 0) AS paid_total,
+			coalesce(sum(g.outstanding_total), 0) AS outstanding_total
+		FROM (<include refid="receivableGroups"/>) g
+	</select>
+
+	<select id="collections" resultType="com.classos.management.report.CollectionRow">
+		SELECT date_trunc('month', p.received_on)::date AS month, count(*) AS payment_count,
+			coalesce(sum(p.amount) FILTER (WHERE p.method = 'CASH'), 0) AS cash_amount,
+			coalesce(sum(p.amount) FILTER (WHERE p.method = 'BANK_TRANSFER'), 0) AS bank_transfer_amount,
+			sum(p.amount) AS total_amount
+		FROM payments p
+		WHERE p.status = 'RECORDED' AND p.received_on &gt;= #{from} AND p.received_on &lt;= #{to}
+		GROUP BY 1
+		ORDER BY 1
+	</select>
+
+	<sql id="attendanceGroups">
+		FROM attendance a
+		JOIN class_sessions s ON s.id = a.class_session_id AND s.status = 'COMPLETED'
+		JOIN enrollments e ON e.id = a.enrollment_id
+		JOIN students st ON st.id = e.student_id
+		JOIN classes c ON c.id = s.class_id
+		<where>
+			(s.starts_at AT TIME ZONE #{zone})::date &gt;= #{from} AND (s.starts_at AT TIME ZONE #{zone})::date &lt;= #{to}
+			<if test="classId != null">AND c.id = #{classId}</if>
+			<if test="studentId != null">AND st.id = #{studentId}</if>
+		</where>
+	</sql>
+
+	<select id="attendanceSummary" resultType="com.classos.management.report.AttendanceSummaryRow">
+		SELECT st.id AS student_id, st.full_name AS student_name, c.id AS class_id, c.name AS class_name,
+			count(*) FILTER (WHERE a.status = 'PRESENT') AS present,
+			count(*) FILTER (WHERE a.status = 'LATE') AS late,
+			count(*) FILTER (WHERE a.status = 'ABSENT_EXCUSED') AS absent_excused,
+			count(*) FILTER (WHERE a.status = 'ABSENT_UNEXCUSED') AS absent_unexcused
+		<include refid="attendanceGroups"/>
+		GROUP BY st.id, st.full_name, c.id, c.name
+		ORDER BY c.name, st.full_name, st.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countAttendanceSummary" resultType="long">
+		SELECT count(*) FROM (SELECT 1 <include refid="attendanceGroups"/> GROUP BY st.id, c.id) g
+	</select>
+
+</mapper>
