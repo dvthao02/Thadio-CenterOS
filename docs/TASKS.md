@@ -16,9 +16,9 @@ Nguồn: AGENTS.md §12. Trạng thái: TODO / IN PROGRESS / DONE. Chỉ ghi DON
 | TASK-010 | Tenant provisioning | DONE | 009 | ADR-016: V005 provision_jobs, worker riêng (profile provision-worker) tạo schema tn…, Flyway tenant V001 (branches + chi nhánh mặc định), kiểm tra rồi mới ACTIVE, retry-provision, không tự thử lại; DB-001/DB-002 qua test PostgreSQL thật (2026-12-03) |
 | TASK-011 | Tenant context và transaction | DONE | 010 | |
 | TASK-011B | Ba vùng và bốn module nền | DONE | 011 | ADR-018: platform/management/learning, module nền common/tenancy/audit/identity/security, phá 6 vòng phụ thuộc, ArchUnit; chỉ di chuyển, không đổi hành vi/API/DB |
-| TASK-012 | Tenant isolation gate | TODO | 011 | Chặn mọi nghiệp vụ thật |
-| TASK-013 | Next.js shell | TODO | 007 | |
-| TASK-014 | Branch & Teacher | TODO | 012 | |
+| TASK-012 | Tenant isolation gate | DONE | 011 | ADR-019: ma trận đối kháng (TenantRoleAdversarialIT, TenantMapperSqlGuardTest, ArchUnit XML-only, TenantRequiresNewIT), review độc lập Codex (5 phát hiện, đã xử lý), công cụ migrate mọi tenant, rủi ro schema-không-là-ranh-giới-cứng được đo và ghi nhận. SEC-005 chờ TASK-016/018/024 |
+| TASK-013 | Next.js shell | IN PROGRESS (Codex, worktree D:assOS-fe) | 007 | |
+| TASK-014 | Branch & Teacher | DONE | 012 | Tenant V002 teachers, API /branches (đổi tên, khóa lạc quan) và /teachers (CRUD, lưu trữ/khôi phục, phân trang); TEACHER chưa có teacher.read (platform V006) cho tới khi có phân công lớp |
 | TASK-015 | Student & Guardian | TODO | 014 | |
 | TASK-016 | Classroom & Enrollment | TODO | 015 | |
 | TASK-017 | Schedule | TODO | 016 | Bảng `class_sessions` |

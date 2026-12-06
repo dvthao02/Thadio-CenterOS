@@ -115,6 +115,22 @@ class TenantAdminIT extends AbstractIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("GET /auth/platform-access: quản trị platform nhận permission platform; tài khoản thường nhận danh sách rỗng; chưa đăng nhập 401")
+	void shouldExposePlatformAccessOnlyToPlatformAdmin() throws Exception {
+		Response admin = loggedIn("admin@example.com").get("/api/v1/auth/platform-access");
+		assertThat(admin.status()).isEqualTo(200);
+		assertThat(admin.<List<String>>json("$.permissions")).containsExactly("platform.tenant.manage", "platform.tenant.read");
+
+		Response owner = loggedIn("chu@example.com").get("/api/v1/auth/platform-access");
+		assertThat(owner.status()).isEqualTo(200);
+		assertThat(owner.<List<String>>json("$.permissions")).isEmpty();
+
+		TestHttpClient anonymous = new TestHttpClient(port);
+		anonymous.get("/api/v1/auth/csrf");
+		assertThat(anonymous.get("/api/v1/auth/platform-access").status()).isEqualTo(401);
+	}
+
+	@Test
 	@DisplayName("Tạo tổ chức ghi audit tenant.created kèm người thực hiện và traceId; không chứa email/số điện thoại")
 	void shouldAuditTenantCreation() throws Exception {
 		Response response = loggedIn("admin@example.com").post(BASE, createBody("lop-audit", "Lớp audit", "0901234567"));

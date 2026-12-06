@@ -23,6 +23,7 @@ import com.classos.common.error.ErrorCode;
 import com.classos.audit.AuditAction;
 import com.classos.audit.AuditService;
 import com.classos.identity.account.UserMapper;
+import com.classos.identity.access.Permission;
 import com.classos.tenancy.registry.TenantMapper;
 
 /**
@@ -150,6 +151,14 @@ public class MembershipService {
 								.flatMap(role -> permissionsByRole.getOrDefault(role, Set.of()).stream())
 								.distinct().sorted().toList()))
 				.toList();
+	}
+
+	/** Mã permission platform của người dùng (rỗng nếu không phải quản trị platform); mã lạ chưa có trong enum bị bỏ qua. */
+	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
+	public List<String> listMyPlatformPermissions(UUID userId) {
+		return accessMapper.findPlatformPermissionCodes(userId).stream()
+				.filter(code -> Permission.fromCode(code).filter(Permission::isPlatform).isPresent())
+				.sorted().toList();
 	}
 
 	private Membership activeMembership(UUID tenantId, UUID userId) {

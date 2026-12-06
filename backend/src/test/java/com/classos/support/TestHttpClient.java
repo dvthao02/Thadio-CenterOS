@@ -69,6 +69,26 @@ public final class TestHttpClient {
 		return send(builder.POST(HttpRequest.BodyPublishers.ofString(jsonBody)).build());
 	}
 
+	/** PUT JSON, tự gửi X-XSRF-TOKEN như {@link #post}. */
+	public Response put(String path, String jsonBody) throws Exception {
+		HttpRequest.Builder builder = builder(path);
+		String csrf = cookies.get("XSRF-TOKEN");
+		if (csrf != null) {
+			builder.header("X-XSRF-TOKEN", csrf);
+		}
+		return send(builder.PUT(HttpRequest.BodyPublishers.ofString(jsonBody)).build());
+	}
+
+	/** PATCH JSON, tự gửi X-XSRF-TOKEN như {@link #post}. */
+	public Response patch(String path, String jsonBody) throws Exception {
+		HttpRequest.Builder builder = builder(path);
+		String csrf = cookies.get("XSRF-TOKEN");
+		if (csrf != null) {
+			builder.header("X-XSRF-TOKEN", csrf);
+		}
+		return send(builder.method("PATCH", HttpRequest.BodyPublishers.ofString(jsonBody)).build());
+	}
+
 	/** POST JSON với header CSRF do test tự chọn (để thử giá trị sai). */
 	public Response postWithCsrfHeader(String path, String jsonBody, String csrfHeader) throws Exception {
 		return send(builder(path).header("X-XSRF-TOKEN", csrfHeader).POST(HttpRequest.BodyPublishers.ofString(jsonBody)).build());

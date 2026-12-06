@@ -38,7 +38,7 @@ class RbacMatrixIT {
 	private static final Map<String, Set<String>> EXPECTED = Map.of(
 			"OWNER", OWNER,
 			"MANAGER", MANAGER,
-			"TEACHER", Set.of("branch.read", "teacher.read", "student.read", "class.read", "attendance.read", "attendance.write"),
+			"TEACHER", Set.of("branch.read", "student.read", "class.read", "attendance.read", "attendance.write"),
 			"ACCOUNTANT", Set.of("branch.read", "student.read", "class.read",
 					"tuition.read", "tuition.manage", "tuition.finalize", "payment.read", "payment.record", "report.read"),
 			"GUARDIAN", Set.of("parent.read"),

@@ -27,4 +27,10 @@ class MembershipController {
 		return membershipService.listMine(principal.userId()).stream().map(MembershipResponse::from).toList();
 	}
 
+	/** Quyền platform của tôi (rỗng với tài khoản thường), để frontend quyết định có hiện Admin Portal hay không. */
+	@GetMapping("/platform-access")
+	PlatformAccessResponse myPlatformAccess(@AuthenticationPrincipal AuthenticatedUser principal) {
+		return new PlatformAccessResponse(membershipService.listMyPlatformPermissions(principal.userId()));
+	}
+
 }

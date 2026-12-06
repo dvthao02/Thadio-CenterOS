@@ -77,7 +77,31 @@ class TenantProvisioningFailureIT extends AbstractIntegrationTest {
 		// Tenant khác nguyên vẹn.
 		assertThat(tenantStatus(healthy)).isEqualTo("ACTIVE");
 		assertThat(count(healthySchema, "branches")).isEqualTo(2);
-		assertThat(count(healthySchema, "flyway_schema_history")).isEqualTo(1);
+		assertThat(count(healthySchema, "flyway_schema_history")).isEqualTo(com.classos.support.ProvisioningTestSupport.tenantMigrationCount());
+	}
+
+	@Test
+	@DisplayName("Worker cũ (job đã bị nhận lại do quá hạn khóa) không ghi đè được kết quả của worker mới: không đổi job, tenant hay audit")
+	void shouldIgnoreResultFromStaleWorker() throws SQLException {
+		UUID id = createTenant("lop-worker-cu");
+		TenantProvisioningStore.Claimed first = store.claim().orElseThrow();
+		TestPostgres.execute("UPDATE platform.provision_jobs SET locked_until = now() - interval '1 minute' WHERE tenant_id = ?", id);
+		TenantProvisioningStore.Claimed second = store.claim().orElseThrow();
+		assertThat(second.job().getId()).isEqualTo(first.job().getId());
+		assertThat(second.job().getAttempts()).isEqualTo(first.job().getAttempts() + 1);
+
+		// Worker cũ báo thất bại muộn, rồi báo thành công muộn: cả hai đều bị bỏ qua.
+		store.markFailed(first.job(), ProvisionErrorCode.MIGRATION_FAILED);
+		assertThat(store.markSucceeded(first.job())).isFalse();
+
+		assertThat(latestJobStatus(id)).isEqualTo("RUNNING");
+		assertThat(tenantStatus(id)).isEqualTo("PROVISIONING");
+		assertThat(count("platform", "audit_events WHERE action IN ('tenant.provisioning_failed', 'tenant.provisioned')")).isZero();
+
+		// Worker mới (đang giữ lần nhận hiện tại) vẫn ghi được bình thường.
+		assertThat(store.markSucceeded(second.job())).isTrue();
+		assertThat(latestJobStatus(id)).isEqualTo("SUCCEEDED");
+		assertThat(tenantStatus(id)).isEqualTo("ACTIVE");
 	}
 
 	@Test

@@ -24,6 +24,12 @@ public interface ProvisionJobMapper {
 	int finish(@Param("id") UUID id, @Param("status") ProvisionJobStatus status,
 			@Param("errorCode") ProvisionErrorCode errorCode, @Param("now") OffsetDateTime now);
 
+	/**
+	 * Rào chắn chống worker cũ (ADR-019, review TASK-012): khóa dòng job nếu NÓ VẪN LÀ lần nhận số {@code attempts} và đang RUNNING.
+	 * Mỗi lần nhận tăng {@code attempts} nên worker bị nhận lại (quá hạn khóa) sẽ không còn khớp. Giữ khóa đến hết transaction.
+	 */
+	Optional<UUID> lockIfStillOwned(@Param("id") UUID id, @Param("attempts") int attempts);
+
 	Optional<ProvisionJob> findLatestByTenant(@Param("tenantId") UUID tenantId);
 
 	Optional<ProvisionJob> findById(@Param("id") UUID id);

@@ -142,4 +142,21 @@ class ArchitectureTest {
 		slices().matching("com.classos.platform.(*)..").should().beFreeOfCycles().check(classes);
 	}
 
+	@Test
+	@DisplayName("Mã nghiệp vụ tenant chỉ chạm DB qua mapper XML: không DataSource/JDBC/SqlSession, không SQL bằng annotation hay Provider (review TASK-012, ADR-019)")
+	void shouldKeepTenantBusinessCodeOnXmlMappersOnly() {
+		noClasses().that().resideInAnyPackage("com.classos.management..", "com.classos.learning..")
+				.should().dependOnClassesThat().haveFullyQualifiedName("javax.sql.DataSource")
+				.orShould().dependOnClassesThat().resideInAnyPackage(
+						"java.sql..", "org.springframework.jdbc..", "org.mybatis.spring..", "org.apache.ibatis.session..", "org.apache.ibatis.jdbc..")
+				.orShould().dependOnClassesThat().haveFullyQualifiedName("org.apache.ibatis.annotations.Select")
+				.orShould().dependOnClassesThat().haveFullyQualifiedName("org.apache.ibatis.annotations.Insert")
+				.orShould().dependOnClassesThat().haveFullyQualifiedName("org.apache.ibatis.annotations.Update")
+				.orShould().dependOnClassesThat().haveFullyQualifiedName("org.apache.ibatis.annotations.Delete")
+				.orShould().dependOnClassesThat().haveSimpleNameEndingWith("Provider")
+				.allowEmptyShould(true)
+				.because("SQL tenant phải nằm trong mapper XML đã bị TenantMapperSqlGuardTest kiểm tra; schema không phải ranh giới cứng")
+				.check(classes);
+	}
+
 }

@@ -41,4 +41,15 @@ public final class ProvisioningTestSupport {
 		return ((Number) TestPostgres.scalar("SELECT count(*) FROM \"" + schemaName + "\"." + table)).longValue();
 	}
 
+	/** Số migration tenant thật hiện có: test không được cứng "1" để thêm migration mới không làm vỡ test cũ. */
+	public static long tenantMigrationCount() {
+		try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files
+				.list(java.nio.file.Path.of("src", "main", "resources", "db", "migration", "tenant"))) {
+			return files.filter(path -> path.getFileName().toString().matches("V\\d+__.*\\.sql")).count();
+		}
+		catch (java.io.IOException ex) {
+			throw new java.io.UncheckedIOException(ex);
+		}
+	}
+
 }

@@ -1,0 +1,16 @@
+# Áp migration tenant mới cho MỌI tổ chức ACTIVE (ADR-016, ADR-019), chạy một lần rồi thoát; cần credential DDL như worker tạo schema:
+#   .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=migrate-tenants"
+# Trước khi chạy với dữ liệu thật: backup, thử trên một tổ chức (canary). Mã thoát khác 0 nếu có tổ chức lỗi.
+spring:
+  main:
+    web-application-type: none
+
+classos:
+  db:
+    url: jdbc:postgresql://${CLASSOS_DB_HOST:localhost}:${CLASSOS_DB_PORT:5432}/${CLASSOS_DB_NAME:classos_db}
+    migration-user: ${CLASSOS_DB_MIGRATION_USER:classos_migration}
+    migration-password: ${CLASSOS_DB_MIGRATION_PASSWORD}
+  provisioning:
+    enabled: true
+  tenancy:
+    enabled: false

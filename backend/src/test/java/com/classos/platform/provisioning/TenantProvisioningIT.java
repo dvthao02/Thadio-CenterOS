@@ -78,8 +78,8 @@ class TenantProvisioningIT extends AbstractIntegrationTest {
 		assertThat(schemaExists(schema)).isTrue();
 		assertThat(TestPostgres.scalar("SELECT r.rolname FROM pg_namespace n JOIN pg_roles r ON r.oid = n.nspowner WHERE n.nspname = ?", schema))
 				.isEqualTo("classos_migration");
-		assertThat(count(schema, "flyway_schema_history")).isEqualTo(1);
-		assertThat(TestPostgres.scalar("SELECT version FROM \"" + schema + "\".flyway_schema_history WHERE success")).isEqualTo("001");
+		assertThat(count(schema, "flyway_schema_history")).isEqualTo(com.classos.support.ProvisioningTestSupport.tenantMigrationCount());
+		assertThat(TestPostgres.scalar("SELECT max(version) FROM \"" + schema + "\".flyway_schema_history WHERE success")).isEqualTo(String.format("%03d", com.classos.support.ProvisioningTestSupport.tenantMigrationCount()));
 		assertThat(count(schema, "branches")).isEqualTo(1);
 		assertThat(TestPostgres.scalar("SELECT name FROM \"" + schema + "\".branches WHERE is_default")).isEqualTo("Chi nhánh chính");
 		// Chủ giờ vào được tổ chức (membership chỉ tính khi tenant ACTIVE).
@@ -109,7 +109,7 @@ class TenantProvisioningIT extends AbstractIntegrationTest {
 		provisioner.provision(id, schema);
 		provisioner.provision(id, schema);
 
-		assertThat(count(schema, "flyway_schema_history")).isEqualTo(1);
+		assertThat(count(schema, "flyway_schema_history")).isEqualTo(com.classos.support.ProvisioningTestSupport.tenantMigrationCount());
 		assertThat(count(schema, "branches")).isEqualTo(1);
 		assertThat(count("platform", "provision_jobs")).isEqualTo(1);
 		assertThat(tenantStatus(id)).isEqualTo("ACTIVE");
@@ -129,7 +129,7 @@ class TenantProvisioningIT extends AbstractIntegrationTest {
 			assertThat(results).as("vòng %d", round).containsExactlyInAnyOrder(true, false);
 			String schema = schemaOf(id);
 			assertThat(count(schema, "branches")).as("vòng %d", round).isEqualTo(1);
-			assertThat(count(schema, "flyway_schema_history")).isEqualTo(1);
+			assertThat(count(schema, "flyway_schema_history")).isEqualTo(com.classos.support.ProvisioningTestSupport.tenantMigrationCount());
 			assertThat(tenantStatus(id)).isEqualTo("ACTIVE");
 			assertThat(latestJobAttempts(id)).isEqualTo(1);
 		}
@@ -152,7 +152,7 @@ class TenantProvisioningIT extends AbstractIntegrationTest {
 			});
 
 			assertThat(count(schema, "branches")).as("vòng %d", round).isEqualTo(1);
-			assertThat(count(schema, "flyway_schema_history")).as("vòng %d", round).isEqualTo(1);
+			assertThat(count(schema, "flyway_schema_history")).as("vòng %d", round).isEqualTo(com.classos.support.ProvisioningTestSupport.tenantMigrationCount());
 		}
 	}
 
@@ -285,8 +285,8 @@ class TenantProvisioningIT extends AbstractIntegrationTest {
 		assertThat(schemaA).isNotEqualTo(schemaB);
 		assertThat(count(schemaA, "branches")).isEqualTo(2);
 		assertThat(count(schemaB, "branches")).isEqualTo(1);
-		assertThat(count(schemaA, "flyway_schema_history")).isEqualTo(1);
-		assertThat(count(schemaB, "flyway_schema_history")).isEqualTo(1);
+		assertThat(count(schemaA, "flyway_schema_history")).isEqualTo(com.classos.support.ProvisioningTestSupport.tenantMigrationCount());
+		assertThat(count(schemaB, "flyway_schema_history")).isEqualTo(com.classos.support.ProvisioningTestSupport.tenantMigrationCount());
 	}
 
 	@Test

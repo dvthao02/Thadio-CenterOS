@@ -31,6 +31,12 @@
 		WHERE id = #{id} AND status = 'RUNNING'
 	</update>
 
+	<select id="lockIfStillOwned" resultType="java.util.UUID">
+		SELECT id FROM platform.provision_jobs
+		WHERE id = #{id} AND status = 'RUNNING' AND attempts = #{attempts}
+		FOR UPDATE
+	</select>
+
 	<select id="findLatestByTenant" resultType="com.classos.platform.provisioning.ProvisionJob">
 		SELECT <include refid="jobColumns"/>
 		FROM platform.provision_jobs

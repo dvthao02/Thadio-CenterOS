@@ -77,6 +77,30 @@ class TenantSchemaProvisioner {
 		}
 	}
 
+	/**
+	 * Áp migration mới cho schema tenant đã có (ADR-016 nợ, TASK-014). Dùng cùng khóa với {@link #provision} nên không chạy
+	 * song song với việc tạo schema; schema phải do hệ thống tạo (có lịch sử Flyway), nếu không thì từ chối. Kiểm tra sau cùng
+	 * như khi tạo mới.
+	 */
+	void migrateExisting(UUID tenantId, String schemaName) {
+		String quoted = TenantSchemaName.quoted(schemaName);
+		try (Connection connection = DriverManager.getConnection(jdbcUrl, migrationUser, migrationPassword)) {
+			connection.setAutoCommit(true);
+			acquireTenantLock(connection, tenantId);
+			if (!scalarBoolean(connection, "SELECT to_regclass(?) IS NOT NULL", quoted + "." + HISTORY_TABLE)) {
+				throw new ProvisioningException(ProvisionErrorCode.SCHEMA_CONFLICT, "Schema chưa được tạo bởi hệ thống; không migrate.");
+			}
+			migrate(schemaName);
+			verify(connection, schemaName, quoted);
+		}
+		catch (ProvisioningException ex) {
+			throw ex;
+		}
+		catch (SQLException ex) {
+			throw new ProvisioningException(ProvisionErrorCode.UNEXPECTED, "Lỗi cơ sở dữ liệu khi migrate schema", ex);
+		}
+	}
+
 	private void acquireTenantLock(Connection connection, UUID tenantId) throws SQLException {
 		try (Statement statement = connection.createStatement()) {
 			// Không chờ vô hạn nếu có việc treo.
@@ -145,7 +169,7 @@ class TenantSchemaProvisioner {
 				.defaultSchema(schemaName)
 				// Schema đã tạo tường minh ở trên (đúng chủ sở hữu và quyền); Flyway không được tự tạo.
 				.createSchemas(false)
-				.locations(properties.tenantMigrationLocation())
+				.locations(properties.tenantMigrationLocation().split(","))
 				.validateOnMigrate(true)
 				.cleanDisabled(true)
 				.load();

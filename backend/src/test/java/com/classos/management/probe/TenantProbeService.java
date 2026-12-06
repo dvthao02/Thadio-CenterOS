@@ -51,6 +51,18 @@ public class TenantProbeService {
 		throw new IllegalStateException("lỗi cố ý để thử rollback");
 	}
 
+	/** Giao dịch độc lập lồng trong giao dịch ngoài (REQUIRES_NEW): cần connection thứ hai, ghi rồi tùy chọn ném lỗi. */
+	@Transactional(transactionManager = "tenantTransactionManager", propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+	public Snapshot snapshotInNewTransaction() {
+		return new Snapshot(mapper.searchPath(), mapper.currentUser(), mapper.backendPid());
+	}
+
+	@Transactional(transactionManager = "tenantTransactionManager", propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+	public void insertInNewTransactionThenFail(UUID id, String name) {
+		mapper.insertBranch(id, name);
+		throw new IllegalStateException("lỗi cố ý ở giao dịch trong");
+	}
+
 	// ---- Cố ý KHÔNG có transaction: dùng để chứng minh truy vấn ngoài transaction tenant bị từ chối (đóng cửa). ----
 
 	public List<String> branchNamesOutsideTransaction() {

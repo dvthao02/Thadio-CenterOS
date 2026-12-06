@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,8 @@ import com.classos.tenancy.registry.TenantStatus;
 @Service
 @ConditionalOnProperty(prefix = "classos.provisioning", name = "enabled", havingValue = "true")
 class TenantProvisioningStore {
+
+	private static final Logger log = LoggerFactory.getLogger(TenantProvisioningStore.class);
 
 	record Claimed(ProvisionJob job, Tenant tenant) {
 	}
@@ -55,6 +59,9 @@ class TenantProvisioningStore {
 	@Transactional(transactionManager = "platformTransactionManager")
 	public boolean markSucceeded(ProvisionJob job) {
 		OffsetDateTime now = OffsetDateTime.now(clock);
+		if (!stillOwns(job)) {
+			return false;
+		}
 		int changed = tenantMapper.updateStatusIfCurrent(job.getTenantId(), TenantStatus.PROVISIONING, TenantStatus.ACTIVE, now);
 		if (changed == 0) {
 			jobMapper.finish(job.getId(), ProvisionJobStatus.FAILED, ProvisionErrorCode.TENANT_STATE_CHANGED, now);
@@ -70,12 +77,27 @@ class TenantProvisioningStore {
 	@Transactional(transactionManager = "platformTransactionManager")
 	public void markFailed(ProvisionJob job, ProvisionErrorCode code) {
 		OffsetDateTime now = OffsetDateTime.now(clock);
+		if (!stillOwns(job)) {
+			return;
+		}
 		jobMapper.finish(job.getId(), ProvisionJobStatus.FAILED, code, now);
 		int changed = tenantMapper.updateStatusIfCurrent(job.getTenantId(), TenantStatus.PROVISIONING, TenantStatus.FAILED, now);
 		if (changed > 0) {
 			auditService.record(AuditAction.TENANT_PROVISIONING_FAILED, job.getTenantId(), job.getTenantId(),
 					TenantStatus.PROVISIONING.name(), TenantStatus.FAILED.name() + " (" + code.name() + ")", null);
 		}
+	}
+
+	/**
+	 * Rào chắn chống worker cũ: chỉ lần nhận hiện tại của job (cùng {@code attempts}, đang RUNNING) được ghi kết quả. Worker bị nhận lại
+	 * job do quá hạn khóa mà vẫn chạy tiếp sẽ không ghi đè kết quả của worker mới (review TASK-012). Khóa dòng giữ đến hết transaction.
+	 */
+	private boolean stillOwns(ProvisionJob job) {
+		if (jobMapper.lockIfStillOwned(job.getId(), job.getAttempts()).isPresent()) {
+			return true;
+		}
+		log.warn("Bỏ qua kết quả của worker cũ: job {} đã được nhận lại hoặc đã kết thúc", job.getId());
+		return false;
 	}
 
 }
