@@ -13,11 +13,13 @@ import org.apache.ibatis.annotations.Param;
 public interface ClassroomMapper {
 
 	List<Classroom> list(@Param("status") ClassStatus status, @Param("namePattern") String namePattern,
-			@Param("limit") int limit, @Param("offset") long offset);
+			@Param("assignedUserId") UUID assignedUserId, @Param("limit") int limit, @Param("offset") long offset);
 
-	long count(@Param("status") ClassStatus status, @Param("namePattern") String namePattern);
+	long count(@Param("status") ClassStatus status, @Param("namePattern") String namePattern,
+			@Param("assignedUserId") UUID assignedUserId);
 
-	Optional<Classroom> findById(@Param("id") UUID id);
+	/** {@code assignedUserId} khác null thì chỉ thấy lớp tài khoản đó được phân công. */
+	Optional<Classroom> findById(@Param("id") UUID id, @Param("assignedUserId") UUID assignedUserId);
 
 	Optional<UUID> findDefaultBranchId();
 

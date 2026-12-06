@@ -55,10 +55,11 @@ public class ClassTeacherService {
 	}
 
 	private String requireClass(AccessContext access, UUID classId) {
-		if (!OrganizationScope.covers(access)) {
+		OrganizationScope.Visibility visibility = OrganizationScope.visibility(access);
+		if (visibility.none()) {
 			throw classNotFound();
 		}
-		return mapper.findClassStatus(classId).orElseThrow(ClassTeacherService::classNotFound);
+		return mapper.findClassStatus(classId, visibility.assignedUserId()).orElseThrow(ClassTeacherService::classNotFound);
 	}
 
 	private static ApiException classNotFound() {

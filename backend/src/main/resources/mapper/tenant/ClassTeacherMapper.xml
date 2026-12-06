@@ -3,6 +3,16 @@
 <!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
 <mapper namespace="com.classos.management.classroom.ClassTeacherMapper">
 
+	<!-- Lớp mà tài khoản đang được phân công (giáo viên ACTIVE gắn user_id, phân công ACTIVE). Chỉ nối khi assignedUserId có giá trị. -->
+	<sql id="assignedClassOnly">
+		<if test="assignedUserId != null">
+			AND classes.id IN (
+				SELECT ct.class_id FROM class_teachers ct
+				JOIN teachers t ON t.id = ct.teacher_id
+				WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND t.user_id = #{assignedUserId})
+		</if>
+	</sql>
+
 	<select id="listByClass" resultType="com.classos.management.classroom.ClassTeacher">
 		SELECT t.id AS teacher_id, t.full_name, ct.status, ct.assigned_at, ct.removed_at
 		FROM class_teachers ct
@@ -13,6 +23,7 @@
 
 	<select id="findClassStatus" resultType="string">
 		SELECT status FROM classes WHERE id = #{classId}
+		<include refid="assignedClassOnly"/>
 	</select>
 
 	<select id="findTeacherStatus" resultType="string">

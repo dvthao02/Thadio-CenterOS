@@ -16,11 +16,13 @@ public interface StudentMapper {
 
 	/** {@code status} và {@code namePattern} rỗng thì không lọc; {@code namePattern} đã escape bởi SearchText. */
 	List<Student> list(@Param("status") RecordStatus status, @Param("namePattern") String namePattern,
-			@Param("limit") int limit, @Param("offset") long offset);
+			@Param("assignedUserId") UUID assignedUserId, @Param("limit") int limit, @Param("offset") long offset);
 
-	long count(@Param("status") RecordStatus status, @Param("namePattern") String namePattern);
+	long count(@Param("status") RecordStatus status, @Param("namePattern") String namePattern,
+			@Param("assignedUserId") UUID assignedUserId);
 
-	Optional<Student> findById(@Param("id") UUID id);
+	/** {@code assignedUserId} khác null thì chỉ thấy học viên đang học trong lớp tài khoản đó được phân công. */
+	Optional<Student> findById(@Param("id") UUID id, @Param("assignedUserId") UUID assignedUserId);
 
 	/** Thêm hồ sơ ACTIVE; id do DB sinh (uuidv7, ADR-006); trả dòng vừa thêm. */
 	Student insert(@Param("fullName") String fullName, @Param("birthDate") LocalDate birthDate, @Param("phone") String phone,

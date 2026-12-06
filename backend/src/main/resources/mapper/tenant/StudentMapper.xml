@@ -7,9 +7,22 @@
 		id, full_name, birth_date, phone, email, note, status, created_at, updated_at, version
 	</sql>
 
+	<!-- Học viên đang ghi danh ACTIVE trong lớp mà tài khoản được phân công (TEACHER). Chỉ nối khi assignedUserId có giá trị. -->
+	<sql id="assignedStudentOnly">
+		<if test="assignedUserId != null">
+			AND students.id IN (
+				SELECT e.student_id FROM enrollments e
+				WHERE e.status = 'ACTIVE' AND e.class_id IN (
+					SELECT ct.class_id FROM class_teachers ct
+					JOIN teachers t ON t.id = ct.teacher_id
+					WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND t.user_id = #{assignedUserId}))
+		</if>
+	</sql>
+
 	<sql id="filters">
 		<where>
-			<if test="status != null">status = #{status}</if>
+			<include refid="assignedStudentOnly"/>
+			<if test="status != null">AND status = #{status}</if>
 			<if test="namePattern != null">AND full_name ILIKE #{namePattern} ESCAPE '\'</if>
 		</where>
 	</sql>
@@ -32,6 +45,7 @@
 		SELECT <include refid="studentColumns"/>
 		FROM students
 		WHERE id = #{id}
+		<include refid="assignedStudentOnly"/>
 	</select>
 
 	<select id="insert" resultType="com.classos.management.student.Student" flushCache="true">

@@ -13,7 +13,8 @@ public interface ClassTeacherMapper {
 
 	List<ClassTeacher> listByClass(@Param("classId") UUID classId);
 
-	Optional<String> findClassStatus(@Param("classId") UUID classId);
+	/** {@code assignedUserId} khác null thì chỉ thấy lớp tài khoản đó được phân công. */
+	Optional<String> findClassStatus(@Param("classId") UUID classId, @Param("assignedUserId") UUID assignedUserId);
 
 	Optional<String> findTeacherStatus(@Param("teacherId") UUID teacherId);
 

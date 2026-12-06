@@ -28,6 +28,9 @@ public interface MembershipMapper {
 	/** Các chủ đang hoạt động (membership ACTIVE có role OWNER) của tổ chức. */
 	List<OwnerRow> findActiveOwners(@Param("tenantId") UUID tenantId);
 
+	/** Mọi thành viên (mọi trạng thái) của tổ chức kèm thông tin tài khoản và role. */
+	List<MemberRow> findMembers(@Param("tenantId") UUID tenantId);
+
 	List<String> findRoleCodes(@Param("membershipId") UUID membershipId);
 
 	int insertRole(@Param("membershipId") UUID membershipId, @Param("roleCode") String roleCode);

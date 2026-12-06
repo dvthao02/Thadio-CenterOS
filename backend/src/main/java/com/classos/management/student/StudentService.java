@@ -36,11 +36,13 @@ public class StudentService {
 	public PageResponse<StudentResponse> list(AccessContext access, RecordStatus status, String query, int page, int size) {
 		Paging.validate(page, size);
 		String pattern = SearchText.toLikePattern(query);
-		if (!OrganizationScope.covers(access)) {
+		OrganizationScope.Visibility visibility = OrganizationScope.visibility(access);
+		if (visibility.none()) {
 			return new PageResponse<>(List.of(), page, size, 0);
 		}
-		List<StudentResponse> items = mapper.list(status, pattern, size, Paging.offset(page, size)).stream().map(converter::toResponse).toList();
-		return new PageResponse<>(items, page, size, mapper.count(status, pattern));
+		List<StudentResponse> items = mapper.list(status, pattern, visibility.assignedUserId(), size, Paging.offset(page, size)).stream()
+				.map(converter::toResponse).toList();
+		return new PageResponse<>(items, page, size, mapper.count(status, pattern, visibility.assignedUserId()));
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
@@ -87,10 +89,11 @@ public class StudentService {
 
 	/** Học viên ngoài phạm vi của người gọi cho cùng phản hồi 404 như học viên không tồn tại (không dò được ID). */
 	private Student find(AccessContext access, UUID id) {
-		if (!OrganizationScope.covers(access)) {
+		OrganizationScope.Visibility visibility = OrganizationScope.visibility(access);
+		if (visibility.none()) {
 			throw notFound();
 		}
-		return mapper.findById(id).orElseThrow(StudentService::notFound);
+		return mapper.findById(id, visibility.assignedUserId()).orElseThrow(StudentService::notFound);
 	}
 
 	private static ApiException notFound() {

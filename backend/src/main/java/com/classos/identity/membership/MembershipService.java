@@ -128,6 +128,19 @@ public class MembershipService {
 		log.info("Thu hồi membership: tenantId={} userId={}", tenantId, userId);
 	}
 
+	/** Một thành viên của tổ chức (để Management Portal quản lý nhân sự). */
+	public record Member(UUID userId, String displayName, String email, String phone, MembershipStatus status, List<TenantRole> roles) {
+	}
+
+	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
+	public List<Member> listMembers(UUID tenantId) {
+		return membershipMapper.findMembers(tenantId).stream()
+				.map(row -> new Member(row.getUserId(), row.getDisplayName(), row.getEmail(), row.getPhone(), row.getStatus(),
+						row.getRoles().isEmpty() ? List.of()
+								: java.util.Arrays.stream(row.getRoles().split(",")).map(TenantRole::valueOf).toList()))
+				.toList();
+	}
+
 	/** Các tổ chức đang hoạt động của người dùng, kèm role và permission (để frontend chọn tổ chức và ẩn/hiện chức năng). */
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
 	public List<MyMembership> listMine(UUID userId) {

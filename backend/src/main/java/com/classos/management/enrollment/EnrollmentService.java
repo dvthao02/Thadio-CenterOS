@@ -43,16 +43,17 @@ public class EnrollmentService {
 
 	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
 	public List<EnrollmentResponse> listByStudent(AccessContext access, UUID studentId, EnrollmentStatus status) {
-		if (!OrganizationScope.covers(access) || mapper.findStudentStatus(studentId).isEmpty()) {
+		OrganizationScope.Visibility visibility = OrganizationScope.visibility(access);
+		if (visibility.none() || mapper.findStudentStatus(studentId, visibility.assignedUserId()).isEmpty()) {
 			throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy học viên.");
 		}
-		return mapper.listByStudent(studentId, status).stream().map(converter::toResponse).toList();
+		return mapper.listByStudent(studentId, status, visibility.assignedUserId()).stream().map(converter::toResponse).toList();
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager")
 	public EnrollmentResponse enroll(AccessContext access, UUID classId, CreateEnrollmentRequest request) {
 		ClassStatus classStatus = ClassStatus.valueOf(requireClass(access, classId));
-		String studentStatus = mapper.findStudentStatus(request.studentId())
+		String studentStatus = mapper.findStudentStatus(request.studentId(), OrganizationScope.visibility(access).assignedUserId())
 				.orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy học viên."));
 		if (!classStatus.acceptsEnrollment()) {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Lớp ở trạng thái " + classStatus + " không nhận ghi danh mới.");
@@ -84,10 +85,11 @@ public class EnrollmentService {
 	}
 
 	private String requireClass(AccessContext access, UUID classId) {
-		if (!OrganizationScope.covers(access)) {
+		OrganizationScope.Visibility visibility = OrganizationScope.visibility(access);
+		if (visibility.none()) {
 			throw classNotFound();
 		}
-		return mapper.findClassStatus(classId).orElseThrow(EnrollmentService::classNotFound);
+		return mapper.findClassStatus(classId, visibility.assignedUserId()).orElseThrow(EnrollmentService::classNotFound);
 	}
 
 	private static ApiException classNotFound() {

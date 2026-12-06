@@ -49,6 +49,17 @@
 		ORDER BY u.display_name, u.id
 	</select>
 
+	<select id="findMembers" resultType="com.classos.identity.membership.MemberRow">
+		SELECT m.user_id, u.display_name, u.email, u.phone_e164 AS phone, m.status,
+		       COALESCE(string_agg(mr.role_code, ',' ORDER BY mr.role_code), '') AS roles
+		FROM platform.memberships m
+		JOIN platform.users u ON u.id = m.user_id
+		LEFT JOIN platform.membership_roles mr ON mr.membership_id = m.id
+		WHERE m.tenant_id = #{tenantId}
+		GROUP BY m.id, m.user_id, u.display_name, u.email, u.phone_e164, m.status, m.created_at
+		ORDER BY m.created_at, m.user_id
+	</select>
+
 	<select id="findRoleCodes" resultType="string">
 		SELECT role_code
 		FROM platform.membership_roles

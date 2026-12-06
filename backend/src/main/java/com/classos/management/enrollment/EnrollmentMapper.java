@@ -14,13 +14,16 @@ public interface EnrollmentMapper {
 
 	List<Enrollment> listByClass(@Param("classId") UUID classId, @Param("status") EnrollmentStatus status);
 
-	List<Enrollment> listByStudent(@Param("studentId") UUID studentId, @Param("status") EnrollmentStatus status);
+	/** {@code assignedUserId} khác null thì chỉ liệt kê ghi danh trong các lớp tài khoản đó được phân công. */
+	List<Enrollment> listByStudent(@Param("studentId") UUID studentId, @Param("status") EnrollmentStatus status,
+			@Param("assignedUserId") UUID assignedUserId);
 
 	Optional<Enrollment> findById(@Param("classId") UUID classId, @Param("id") UUID id);
 
-	Optional<String> findClassStatus(@Param("classId") UUID classId);
+	Optional<String> findClassStatus(@Param("classId") UUID classId, @Param("assignedUserId") UUID assignedUserId);
 
-	Optional<String> findStudentStatus(@Param("studentId") UUID studentId);
+	/** {@code assignedUserId} khác null thì chỉ thấy học viên đang ghi danh ACTIVE trong lớp tài khoản đó được phân công. */
+	Optional<String> findStudentStatus(@Param("studentId") UUID studentId, @Param("assignedUserId") UUID assignedUserId);
 
 	/** Vi phạm unique "một ghi danh ACTIVE cho cùng học viên và lớp" ném DuplicateKeyException (BR-003). */
 	UUID insert(@Param("studentId") UUID studentId, @Param("classId") UUID classId, @Param("effectiveFrom") LocalDate effectiveFrom);

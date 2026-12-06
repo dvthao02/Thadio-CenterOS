@@ -7,6 +7,26 @@
 		e.id, e.student_id, s.full_name AS student_name, e.class_id, e.effective_from, e.effective_to, e.status, e.created_at, e.version
 	</sql>
 
+	<!-- Lớp mà tài khoản đang được phân công (giáo viên ACTIVE gắn user_id, phân công ACTIVE). Chỉ nối khi assignedUserId có giá trị. -->
+	<sql id="assignedClassOnly">
+		<if test="assignedUserId != null">
+			AND e.class_id IN (
+				SELECT ct.class_id FROM class_teachers ct
+				JOIN teachers t ON t.id = ct.teacher_id
+				WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND t.user_id = #{assignedUserId})
+		</if>
+	</sql>
+
+	<!-- Như trên nhưng cho truy vấn trực tiếp trên bảng classes (cột id). -->
+	<sql id="assignedClassesTableOnly">
+		<if test="assignedUserId != null">
+			AND id IN (
+				SELECT ct.class_id FROM class_teachers ct
+				JOIN teachers t ON t.id = ct.teacher_id
+				WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND t.user_id = #{assignedUserId})
+		</if>
+	</sql>
+
 	<select id="listByClass" resultType="com.classos.management.enrollment.Enrollment">
 		SELECT <include refid="enrollmentColumns"/>
 		FROM enrollments e
@@ -21,6 +41,7 @@
 		FROM enrollments e
 		JOIN students s ON s.id = e.student_id
 		WHERE e.student_id = #{studentId}
+		<include refid="assignedClassOnly"/>
 		<if test="status != null">AND e.status = #{status}</if>
 		ORDER BY e.effective_from DESC, e.id
 	</select>
@@ -34,10 +55,16 @@
 
 	<select id="findClassStatus" resultType="string">
 		SELECT status FROM classes WHERE id = #{classId}
+		<include refid="assignedClassesTableOnly"/>
 	</select>
 
 	<select id="findStudentStatus" resultType="string">
 		SELECT status FROM students WHERE id = #{studentId}
+		<if test="assignedUserId != null">
+			AND id IN (
+				SELECT e.student_id FROM enrollments e
+				WHERE e.status = 'ACTIVE'<include refid="assignedClassOnly"/>)
+		</if>
 	</select>
 
 	<select id="insert" resultType="java.util.UUID" flushCache="true">
