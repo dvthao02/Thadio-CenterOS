@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.classroom.ClassTeacherMapper">
+
+	<select id="listByClass" resultType="com.classos.management.classroom.ClassTeacher">
+		SELECT t.id AS teacher_id, t.full_name, ct.status, ct.assigned_at, ct.removed_at
+		FROM class_teachers ct
+		JOIN teachers t ON t.id = ct.teacher_id
+		WHERE ct.class_id = #{classId}
+		ORDER BY (ct.status = 'ACTIVE') DESC, t.full_name, t.id
+	</select>
+
+	<select id="findClassStatus" resultType="string">
+		SELECT status FROM classes WHERE id = #{classId}
+	</select>
+
+	<select id="findTeacherStatus" resultType="string">
+		SELECT status FROM teachers WHERE id = #{teacherId}
+	</select>
+
+	<insert id="upsert">
+		INSERT INTO class_teachers (class_id, teacher_id)
+		VALUES (#{classId}, #{teacherId})
+		ON CONFLICT (class_id, teacher_id) DO UPDATE
+		SET status = 'ACTIVE', removed_at = NULL, assigned_at = CASE WHEN class_teachers.status = 'ACTIVE' THEN class_teachers.assigned_at ELSE now() END
+	</insert>
+
+	<update id="remove">
+		UPDATE class_teachers
+		SET status = 'REMOVED', removed_at = now()
+		WHERE class_id = #{classId} AND teacher_id = #{teacherId} AND status = 'ACTIVE'
+	</update>
+
+</mapper>

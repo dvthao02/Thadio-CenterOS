@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.enrollment.EnrollmentMapper">
+
+	<sql id="enrollmentColumns">
+		e.id, e.student_id, s.full_name AS student_name, e.class_id, e.effective_from, e.effective_to, e.status, e.created_at, e.version
+	</sql>
+
+	<select id="listByClass" resultType="com.classos.management.enrollment.Enrollment">
+		SELECT <include refid="enrollmentColumns"/>
+		FROM enrollments e
+		JOIN students s ON s.id = e.student_id
+		WHERE e.class_id = #{classId}
+		<if test="status != null">AND e.status = #{status}</if>
+		ORDER BY s.full_name, e.effective_from DESC, e.id
+	</select>
+
+	<select id="listByStudent" resultType="com.classos.management.enrollment.Enrollment">
+		SELECT <include refid="enrollmentColumns"/>
+		FROM enrollments e
+		JOIN students s ON s.id = e.student_id
+		WHERE e.student_id = #{studentId}
+		<if test="status != null">AND e.status = #{status}</if>
+		ORDER BY e.effective_from DESC, e.id
+	</select>
+
+	<select id="findById" resultType="com.classos.management.enrollment.Enrollment">
+		SELECT <include refid="enrollmentColumns"/>
+		FROM enrollments e
+		JOIN students s ON s.id = e.student_id
+		WHERE e.class_id = #{classId} AND e.id = #{id}
+	</select>
+
+	<select id="findClassStatus" resultType="string">
+		SELECT status FROM classes WHERE id = #{classId}
+	</select>
+
+	<select id="findStudentStatus" resultType="string">
+		SELECT status FROM students WHERE id = #{studentId}
+	</select>
+
+	<select id="insert" resultType="java.util.UUID" flushCache="true">
+		INSERT INTO enrollments (student_id, class_id, effective_from)
+		VALUES (#{studentId}, #{classId}, #{effectiveFrom})
+		RETURNING id
+	</select>
+
+	<update id="end">
+		UPDATE enrollments
+		SET status = 'ENDED', effective_to = #{effectiveTo}, updated_at = now(), version = version + 1
+		WHERE class_id = #{classId} AND id = #{id} AND status = 'ACTIVE' AND effective_from &lt;= #{effectiveTo}
+	</update>
+
+</mapper>
