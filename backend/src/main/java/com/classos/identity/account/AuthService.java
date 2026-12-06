@@ -9,6 +9,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.classos.audit.AuditAction;
+import com.classos.audit.AuditService;
 import com.classos.common.auth.AuthenticatedUser;
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
@@ -31,17 +33,19 @@ public class AuthService {
 	private final PasswordEncoder passwordEncoder;
 	private final AuthProperties properties;
 	private final Clock clock;
+	private final AuditService auditService;
 	/** Băm giả để so sánh khi không có tài khoản, giữ thời gian phản hồi gần như nhau. */
 	private final String dummyHash;
 
 	AuthService(UserMapper userMapper, CredentialMapper credentialMapper, SessionService sessionService,
-			PasswordEncoder passwordEncoder, AuthProperties properties, Clock clock) {
+			PasswordEncoder passwordEncoder, AuthProperties properties, Clock clock, AuditService auditService) {
 		this.userMapper = userMapper;
 		this.credentialMapper = credentialMapper;
 		this.sessionService = sessionService;
 		this.passwordEncoder = passwordEncoder;
 		this.properties = properties;
 		this.clock = clock;
+		this.auditService = auditService;
 		this.dummyHash = passwordEncoder.encode("dummy-password-for-timing-only");
 	}
 
@@ -85,6 +89,37 @@ public class AuthService {
 			credentialMapper.updatePasswordHash(user.getId(), passwordEncoder.encode(password), now);
 		}
 		return new LoginResult(user, sessionService.issue(user.getId()));
+	}
+
+	/**
+	 * Đổi mật khẩu của chính mình: phải đúng mật khẩu hiện tại (sai tính vào bộ đếm khóa như đăng nhập, vì phiên bị đánh cắp không được dùng để dò mật khẩu),
+	 * mật khẩu mới theo {@link PasswordPolicy} và khác mật khẩu cũ. Thành công thì mọi phiên KHÁC bị thu hồi, phiên hiện tại giữ nguyên, ghi audit.
+	 */
+	@Transactional(transactionManager = "platformTransactionManager", noRollbackFor = ApiException.class)
+	public void changePassword(AuthenticatedUser principal, String currentPassword, String newPassword) {
+		OffsetDateTime now = OffsetDateTime.now(clock);
+		Credential credential = credentialMapper.findByUserId(principal.userId())
+				.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED, "Vui lòng đăng nhập."));
+		if (credential.getLockedUntil() != null && credential.getLockedUntil().isAfter(now)) {
+			matches(currentPassword, dummyHash);
+			throw wrongCurrentPassword();
+		}
+		if (!matches(currentPassword, credential.getPasswordHash())) {
+			credentialMapper.recordFailure(principal.userId(), properties.maxFailedLogins(), now.plus(properties.loginLockDuration()));
+			throw wrongCurrentPassword();
+		}
+		PasswordPolicy.validate(newPassword);
+		if (newPassword.equals(currentPassword)) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Mật khẩu mới phải khác mật khẩu hiện tại.");
+		}
+		credentialMapper.updatePasswordHash(principal.userId(), passwordEncoder.encode(newPassword), now);
+		credentialMapper.resetFailures(principal.userId());
+		sessionService.revokeOthers(principal.userId(), principal.sessionId());
+		auditService.record(AuditAction.PASSWORD_CHANGED, principal.userId(), null, null, null, null);
+	}
+
+	private static ApiException wrongCurrentPassword() {
+		return new ApiException(ErrorCode.REQUEST_REJECTED, "Mật khẩu hiện tại không đúng.");
 	}
 
 	public void logout(AuthenticatedUser principal) {

@@ -21,4 +21,7 @@ public interface SessionMapper {
 
 	int revoke(@Param("id") UUID id, @Param("revokedAt") OffsetDateTime revokedAt);
 
+	/** Thu hồi mọi phiên còn hiệu lực của người dùng trừ phiên hiện tại (sau khi đổi mật khẩu). */
+	int revokeOthers(@Param("userId") UUID userId, @Param("exceptId") UUID exceptId, @Param("revokedAt") OffsetDateTime revokedAt);
+
 }

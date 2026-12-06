@@ -64,6 +64,13 @@ class AuthController {
 				.build();
 	}
 
+	/** Đổi mật khẩu của chính mình; mọi phiên khác bị đăng xuất, phiên hiện tại giữ nguyên. */
+	@PostMapping("/change-password")
+	ResponseEntity<Void> changePassword(@AuthenticationPrincipal AuthenticatedUser principal, @Valid @RequestBody ChangePasswordRequest request) {
+		authService.changePassword(principal, request.currentPassword(), request.newPassword());
+		return ResponseEntity.noContent().build();
+	}
+
 	@GetMapping("/me")
 	UserResponse me(@AuthenticationPrincipal AuthenticatedUser principal) {
 		return userConverter.toResponse(userService.getActiveUser(principal.userId()));

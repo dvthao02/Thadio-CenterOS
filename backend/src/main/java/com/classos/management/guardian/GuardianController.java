@@ -30,9 +30,11 @@ import jakarta.validation.Valid;
 public class GuardianController {
 
 	private final GuardianService service;
+	private final GuardianAccountService accountService;
 
-	GuardianController(GuardianService service) {
+	GuardianController(GuardianService service, GuardianAccountService accountService) {
 		this.service = service;
+		this.accountService = accountService;
 	}
 
 	@GetMapping
@@ -75,6 +77,30 @@ public class GuardianController {
 	@RequireTenantPermission(Permission.GUARDIAN_MANAGE)
 	public GuardianResponse restore(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
 		return service.restore(CurrentAccess.get(), id);
+	}
+
+
+	/** Tình trạng tài khoản Learning Portal của người giám hộ. */
+	@GetMapping("/{id}/account")
+	@RequireTenantPermission(Permission.GUARDIAN_MANAGE)
+	public GuardianAccountResponse account(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
+		return accountService.get(CurrentAccess.get(), id);
+	}
+
+	/** Cấp quyền đăng nhập Learning Portal (tạo tài khoản nếu cần). */
+	@PostMapping("/{id}/account")
+	@ResponseStatus(HttpStatus.CREATED)
+	@RequireTenantPermission(Permission.GUARDIAN_MANAGE)
+	public GuardianAccountResponse grantAccount(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id,
+			@Valid @RequestBody GuardianAccountRequest request) {
+		return accountService.grant(CurrentAccess.get(), tenantId, id, request);
+	}
+
+	/** Thu hồi quyền đăng nhập: cắt quyền xem dữ liệu của con ngay lập tức. */
+	@PostMapping("/{id}/account/revoke")
+	@RequireTenantPermission(Permission.GUARDIAN_MANAGE)
+	public GuardianAccountResponse revokeAccount(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
+		return accountService.revoke(CurrentAccess.get(), tenantId, id);
 	}
 
 }

@@ -390,6 +390,46 @@ class AuthIT extends AbstractIntegrationTest {
 		assertThat(client.get("/actuator/env").status()).isEqualTo(404);
 	}
 
+	// ---------- Đổi mật khẩu (TASK-024) ----------
+
+	@Test
+	@DisplayName("Đổi mật khẩu: mật khẩu mới dùng được, cũ hết dùng, phiên khác bị thu hồi nhưng phiên hiện tại còn, có audit không lộ mật khẩu")
+	void shouldChangePasswordAndRevokeOtherSessions() throws Exception {
+		login(EMAIL, PASSWORD);
+		TestHttpClient other = new TestHttpClient(port);
+		other.get("/api/v1/auth/csrf");
+		assertThat(other.post("/api/v1/auth/login", loginJson(EMAIL, PASSWORD)).status()).isEqualTo(200);
+
+		Response changed = client.post("/api/v1/auth/change-password", "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"mat-khau-moi-456\"}");
+
+		assertThat(changed.status()).isEqualTo(204);
+		assertThat(client.get("/api/v1/auth/me").status()).isEqualTo(200);
+		assertThat(other.get("/api/v1/auth/me").status()).isEqualTo(401);
+		assertThat(login(EMAIL, PASSWORD).status()).isEqualTo(401);
+		assertThat(login(EMAIL, "mat-khau-moi-456").status()).isEqualTo(200);
+		assertThat(((Number) TestPostgres.scalar("SELECT count(*) FROM platform.audit_events WHERE action = 'user.password_changed'")).intValue()).isEqualTo(1);
+		assertThat(((Number) TestPostgres.scalar("SELECT count(*) FROM platform.audit_events WHERE coalesce(old_value, '') || coalesce(new_value, '') LIKE '%mat-khau%'")).intValue())
+				.isZero();
+	}
+
+	@Test
+	@DisplayName("Đổi mật khẩu: sai mật khẩu hiện tại bị từ chối và tính vào bộ đếm sai; mật khẩu yếu hoặc trùng mật khẩu cũ bị từ chối; cần đăng nhập")
+	void shouldRejectInvalidPasswordChange() throws Exception {
+		client.get("/api/v1/auth/csrf");
+		assertThat(client.post("/api/v1/auth/change-password", "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"mat-khau-moi-456\"}").status())
+				.isEqualTo(401);
+
+		login(EMAIL, PASSWORD);
+		Response wrong = client.post("/api/v1/auth/change-password", "{\"currentPassword\":\"sai-sai-sai-1\",\"newPassword\":\"mat-khau-moi-456\"}");
+		assertThat(wrong.status()).isEqualTo(400);
+		assertThat(failedAttempts()).isEqualTo(1);
+		assertThat(client.post("/api/v1/auth/change-password", "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"ngan\"}").status()).isEqualTo(400);
+		assertThat(client.post("/api/v1/auth/change-password", "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"" + PASSWORD + "\"}").status()).isEqualTo(400);
+		assertThat(client.post("/api/v1/auth/change-password", "{\"currentPassword\":\"" + PASSWORD + "\"}").status()).isEqualTo(400);
+		assertThat(login(EMAIL, PASSWORD).status()).isEqualTo(200);
+		assertThat(((Number) TestPostgres.scalar("SELECT count(*) FROM platform.audit_events WHERE action = 'user.password_changed'")).intValue()).isZero();
+	}
+
 	// ---------- hỗ trợ ----------
 
 	private Response login(String identifier, String password) throws Exception {

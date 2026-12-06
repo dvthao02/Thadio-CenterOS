@@ -13,7 +13,8 @@ public enum AuditAction {
 	MEMBERSHIP_GRANTED("membership.granted", "membership"),
 	MEMBERSHIP_ROLES_CHANGED("membership.roles_changed", "membership"),
 	MEMBERSHIP_REVOKED("membership.revoked", "membership"),
-	PLATFORM_ADMIN_GRANTED("platform_admin.granted", "user");
+	PLATFORM_ADMIN_GRANTED("platform_admin.granted", "user"),
+	PASSWORD_CHANGED("user.password_changed", "user");
 
 	private final String code;
 	private final String targetType;

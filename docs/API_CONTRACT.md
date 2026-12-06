@@ -20,6 +20,7 @@ Cập nhật theo từng task backend. Nguồn chân lý là mã backend + test 
 | POST | `/logout` | 204 |
 | GET | `/me` | `{id, displayName, email, phone}` |
 | GET | `/memberships` | `[{tenantId, slug, roles[], permissions[]}]` các tổ chức ACTIVE của tôi |
+| POST | `/change-password` | `{currentPassword, newPassword}` → 204. Sai mật khẩu hiện tại → 400 (tính vào bộ đếm khóa tạm như đăng nhập sai); mật khẩu mới yếu hoặc trùng mật khẩu cũ → 400; thành công thu hồi MỌI phiên khác, giữ phiên hiện tại, có audit `user.password_changed` |
 | GET | `/platform-access` | `{permissions: ["platform.tenant.read", ...]}`; rỗng nếu không phải quản trị platform |
 
 ## Admin Portal (`/api/v1/platform/tenants`) — cần quyền platform
@@ -67,3 +68,23 @@ Phát hành (TASK-021): chỉ nháp, `version` phải bằng version nháp clien
 Thu tiền (TASK-022): phiếu thu nội bộ, KHÔNG phải hóa đơn điện tử. `amount` là chuỗi số nguyên đồng > 0; `receivedOn` mặc định hôm nay, không ở tương lai. Một phiếu thuộc một học viên và phải phân bổ ĐỦ: bỏ `allocations` thì hệ thống phân bổ vào các hóa đơn `ISSUED` còn nợ của học viên, kỳ cũ nhất trước; có `allocations` thì tổng phải bằng `amount` (400), mỗi hóa đơn chỉ một lần, thuộc đúng học viên (404), còn khoản phải thu (409) và không vượt phần còn lại (409 `PAYMENT_EXCEEDS_OUTSTANDING`). Thu vượt tổng còn phải thu → 409 `PAYMENT_EXCEEDS_OUTSTANDING`, không ghi gì. `Idempotency-Key` 8-100 ký tự `[A-Za-z0-9_.:-]`: gửi lại cùng khóa và cùng nội dung → 200 bản ghi cũ (kể cả khi phiếu đó đã bị hủy), khác nội dung → 409 `IDEMPOTENCY_KEY_REUSED`; frontend sinh khóa mới cho MỖI khoản thu người dùng nhập và dùng lại khi thử lại sau lỗi mạng. Hủy phiếu bắt buộc lý do, trả lại số còn phải thu, phiếu giữ nguyên để tra cứu (`status: VOID`). Hóa đơn: `paidTotal` (phiếu chưa hủy), `outstandingTotal = payableTotal - paidTotal`, `paymentStatus` `UNPAID|PARTIAL|PAID` (null nếu chưa phát hành); `GET /invoices?paymentStatus=`. Hóa đơn đã có tiền thu không hủy được (409; hủy phiếu trước) và điều chỉnh không được đưa `payableTotal` xuống dưới `paidTotal` (409).
 
 Báo cáo (TASK-023): `collections` và `attendance` bắt buộc `from`,`to` (YYYY-MM-DD, tối đa 366 ngày, 400 nếu thiếu/ngược). `collections` nhóm theo THÁNG của ngày thu, chỉ phiếu chưa hủy, có `totals` (month `TOTAL`). `attendance` chỉ đếm buổi đã chốt, theo ngày học (Asia/Ho_Chi_Minh). CSV: `text/csv; charset=UTF-8` có BOM, `Content-Disposition: attachment`, `Cache-Control: no-store`, tiêu đề cột tiếng Việt, tối đa 10.000 dòng (400 nếu vượt, hãy lọc), mọi ô văn bản bắt đầu bằng `= + - @` được thêm dấu nháy đơn để Excel không chạy như công thức; mỗi lần xuất ghi audit `report.exported`. Frontend tải CSV bằng `fetch` kèm cookie rồi tạo Blob (không mở bằng thẻ `<a href>` trực tiếp nếu cần CSRF/xử lý lỗi JSON).
+
+## Tài khoản người giám hộ (TASK-024, quyền `guardian.manage`: OWNER, MANAGER)
+| Method | Đường dẫn | Ghi chú |
+|---|---|---|
+| GET | `/guardians/{id}/account` | `{guardianId, linked, userId, displayName, email, phone, createdAccount}`; chưa có tài khoản → `linked:false`, các trường còn lại null |
+| POST | `/guardians/{id}/account` | `{identifier (email hoặc SĐT), displayName?, initialPassword?}` → 201. Có tài khoản với định danh đó thì gắn vào (`createdAccount:false`); chưa có thì BẮT BUỘC `initialPassword` (tối thiểu 8 ký tự) để tạo (`createdAccount:true`), không có → 404. Cấp membership GUARDIAN và gắn `guardians.user_id`. 409: người giám hộ đã lưu trữ hoặc đã có tài khoản, tài khoản đã gắn người giám hộ khác hoặc đã là thành viên tổ chức |
+| POST | `/guardians/{id}/account/revoke` | 200 → như GET (`linked:false`). Gỡ liên kết trước (mất quyền xem ngay), rồi thu hồi membership nếu chỉ còn role GUARDIAN. Chưa có tài khoản → 409 |
+
+Mật khẩu khởi tạo do nhân viên trao cho phụ huynh; phụ huynh đổi ngay bằng `POST /auth/change-password`. Chưa có luồng link mời/tự đặt mật khẩu (xem OPEN_QUESTIONS Q11).
+
+## Learning Portal (TASK-024, `/api/v1/tenants/{tenantId}/learning`, quyền `parent.read` — chỉ role GUARDIAN)
+Mọi dữ liệu lọc theo TÀI KHOẢN đang đăng nhập → người giám hộ ACTIVE → liên kết ACTIVE với học viên (BR-010). Học viên không thuộc về mình, ID bịa, hoặc đã gỡ liên kết/lưu trữ người giám hộ đều trả 404 (không phân biệt). Chủ tổ chức, quản lý, giáo viên, kế toán KHÔNG có `parent.read` (403); phụ huynh không có quyền nào của cổng quản lý (403). Tiền là chuỗi số nguyên đồng; thời điểm ISO-8601.
+| Method | Đường dẫn | Trả về |
+|---|---|---|
+| GET | `/children` | `{items:[{studentId, fullName, birthDate, relationship, isPrimary, classes:[{classId, className, subject, effectiveFrom, effectiveTo, status}]}]}` (học viên ACTIVE) |
+| GET | `/children/{studentId}/schedule?from=&to=` | `{from, to, items:[{sessionId, classId, className, startsAt, endsAt, status SCHEDULED|COMPLETED|CANCELLED, note, cancelReason}]}`; mặc định hôm nay → +30 ngày, tối đa 93 ngày (400); chỉ buổi trong thời gian ghi danh |
+| GET | `/children/{studentId}/attendance?from=&to=` | `{from, to, totals:{present, late, absentExcused, absentUnexcused}, items:[{sessionId, classId, className, startsAt, status}]}`; chỉ buổi đã chốt, mới nhất trước; mặc định 30 ngày gần nhất, tối đa 366 ngày; không có ghi chú của giáo viên |
+| GET | `/children/{studentId}/invoices` | `{items:[{id, invoiceNumber, periodStart, issuedAt, total, adjustmentsTotal, payableTotal, paidTotal, outstandingTotal, paymentStatus UNPAID|PARTIAL|PAID}]}`; chỉ hóa đơn ISSUED (không nháp, không đã hủy), tối đa 200 |
+| GET | `/children/{studentId}/invoices/{invoiceId}` | `{invoice, items:[{className, description, quantity, unitAmount, amount}], adjustments:[{amount, reason, createdAt}]}`; hóa đơn của học viên khác → 404 |
+| GET | `/children/{studentId}/payments` | `{items:[{id, amount, method CASH|BANK_TRANSFER, receivedOn, recordedAt, allocations:[{invoiceId, invoiceNumber, amount}]}]}`; chỉ phiếu chưa hủy, tối đa 200; không có ghi chú nội bộ |

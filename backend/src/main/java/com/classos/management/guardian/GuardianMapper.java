@@ -25,6 +25,13 @@ public interface GuardianMapper {
 	int update(@Param("id") UUID id, @Param("fullName") String fullName, @Param("phone") String phone,
 			@Param("email") String email, @Param("version") long version);
 
+	/** Gắn tài khoản vào người giám hộ ACTIVE chưa có tài khoản. 0 nếu không còn đủ điều kiện; tài khoản đã gắn người giám hộ khác ném DuplicateKeyException. */
+	int linkUser(@Param("id") UUID id, @Param("userId") UUID userId);
+
+	int unlinkUser(@Param("id") UUID id);
+
+	Optional<UUID> findIdByUser(@Param("userId") UUID userId);
+
 	int updateStatusIfCurrent(@Param("id") UUID id, @Param("expected") RecordStatus expected, @Param("target") RecordStatus target);
 
 }

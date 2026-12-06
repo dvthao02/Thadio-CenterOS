@@ -33,4 +33,10 @@
 		WHERE id = #{id} AND revoked_at IS NULL
 	</update>
 
+	<update id="revokeOthers">
+		UPDATE platform.sessions
+		SET revoked_at = #{revokedAt}
+		WHERE user_id = #{userId} AND id &lt;&gt; #{exceptId} AND revoked_at IS NULL
+	</update>
+
 </mapper>

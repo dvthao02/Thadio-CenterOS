@@ -83,6 +83,12 @@ public class SessionService {
 		return found.map(session -> new AuthenticatedUser(session.getUserId(), session.getId()));
 	}
 
+	/** Thu hồi mọi phiên khác của người dùng, giữ lại phiên hiện tại. */
+	@Transactional(transactionManager = "platformTransactionManager")
+	public int revokeOthers(UUID userId, UUID currentSessionId) {
+		return sessionMapper.revokeOthers(userId, currentSessionId, OffsetDateTime.now(clock));
+	}
+
 	@Transactional(transactionManager = "platformTransactionManager")
 	public void revoke(UUID sessionId) {
 		sessionMapper.revoke(sessionId, OffsetDateTime.now(clock));
