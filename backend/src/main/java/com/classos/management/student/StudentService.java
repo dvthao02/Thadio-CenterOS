@@ -1,0 +1,100 @@
+package com.classos.management.student;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.classos.common.error.ApiException;
+import com.classos.common.error.ErrorCode;
+import com.classos.common.web.PageResponse;
+import com.classos.identity.access.AccessContext;
+import com.classos.management.shared.OrganizationScope;
+import com.classos.management.shared.Paging;
+import com.classos.management.shared.RecordStatus;
+import com.classos.management.shared.SearchText;
+import com.classos.management.shared.Texts;
+
+/** Hồ sơ học viên của tổ chức hiện tại. Người không có phạm vi toàn tổ chức thấy rỗng/404 cho tới khi có lọc theo lớp (TASK-016). */
+@Service
+@Profile("!migrate-platform")
+@ConditionalOnProperty(prefix = "classos.tenancy", name = "enabled", havingValue = "true", matchIfMissing = true)
+public class StudentService {
+
+	private final StudentMapper mapper;
+	private final StudentConverter converter;
+
+	StudentService(StudentMapper mapper, StudentConverter converter) {
+		this.mapper = mapper;
+		this.converter = converter;
+	}
+
+	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
+	public PageResponse<StudentResponse> list(AccessContext access, RecordStatus status, String query, int page, int size) {
+		Paging.validate(page, size);
+		String pattern = SearchText.toLikePattern(query);
+		if (!OrganizationScope.covers(access)) {
+			return new PageResponse<>(List.of(), page, size, 0);
+		}
+		List<StudentResponse> items = mapper.list(status, pattern, size, Paging.offset(page, size)).stream().map(converter::toResponse).toList();
+		return new PageResponse<>(items, page, size, mapper.count(status, pattern));
+	}
+
+	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
+	public StudentResponse get(AccessContext access, UUID id) {
+		return converter.toResponse(find(access, id));
+	}
+
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public StudentResponse create(CreateStudentRequest request) {
+		return converter.toResponse(mapper.insert(request.fullName().strip(), request.birthDate(),
+				Texts.blankToNull(request.phone()), Texts.blankToNull(request.email()), Texts.blankToNull(request.note())));
+	}
+
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public StudentResponse update(AccessContext access, UUID id, UpdateStudentRequest request) {
+		Student current = find(access, id);
+		if (current.getStatus() == RecordStatus.ARCHIVED) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Hồ sơ đã lưu trữ; hãy khôi phục trước khi sửa.");
+		}
+		if (mapper.update(id, request.fullName().strip(), request.birthDate(), Texts.blankToNull(request.phone()),
+				Texts.blankToNull(request.email()), Texts.blankToNull(request.note()), request.version()) == 0) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Hồ sơ đã được người khác thay đổi. Hãy tải lại rồi thử lại.");
+		}
+		return converter.toResponse(find(access, id));
+	}
+
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public StudentResponse archive(AccessContext access, UUID id) {
+		return changeStatus(access, id, RecordStatus.ACTIVE, RecordStatus.ARCHIVED);
+	}
+
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public StudentResponse restore(AccessContext access, UUID id) {
+		return changeStatus(access, id, RecordStatus.ARCHIVED, RecordStatus.ACTIVE);
+	}
+
+	private StudentResponse changeStatus(AccessContext access, UUID id, RecordStatus expected, RecordStatus target) {
+		Student current = find(access, id);
+		if (mapper.updateStatusIfCurrent(id, expected, target) == 0) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Không thể chuyển hồ sơ từ " + current.getStatus() + " sang " + target + ".");
+		}
+		return converter.toResponse(find(access, id));
+	}
+
+	/** Học viên ngoài phạm vi của người gọi cho cùng phản hồi 404 như học viên không tồn tại (không dò được ID). */
+	private Student find(AccessContext access, UUID id) {
+		if (!OrganizationScope.covers(access)) {
+			throw notFound();
+		}
+		return mapper.findById(id).orElseThrow(StudentService::notFound);
+	}
+
+	private static ApiException notFound() {
+		return new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy học viên.");
+	}
+
+}

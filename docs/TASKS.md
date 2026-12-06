@@ -19,7 +19,7 @@ Nguồn: AGENTS.md §12. Trạng thái: TODO / IN PROGRESS / DONE. Chỉ ghi DON
 | TASK-012 | Tenant isolation gate | DONE | 011 | ADR-019: ma trận đối kháng (TenantRoleAdversarialIT, TenantMapperSqlGuardTest, ArchUnit XML-only, TenantRequiresNewIT), review độc lập Codex (5 phát hiện, đã xử lý), công cụ migrate mọi tenant, rủi ro schema-không-là-ranh-giới-cứng được đo và ghi nhận. SEC-005 chờ TASK-016/018/024 |
 | TASK-013 | Next.js shell | IN PROGRESS (Codex, worktree D:assOS-fe) | 007 | |
 | TASK-014 | Branch & Teacher | DONE | 012 | Tenant V002 teachers, API /branches (đổi tên, khóa lạc quan) và /teachers (CRUD, lưu trữ/khôi phục, phân trang); TEACHER chưa có teacher.read (platform V006) cho tới khi có phân công lớp |
-| TASK-015 | Student & Guardian | TODO | 014 | |
+| TASK-015 | Student & Guardian | DONE | 014 | Tenant V003 (students, guardians, student_guardians), API học viên/người giám hộ/liên kết giám hộ (nhiều người, một người chính, thu hồi giữ lịch sử); phạm vi dữ liệu fail-closed cho TEACHER tới TASK-016; 10 IT. Chưa có import CSV, UI (Codex), audit tenant (TASK-018) |
 | TASK-016 | Classroom & Enrollment | TODO | 015 | |
 | TASK-017 | Schedule | TODO | 016 | Bảng `class_sessions` |
 | TASK-018 | Attendance | TODO | 017 | |

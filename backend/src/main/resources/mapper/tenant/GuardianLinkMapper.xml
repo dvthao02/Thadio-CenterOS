@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.guardian.GuardianLinkMapper">
+
+	<select id="listByStudent" resultType="com.classos.management.guardian.GuardianLink">
+		SELECT g.id AS guardian_id, g.full_name, g.phone, g.email,
+			sg.relationship, sg.is_primary, sg.status, sg.created_at, sg.revoked_at
+		FROM student_guardians sg
+		JOIN guardians g ON g.id = sg.guardian_id
+		WHERE sg.student_id = #{studentId}
+		ORDER BY (sg.status = 'ACTIVE') DESC, sg.is_primary DESC, g.full_name, g.id
+	</select>
+
+	<select id="findStudentStatus" resultType="string">
+		SELECT status FROM students WHERE id = #{studentId}
+	</select>
+
+	<select id="findGuardianStatus" resultType="string">
+		SELECT status FROM guardians WHERE id = #{guardianId}
+	</select>
+
+	<update id="demoteOtherPrimaries">
+		UPDATE student_guardians
+		SET is_primary = false, updated_at = now()
+		WHERE student_id = #{studentId} AND guardian_id &lt;&gt; #{guardianId} AND is_primary
+	</update>
+
+	<insert id="upsert">
+		INSERT INTO student_guardians (student_id, guardian_id, relationship, is_primary)
+		VALUES (#{studentId}, #{guardianId}, #{relationship}, #{isPrimary})
+		ON CONFLICT (student_id, guardian_id) DO UPDATE
+		SET relationship = EXCLUDED.relationship, is_primary = EXCLUDED.is_primary,
+			status = 'ACTIVE', revoked_at = NULL, updated_at = now()
+	</insert>
+
+	<update id="revoke">
+		UPDATE student_guardians
+		SET status = 'REVOKED', revoked_at = now(), is_primary = false, updated_at = now()
+		WHERE student_id = #{studentId} AND guardian_id = #{guardianId} AND status = 'ACTIVE'
+	</update>
+
+</mapper>
