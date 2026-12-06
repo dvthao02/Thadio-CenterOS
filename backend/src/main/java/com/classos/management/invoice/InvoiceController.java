@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.classos.common.web.PageResponse;
@@ -69,6 +70,32 @@ public class InvoiceController {
 	public InvoiceResponse discard(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id,
 			@Valid @RequestBody(required = false) DiscardInvoiceRequest request) {
 		return service.discard(CurrentAccess.get(), id, request);
+	}
+
+
+	@GetMapping("/{id}/recalculation")
+	@RequireTenantPermission(Permission.TUITION_READ)
+	public InvoiceRecalculationResponse recalculation(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
+		return service.recalculation(CurrentAccess.get(), id);
+	}
+
+	@PostMapping("/{id}/issue")
+	@RequireTenantPermission(Permission.TUITION_FINALIZE)
+	public InvoiceResponse issue(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id, @Valid @RequestBody IssueInvoiceRequest request) {
+		return service.issue(CurrentAccess.get(), id, request);
+	}
+
+	@PostMapping("/{id}/adjustments")
+	@ResponseStatus(HttpStatus.CREATED)
+	@RequireTenantPermission(Permission.TUITION_FINALIZE)
+	public InvoiceResponse adjust(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id, @Valid @RequestBody AdjustInvoiceRequest request) {
+		return service.adjust(CurrentAccess.get(), id, request);
+	}
+
+	@PostMapping("/{id}/void")
+	@RequireTenantPermission(Permission.TUITION_FINALIZE)
+	public InvoiceResponse voidInvoice(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id, @Valid @RequestBody VoidInvoiceRequest request) {
+		return service.voidIssued(CurrentAccess.get(), id, request);
 	}
 
 }

@@ -17,6 +17,9 @@ public class Invoice {
 	private BigDecimal total;
 	private String invoiceNumber;
 	private OffsetDateTime issuedAt;
+	private BigDecimal adjustmentsTotal = BigDecimal.ZERO;
+	private OffsetDateTime voidedAt;
+	private String voidReason;
 	private OffsetDateTime createdAt;
 	private OffsetDateTime updatedAt;
 	private long version;
@@ -39,6 +42,13 @@ public class Invoice {
 	public void setInvoiceNumber(String invoiceNumber) { this.invoiceNumber = invoiceNumber; }
 	public OffsetDateTime getIssuedAt() { return issuedAt; }
 	public void setIssuedAt(OffsetDateTime issuedAt) { this.issuedAt = issuedAt; }
+	public BigDecimal getAdjustmentsTotal() { return adjustmentsTotal; }
+	public void setAdjustmentsTotal(BigDecimal adjustmentsTotal) { this.adjustmentsTotal = adjustmentsTotal; }
+	public OffsetDateTime getVoidedAt() { return voidedAt; }
+	public void setVoidedAt(OffsetDateTime voidedAt) { this.voidedAt = voidedAt; }
+	public String getVoidReason() { return voidReason; }
+	public void setVoidReason(String voidReason) { this.voidReason = voidReason; }
+	public BigDecimal getPayableTotal() { return total.add(adjustmentsTotal); }
 	public OffsetDateTime getCreatedAt() { return createdAt; }
 	public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
 	public OffsetDateTime getUpdatedAt() { return updatedAt; }

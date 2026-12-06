@@ -27,8 +27,24 @@ public final class FeeAmount {
 		return value;
 	}
 
+	/** Số tiền điều chỉnh có dấu: số nguyên đồng khác 0, tối đa 1.000.000.000 theo giá trị tuyệt đối (ví dụ "-50000" hoặc "+50000"). */
+	public static BigDecimal parseSigned(String text) {
+		if (text == null || !text.matches("^[+-]?[0-9]{1,12}(\\.0{1,2})?$")) {
+			throw invalidSigned();
+		}
+		BigDecimal value = new BigDecimal(text.startsWith("+") ? text.substring(1) : text).setScale(0, java.math.RoundingMode.UNNECESSARY);
+		if (value.signum() == 0 || value.abs().compareTo(MAX) > 0) {
+			throw invalidSigned();
+		}
+		return value;
+	}
+
 	public static String format(BigDecimal amount) {
 		return amount.toPlainString();
+	}
+
+	private static ApiException invalidSigned() {
+		return new ApiException(ErrorCode.VALIDATION_FAILED, "Số tiền điều chỉnh phải là số nguyên đồng khác 0, tối đa 1.000.000.000 theo giá trị tuyệt đối (ví dụ \"-50000\").");
 	}
 
 	private static ApiException invalid() {

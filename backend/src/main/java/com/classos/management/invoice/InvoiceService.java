@@ -3,6 +3,7 @@ package com.classos.management.invoice;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.Year;
 import java.util.List;
 import java.util.UUID;
 
@@ -67,7 +68,7 @@ public class InvoiceService {
 	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
 	public InvoiceResponse get(AccessContext access, UUID id) {
 		Invoice invoice = find(access, id);
-		return InvoiceAssembler.detail(invoice, mapper.listItems(id), List.of());
+		return detail(invoice, List.of());
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager")
@@ -128,7 +129,117 @@ public class InvoiceService {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Chỉ hủy được hóa đơn nháp; hóa đơn này đang ở trạng thái " + find(access, id).getStatus() + ".");
 		}
 		audit.record(access.userId(), "invoice.draft_discarded", "invoice", id, FeeAmount.format(invoice.getTotal()), "VOID", reason);
-		return InvoiceAssembler.detail(find(access, id), mapper.listItems(id), List.of());
+		return detail(find(access, id), List.of());
+	}
+
+	/** Phát hành nháp (AGENTS.md §5.4 bước 4): đánh số, chốt snapshot, từ đây dòng và tổng bất biến (trigger DB). */
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public InvoiceResponse issue(AccessContext access, UUID id, IssueInvoiceRequest request) {
+		Invoice invoice = find(access, id);
+		mapper.lockStudent(invoice.getStudentId());
+		invoice = find(access, id);
+		if (invoice.getStatus() != InvoiceStatus.DRAFT) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Chỉ phát hành được hóa đơn nháp; hóa đơn này đang ở trạng thái " + invoice.getStatus() + ".");
+		}
+		if (invoice.getVersion() != request.version()) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Hóa đơn nháp đã được thay đổi. Hãy tải lại rồi xem lại trước khi phát hành.");
+		}
+		BillingPeriod period = BillingPeriod.of(invoice.getPeriodStart());
+		if (!period.end().isBefore(calendar.today())) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Kỳ " + period + " chưa kết thúc; chỉ phát hành hóa đơn sau khi kỳ đã kết thúc để không bỏ sót buổi học.");
+		}
+		InvoiceCalculator.Result result = calculate(invoice.getStudentId(), period);
+		List<InvoiceItem> stored = mapper.listItems(id);
+		if (stored.isEmpty() || result.total().signum() <= 0) {
+			throw new ApiException(ErrorCode.NOTHING_TO_BILL, "Hóa đơn không có khoản phí nào để phát hành.");
+		}
+		if (!sameLines(stored, result)) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT,
+					"Điểm danh hoặc chính sách học phí đã thay đổi sau lần tính nháp gần nhất. Hãy tính lại nháp, xem lại rồi phát hành.");
+		}
+		if (!result.warnings().isEmpty() && !Boolean.TRUE.equals(request.acceptWarnings())) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Còn cảnh báo khi tính (" + result.warnings().stream().map(InvoiceCalculator.Warning::code).distinct().toList()
+					+ "). Hãy xử lý hoặc gửi acceptWarnings=true để vẫn phát hành.");
+		}
+		int year = Year.from(calendar.today()).getValue();
+		String number = String.format("HD-%d-%06d", year, mapper.nextInvoiceNumber(year));
+		if (mapper.issue(id, number, access.userId(), request.version()) == 0) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Hóa đơn nháp đã được thay đổi. Hãy tải lại rồi thử lại.");
+		}
+		audit.record(access.userId(), "invoice.issued", "invoice", id, null, number + ":" + FeeAmount.format(invoice.getTotal()), null);
+		return detail(find(access, id), List.of());
+	}
+
+	/** Điều chỉnh số phải thu của hóa đơn đã phát hành bằng một dòng điều chỉnh có dấu, có lý do (BR-008); không sửa dòng hay tổng gốc. */
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public InvoiceResponse adjust(AccessContext access, UUID id, AdjustInvoiceRequest request) {
+		BigDecimal amount = FeeAmount.parseSigned(request.amount());
+		String reason = Texts.blankToNull(request.reason());
+		if (reason == null) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Điều chỉnh bắt buộc có lý do.");
+		}
+		Invoice invoice = find(access, id);
+		mapper.lockStudent(invoice.getStudentId());
+		invoice = find(access, id);
+		if (invoice.getStatus() != InvoiceStatus.ISSUED) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Chỉ điều chỉnh được hóa đơn đã phát hành; hóa đơn này đang ở trạng thái " + invoice.getStatus() + ".");
+		}
+		BigDecimal before = invoice.getPayableTotal();
+		if (before.add(amount).signum() < 0) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Điều chỉnh làm số phải thu âm (hiện " + FeeAmount.format(before) + ").");
+		}
+		mapper.insertAdjustment(id, amount, reason, access.userId());
+		mapper.touch(id);
+		audit.record(access.userId(), "invoice.adjusted", "invoice", id, FeeAmount.format(before), FeeAmount.format(before.add(amount)), reason);
+		return detail(find(access, id), List.of());
+	}
+
+	/** Hủy hóa đơn đã phát hành (có lý do + audit). Sau khi hủy, kỳ đó được lập hóa đơn mới. */
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public InvoiceResponse voidIssued(AccessContext access, UUID id, VoidInvoiceRequest request) {
+		String reason = Texts.blankToNull(request.reason());
+		if (reason == null) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Hủy hóa đơn bắt buộc có lý do.");
+		}
+		Invoice invoice = find(access, id);
+		mapper.lockStudent(invoice.getStudentId());
+		if (mapper.voidIssued(id, reason) == 0) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Chỉ hủy được hóa đơn đã phát hành bằng thao tác này (nháp dùng discard); hiện là " + find(access, id).getStatus() + ".");
+		}
+		audit.record(access.userId(), "invoice.voided", "invoice", id, FeeAmount.format(invoice.getPayableTotal()), "VOID", reason);
+		return detail(find(access, id), List.of());
+	}
+
+	/** Xem trước kết quả tính lại theo dữ kiện hiện tại, không ghi gì (dùng để quyết định điều chỉnh sau phát hành). */
+	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
+	public InvoiceRecalculationResponse recalculation(AccessContext access, UUID id) {
+		Invoice invoice = find(access, id);
+		if (invoice.getStatus() == InvoiceStatus.VOID) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Hóa đơn đã hủy không có gì để tính lại.");
+		}
+		InvoiceCalculator.Result result = calculate(invoice.getStudentId(), BillingPeriod.of(invoice.getPeriodStart()));
+		BigDecimal current = invoice.getPayableTotal();
+		return new InvoiceRecalculationResponse(FeeAmount.format(result.total()), FeeAmount.format(current), result.total().subtract(current).toPlainString(),
+				result.lines().stream().map(InvoiceAssembler::item).toList(), result.warnings().stream().map(InvoiceAssembler::warning).toList());
+	}
+
+	private InvoiceResponse detail(Invoice invoice, List<InvoiceWarningResponse> warnings) {
+		return InvoiceAssembler.detail(invoice, mapper.listItems(invoice.getId()), mapper.listAdjustments(invoice.getId()), warnings);
+	}
+
+	private static boolean sameLines(List<InvoiceItem> stored, InvoiceCalculator.Result result) {
+		if (stored.size() != result.lines().size()) {
+			return false;
+		}
+		for (int i = 0; i < stored.size(); i++) {
+			InvoiceItem item = stored.get(i);
+			InvoiceCalculator.Line line = result.lines().get(i);
+			if (!item.getEnrollmentId().equals(line.enrollmentId()) || item.getItemType() != line.type() || !item.getFeePolicyId().equals(line.feePolicyId())
+					|| item.getQuantity() != line.quantity() || item.getUnitAmount().compareTo(line.unitAmount()) != 0) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private record Draft(Outcome outcome, InvoiceResponse response) {
@@ -170,7 +281,7 @@ public class InvoiceService {
 		InvoiceResponse response = null;
 		if (wantResponse) {
 			Invoice saved = mapper.findById(id).orElseThrow();
-			response = InvoiceAssembler.detail(saved, mapper.listItems(id), result.warnings().stream().map(InvoiceAssembler::warning).toList());
+			response = detail(saved, result.warnings().stream().map(InvoiceAssembler::warning).toList());
 		}
 		return new Draft(outcome, response);
 	}

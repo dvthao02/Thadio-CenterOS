@@ -5,7 +5,8 @@
 
 	<sql id="invoiceColumns">
 		i.id, i.student_id, st.full_name AS student_name, i.period_start, i.status, i.currency, i.total, i.invoice_number, i.issued_at,
-		i.created_at, i.updated_at, i.version
+		i.created_at, i.updated_at, i.version, i.voided_at, i.void_reason,
+		coalesce((SELECT sum(a.amount) FROM invoice_adjustments a WHERE a.invoice_id = i.id), 0) AS adjustments_total
 	</sql>
 
 	<sql id="filters">
@@ -78,6 +79,39 @@
 		UPDATE invoices SET status = 'VOID', voided_at = now(), void_reason = #{reason}, updated_at = now(), version = version + 1
 		WHERE id = #{id} AND status = 'DRAFT'
 	</update>
+
+	<update id="issue" flushCache="true">
+		UPDATE invoices SET status = 'ISSUED', invoice_number = #{number}, issued_at = now(), issued_by = #{issuedBy}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND status = 'DRAFT' AND version = #{version}
+	</update>
+
+	<select id="nextInvoiceNumber" resultType="int" flushCache="true">
+		INSERT INTO invoice_number_counters (year, last_number) VALUES (#{year}, 1)
+		ON CONFLICT (year) DO UPDATE SET last_number = invoice_number_counters.last_number + 1
+		RETURNING last_number
+	</select>
+
+	<update id="voidIssued" flushCache="true">
+		UPDATE invoices SET status = 'VOID', voided_at = now(), void_reason = #{reason}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND status = 'ISSUED'
+	</update>
+
+	<select id="insertAdjustment" resultType="java.util.UUID" flushCache="true">
+		INSERT INTO invoice_adjustments (invoice_id, amount, reason, created_by)
+		VALUES (#{invoiceId}, #{amount}, #{reason}, #{createdBy})
+		RETURNING id
+	</select>
+
+	<update id="touch" flushCache="true">
+		UPDATE invoices SET updated_at = now(), version = version + 1 WHERE id = #{id} AND status = 'ISSUED'
+	</update>
+
+	<select id="listAdjustments" resultType="com.classos.management.invoice.InvoiceAdjustment">
+		SELECT id, amount, reason, created_at, created_by
+		FROM invoice_adjustments
+		WHERE invoice_id = #{invoiceId}
+		ORDER BY created_at, id
+	</select>
 
 	<select id="candidateStudents" resultType="java.util.UUID">
 		SELECT DISTINCT e.student_id

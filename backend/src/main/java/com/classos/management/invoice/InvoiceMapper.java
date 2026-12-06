@@ -39,6 +39,20 @@ public interface InvoiceMapper {
 
 	int discardDraft(@Param("id") UUID id, @Param("reason") String reason);
 
+	int issue(@Param("id") UUID id, @Param("number") String number, @Param("issuedBy") UUID issuedBy, @Param("version") long version);
+
+	/** Cấp số tiếp theo của năm; khóa dòng bộ đếm tới hết transaction nên các lần phát hành xếp hàng và không hở số. */
+	int nextInvoiceNumber(@Param("year") int year);
+
+	int voidIssued(@Param("id") UUID id, @Param("reason") String reason);
+
+	UUID insertAdjustment(@Param("invoiceId") UUID invoiceId, @Param("amount") BigDecimal amount, @Param("reason") String reason, @Param("createdBy") UUID createdBy);
+
+	/** Tăng version của hóa đơn đã phát hành sau điều chỉnh để client phát hiện thay đổi. */
+	int touch(@Param("id") UUID id);
+
+	List<InvoiceAdjustment> listAdjustments(@Param("invoiceId") UUID invoiceId);
+
 	List<UUID> candidateStudents(@Param("periodStart") LocalDate periodStart, @Param("periodEnd") LocalDate periodEnd, @Param("classId") UUID classId);
 
 	List<EnrollmentFact> enrollmentFacts(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart,

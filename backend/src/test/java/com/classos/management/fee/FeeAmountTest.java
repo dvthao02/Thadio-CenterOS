@@ -48,4 +48,21 @@ class FeeAmountTest {
 		assertThat(FeeAmount.parse("1200000").subtract(FeeAmount.parse("500000"))).isEqualByComparingTo("700000");
 	}
 
+	@Test
+	@DisplayName("Số tiền điều chỉnh có dấu: nhận số nguyên đồng khác 0 (âm hoặc dương, có/không dấu +)")
+	void shouldParseSignedAdjustments() {
+		assertThat(FeeAmount.parseSigned("-50000")).isEqualByComparingTo("-50000");
+		assertThat(FeeAmount.parseSigned("+20000")).isEqualByComparingTo("20000");
+		assertThat(FeeAmount.parseSigned("20000.00")).isEqualByComparingTo("20000");
+		assertThat(FeeAmount.parseSigned("-1000000000")).isEqualByComparingTo("-1000000000");
+	}
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	@ValueSource(strings = { "0", "-0", "+0", "1.5", "-1.5", "1e3", "abc", "1,000", " 5", "1000000001", "-1000000001", "--5" })
+	@DisplayName("Số tiền điều chỉnh không hợp lệ bị từ chối")
+	void shouldRejectInvalidSignedAdjustments(String text) {
+		assertThatThrownBy(() -> FeeAmount.parseSigned(text)).isInstanceOf(ApiException.class);
+	}
+
 }
