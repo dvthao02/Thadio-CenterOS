@@ -1,0 +1,77 @@
+package com.classos.management.teacher;
+
+import java.util.UUID;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.classos.common.web.PageResponse;
+import com.classos.identity.access.Permission;
+import com.classos.security.RequireTenantPermission;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/v1/tenants/{tenantId}/teachers")
+@Profile("!migrate-platform")
+@ConditionalOnProperty(prefix = "classos.tenancy", name = "enabled", havingValue = "true", matchIfMissing = true)
+public class TeacherController {
+
+	private final TeacherService service;
+
+	TeacherController(TeacherService service) {
+		this.service = service;
+	}
+
+	@GetMapping
+	@RequireTenantPermission(Permission.TEACHER_READ)
+	public PageResponse<TeacherResponse> list(@PathVariable("tenantId") UUID tenantId,
+			@RequestParam(name = "status", required = false) TeacherStatus status,
+			@RequestParam(name = "page", defaultValue = "0") int page,
+			@RequestParam(name = "size", defaultValue = "20") int size) {
+		return service.list(status, page, size);
+	}
+
+	@GetMapping("/{id}")
+	@RequireTenantPermission(Permission.TEACHER_READ)
+	public TeacherResponse get(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
+		return service.get(id);
+	}
+
+	@PostMapping
+	@ResponseStatus(HttpStatus.CREATED)
+	@RequireTenantPermission(Permission.TEACHER_MANAGE)
+	public TeacherResponse create(@PathVariable("tenantId") UUID tenantId, @Valid @RequestBody CreateTeacherRequest request) {
+		return service.create(request);
+	}
+
+	@PatchMapping("/{id}")
+	@RequireTenantPermission(Permission.TEACHER_MANAGE)
+	public TeacherResponse update(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id,
+			@Valid @RequestBody UpdateTeacherRequest request) {
+		return service.update(id, request);
+	}
+
+	@PostMapping("/{id}/archive")
+	@RequireTenantPermission(Permission.TEACHER_MANAGE)
+	public TeacherResponse archive(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
+		return service.archive(id);
+	}
+
+	@PostMapping("/{id}/restore")
+	@RequireTenantPermission(Permission.TEACHER_MANAGE)
+	public TeacherResponse restore(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
+		return service.restore(id);
+	}
+
+}

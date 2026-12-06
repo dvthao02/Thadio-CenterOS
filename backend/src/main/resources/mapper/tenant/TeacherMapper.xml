@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.teacher.TeacherMapper">
+
+	<sql id="teacherColumns">
+		id, user_id, full_name, phone, email, status, created_at, updated_at, version
+	</sql>
+
+	<select id="list" resultType="com.classos.management.teacher.Teacher">
+		SELECT <include refid="teacherColumns"/>
+		FROM teachers
+		<where>
+			<if test="status != null">status = #{status}</if>
+		</where>
+		ORDER BY full_name, id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*)
+		FROM teachers
+		<where>
+			<if test="status != null">status = #{status}</if>
+		</where>
+	</select>
+
+	<select id="findById" resultType="com.classos.management.teacher.Teacher">
+		SELECT <include refid="teacherColumns"/>
+		FROM teachers
+		WHERE id = #{id}
+	</select>
+
+	<select id="insert" resultType="com.classos.management.teacher.Teacher" flushCache="true">
+		INSERT INTO teachers (full_name, phone, email)
+		VALUES (#{fullName}, #{phone}, #{email})
+		RETURNING <include refid="teacherColumns"/>
+	</select>
+
+	<update id="update">
+		UPDATE teachers
+		SET full_name = #{fullName}, phone = #{phone}, email = #{email}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND version = #{version}
+	</update>
+
+	<update id="updateStatusIfCurrent">
+		UPDATE teachers
+		SET status = #{target}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND status = #{expected}
+	</update>
+
+</mapper>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.branch.BranchMapper">
+
+	<sql id="branchColumns">
+		id, name, is_default, status, created_at, updated_at, version
+	</sql>
+
+	<select id="list" resultType="com.classos.management.branch.Branch">
+		SELECT <include refid="branchColumns"/>
+		FROM branches
+		ORDER BY is_default DESC, name, id
+	</select>
+
+	<select id="findById" resultType="com.classos.management.branch.Branch">
+		SELECT <include refid="branchColumns"/>
+		FROM branches
+		WHERE id = #{id}
+	</select>
+
+	<update id="rename">
+		UPDATE branches
+		SET name = #{name}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND version = #{version}
+	</update>
+
+</mapper>
