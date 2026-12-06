@@ -1,0 +1,56 @@
+package com.classos.management.invoice;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/** SQL ở {@code mapper/tenant/InvoiceMapper.xml}; tên bảng không qualify schema (ADR-019). */
+@Mapper
+public interface InvoiceMapper {
+
+	/** Khóa dòng học viên (FOR UPDATE): tạo/tính lại nháp của cùng một học viên xếp hàng nên không sinh hóa đơn trùng. Trả trạng thái học viên. */
+	Optional<String> lockStudent(@Param("studentId") UUID studentId);
+
+	Optional<Invoice> findLive(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart);
+
+	Optional<Invoice> findById(@Param("id") UUID id);
+
+	List<InvoiceItem> listItems(@Param("invoiceId") UUID invoiceId);
+
+	List<Invoice> list(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart, @Param("status") InvoiceStatus status,
+			@Param("limit") int limit, @Param("offset") long offset);
+
+	long count(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart, @Param("status") InvoiceStatus status);
+
+	UUID insert(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart, @Param("createdBy") UUID createdBy);
+
+	int deleteItems(@Param("invoiceId") UUID invoiceId);
+
+	int insertItem(@Param("invoiceId") UUID invoiceId, @Param("sortOrder") int sortOrder, @Param("line") InvoiceCalculator.Line line);
+
+	/** Cập nhật tổng của nháp (chỉ khi còn DRAFT). */
+	int updateDraftTotal(@Param("id") UUID id, @Param("total") BigDecimal total);
+
+	int discardDraft(@Param("id") UUID id, @Param("reason") String reason);
+
+	List<UUID> candidateStudents(@Param("periodStart") LocalDate periodStart, @Param("periodEnd") LocalDate periodEnd, @Param("classId") UUID classId);
+
+	List<EnrollmentFact> enrollmentFacts(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart,
+			@Param("periodEnd") LocalDate periodEnd);
+
+	List<PolicyFact> policyFacts(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart, @Param("periodEnd") LocalDate periodEnd);
+
+	List<SessionFact> sessionFacts(@Param("studentId") UUID studentId, @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to,
+			@Param("zone") String zone);
+
+	/** Số buổi SCHEDULED đã tới ngày học (không muộn hơn {@code today}) của các ghi danh có hiệu lực vào ngày học, trong khoảng thời gian. */
+	int countUnclosedSessions(@Param("studentId") UUID studentId, @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to,
+			@Param("zone") String zone, @Param("today") LocalDate today);
+
+}

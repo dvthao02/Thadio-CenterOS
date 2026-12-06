@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.invoice.InvoiceMapper">
+
+	<sql id="invoiceColumns">
+		i.id, i.student_id, st.full_name AS student_name, i.period_start, i.status, i.currency, i.total, i.invoice_number, i.issued_at,
+		i.created_at, i.updated_at, i.version
+	</sql>
+
+	<sql id="filters">
+		<where>
+			<if test="studentId != null">i.student_id = #{studentId}</if>
+			<if test="periodStart != null">AND i.period_start = #{periodStart}</if>
+			<if test="status != null">AND i.status = #{status}</if>
+		</where>
+	</sql>
+
+	<select id="lockStudent" resultType="string">
+		SELECT status FROM students WHERE id = #{studentId} FOR UPDATE
+	</select>
+
+	<select id="findLive" resultType="com.classos.management.invoice.Invoice">
+		SELECT <include refid="invoiceColumns"/>
+		FROM invoices i JOIN students st ON st.id = i.student_id
+		WHERE i.student_id = #{studentId} AND i.period_start = #{periodStart} AND i.status &lt;&gt; 'VOID'
+	</select>
+
+	<select id="findById" resultType="com.classos.management.invoice.Invoice">
+		SELECT <include refid="invoiceColumns"/>
+		FROM invoices i JOIN students st ON st.id = i.student_id
+		WHERE i.id = #{id}
+	</select>
+
+	<select id="listItems" resultType="com.classos.management.invoice.InvoiceItem">
+		SELECT id, item_type, enrollment_id, class_id, class_name, fee_policy_id, policy_name, description, quantity, unit_amount, amount
+		FROM invoice_items
+		WHERE invoice_id = #{invoiceId}
+		ORDER BY sort_order, id
+	</select>
+
+	<select id="list" resultType="com.classos.management.invoice.Invoice">
+		SELECT <include refid="invoiceColumns"/>
+		FROM invoices i JOIN students st ON st.id = i.student_id
+		<include refid="filters"/>
+		ORDER BY i.period_start DESC, st.full_name, i.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*) FROM invoices i
+		<include refid="filters"/>
+	</select>
+
+	<select id="insert" resultType="java.util.UUID" flushCache="true">
+		INSERT INTO invoices (student_id, period_start, created_by)
+		VALUES (#{studentId}, #{periodStart}, #{createdBy})
+		RETURNING id
+	</select>
+
+	<delete id="deleteItems" flushCache="true">
+		DELETE FROM invoice_items WHERE invoice_id = #{invoiceId}
+	</delete>
+
+	<insert id="insertItem" flushCache="true">
+		INSERT INTO invoice_items (invoice_id, sort_order, item_type, enrollment_id, class_id, class_name, fee_policy_id, policy_name,
+			description, quantity, unit_amount, amount)
+		VALUES (#{invoiceId}, #{sortOrder}, #{line.type}, #{line.enrollmentId}, #{line.classId}, #{line.className}, #{line.feePolicyId},
+			#{line.policyName}, #{line.description}, #{line.quantity}, #{line.unitAmount}, #{line.amount})
+	</insert>
+
+	<update id="updateDraftTotal" flushCache="true">
+		UPDATE invoices SET total = #{total}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND status = 'DRAFT'
+	</update>
+
+	<update id="discardDraft" flushCache="true">
+		UPDATE invoices SET status = 'VOID', voided_at = now(), void_reason = #{reason}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND status = 'DRAFT'
+	</update>
+
+	<select id="candidateStudents" resultType="java.util.UUID">
+		SELECT DISTINCT e.student_id
+		FROM enrollments e
+		JOIN students st ON st.id = e.student_id
+		WHERE e.effective_from &lt;= #{periodEnd} AND (e.effective_to IS NULL OR e.effective_to &gt;= #{periodStart})
+		<if test="classId != null">AND e.class_id = #{classId}</if>
+		ORDER BY e.student_id
+	</select>
+
+	<select id="enrollmentFacts" resultType="com.classos.management.invoice.EnrollmentFact">
+		SELECT e.id AS enrollment_id, e.class_id, c.name AS class_name, e.effective_from, e.effective_to
+		FROM enrollments e
+		JOIN classes c ON c.id = e.class_id
+		WHERE e.student_id = #{studentId}
+		  AND e.effective_from &lt;= #{periodEnd} AND (e.effective_to IS NULL OR e.effective_to &gt;= #{periodStart})
+	</select>
+
+	<select id="policyFacts" resultType="com.classos.management.invoice.PolicyFact">
+		SELECT a.enrollment_id, p.id AS fee_policy_id, p.name AS policy_name, p.type AS policy_type, p.amount, a.effective_from, a.effective_to
+		FROM enrollment_fee_policies a
+		JOIN fee_policies p ON p.id = a.fee_policy_id
+		JOIN enrollments e ON e.id = a.enrollment_id
+		WHERE e.student_id = #{studentId}
+		  AND a.effective_from &lt;= #{periodEnd} AND (a.effective_to IS NULL OR a.effective_to &gt;= #{periodStart})
+	</select>
+
+	<select id="sessionFacts" resultType="com.classos.management.invoice.SessionFact">
+		SELECT att.enrollment_id, s.id AS session_id, (s.starts_at AT TIME ZONE #{zone})::date AS session_date, att.status
+		FROM attendance att
+		JOIN class_sessions s ON s.id = att.class_session_id
+		JOIN enrollments e ON e.id = att.enrollment_id
+		WHERE e.student_id = #{studentId}
+		  AND s.status = 'COMPLETED'
+		  AND s.starts_at &gt;= #{from} AND s.starts_at &lt; #{to}
+		ORDER BY s.starts_at, att.enrollment_id, s.id
+	</select>
+
+	<select id="countUnclosedSessions" resultType="int">
+		SELECT count(*)
+		FROM class_sessions s
+		JOIN enrollments e ON e.class_id = s.class_id
+		WHERE e.student_id = #{studentId}
+		  AND s.status = 'SCHEDULED'
+		  AND s.starts_at &gt;= #{from} AND s.starts_at &lt; #{to}
+		  AND (s.starts_at AT TIME ZONE #{zone})::date &lt;= #{today}
+		  AND e.effective_from &lt;= (s.starts_at AT TIME ZONE #{zone})::date
+		  AND (e.effective_to IS NULL OR e.effective_to &gt;= (s.starts_at AT TIME ZONE #{zone})::date)
+	</select>
+
+</mapper>

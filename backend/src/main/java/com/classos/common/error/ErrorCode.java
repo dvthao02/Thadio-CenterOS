@@ -23,6 +23,7 @@ public enum ErrorCode {
 	SLUG_UNAVAILABLE(HttpStatus.CONFLICT, "Slug không khả dụng"),
 	TENANT_UNAVAILABLE(HttpStatus.FORBIDDEN, "Tổ chức hiện không hoạt động"),
 	LAST_OWNER_REQUIRED(HttpStatus.CONFLICT, "Tổ chức phải còn ít nhất một chủ sở hữu"),
+	NOTHING_TO_BILL(HttpStatus.CONFLICT, "Không có khoản phí nào để lập hóa đơn trong kỳ này"),
 	TENANT_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy tổ chức"),
 	REQUEST_REJECTED(HttpStatus.BAD_REQUEST, "Yêu cầu bị từ chối"),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Đã xảy ra lỗi hệ thống");
