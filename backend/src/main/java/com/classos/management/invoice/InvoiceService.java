@@ -55,14 +55,15 @@ public class InvoiceService {
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
-	public PageResponse<InvoiceSummaryResponse> list(AccessContext access, UUID studentId, String period, InvoiceStatus status, int page, int size) {
+	public PageResponse<InvoiceSummaryResponse> list(AccessContext access, UUID studentId, String period, InvoiceStatus status, PaymentStatus paymentStatus, int page,
+			int size) {
 		Paging.validate(page, size);
 		LocalDate periodStart = period == null || period.isBlank() ? null : BillingPeriod.parse(period).start();
 		if (!OrganizationScope.covers(access)) {
 			return new PageResponse<>(List.of(), page, size, 0);
 		}
-		List<InvoiceSummaryResponse> items = mapper.list(studentId, periodStart, status, size, Paging.offset(page, size)).stream().map(InvoiceAssembler::summary).toList();
-		return new PageResponse<>(items, page, size, mapper.count(studentId, periodStart, status));
+		List<InvoiceSummaryResponse> items = mapper.list(studentId, periodStart, status, paymentStatus, size, Paging.offset(page, size)).stream().map(InvoiceAssembler::summary).toList();
+		return new PageResponse<>(items, page, size, mapper.count(studentId, periodStart, status, paymentStatus));
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
@@ -185,8 +186,9 @@ public class InvoiceService {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Chỉ điều chỉnh được hóa đơn đã phát hành; hóa đơn này đang ở trạng thái " + invoice.getStatus() + ".");
 		}
 		BigDecimal before = invoice.getPayableTotal();
-		if (before.add(amount).signum() < 0) {
-			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Điều chỉnh làm số phải thu âm (hiện " + FeeAmount.format(before) + ").");
+		if (before.add(amount).compareTo(invoice.getPaidTotal()) < 0) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Điều chỉnh làm số phải thu thấp hơn số đã thu (phải thu " + FeeAmount.format(before) + ", đã thu "
+					+ FeeAmount.format(invoice.getPaidTotal()) + ").");
 		}
 		mapper.insertAdjustment(id, amount, reason, access.userId());
 		mapper.touch(id);
@@ -203,6 +205,10 @@ public class InvoiceService {
 		}
 		Invoice invoice = find(access, id);
 		mapper.lockStudent(invoice.getStudentId());
+		invoice = find(access, id);
+		if (invoice.getStatus() == InvoiceStatus.ISSUED && invoice.getPaidTotal().signum() > 0) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Hóa đơn đã có thanh toán (" + FeeAmount.format(invoice.getPaidTotal()) + "); hãy hủy các phiếu thu liên quan trước khi hủy hóa đơn.");
+		}
 		if (mapper.voidIssued(id, reason) == 0) {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Chỉ hủy được hóa đơn đã phát hành bằng thao tác này (nháp dùng discard); hiện là " + find(access, id).getStatus() + ".");
 		}

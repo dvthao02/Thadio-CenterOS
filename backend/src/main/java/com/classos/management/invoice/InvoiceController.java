@@ -40,9 +40,10 @@ public class InvoiceController {
 			@RequestParam(name = "studentId", required = false) UUID studentId,
 			@RequestParam(name = "period", required = false) String period,
 			@RequestParam(name = "status", required = false) InvoiceStatus status,
+			@RequestParam(name = "paymentStatus", required = false) PaymentStatus paymentStatus,
 			@RequestParam(name = "page", defaultValue = "0") int page,
 			@RequestParam(name = "size", defaultValue = "20") int size) {
-		return service.list(CurrentAccess.get(), studentId, period, status, page, size);
+		return service.list(CurrentAccess.get(), studentId, period, status, paymentStatus, page, size);
 	}
 
 	@GetMapping("/{id}")

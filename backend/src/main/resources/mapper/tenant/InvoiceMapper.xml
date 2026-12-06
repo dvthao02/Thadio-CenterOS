@@ -6,7 +6,16 @@
 	<sql id="invoiceColumns">
 		i.id, i.student_id, st.full_name AS student_name, i.period_start, i.status, i.currency, i.total, i.invoice_number, i.issued_at,
 		i.created_at, i.updated_at, i.version, i.voided_at, i.void_reason,
-		coalesce((SELECT sum(a.amount) FROM invoice_adjustments a WHERE a.invoice_id = i.id), 0) AS adjustments_total
+		coalesce((SELECT sum(a.amount) FROM invoice_adjustments a WHERE a.invoice_id = i.id), 0) AS adjustments_total,
+		<include refid="paidExpr"/> AS paid_total
+	</sql>
+
+	<sql id="paidExpr">
+		coalesce((SELECT sum(pa.amount) FROM payment_allocations pa JOIN payments p ON p.id = pa.payment_id WHERE pa.invoice_id = i.id AND p.status = 'RECORDED'), 0)
+	</sql>
+
+	<sql id="payableExpr">
+		(i.total + coalesce((SELECT sum(a.amount) FROM invoice_adjustments a WHERE a.invoice_id = i.id), 0))
 	</sql>
 
 	<sql id="filters">
@@ -14,6 +23,13 @@
 			<if test="studentId != null">i.student_id = #{studentId}</if>
 			<if test="periodStart != null">AND i.period_start = #{periodStart}</if>
 			<if test="status != null">AND i.status = #{status}</if>
+			<if test="paymentStatus != null">AND i.status = 'ISSUED' AND
+				<choose>
+					<when test="paymentStatus.name() == 'UNPAID'">(<include refid="paidExpr"/> = 0 AND <include refid="payableExpr"/> > 0)</when>
+					<when test="paymentStatus.name() == 'PAID'">(<include refid="paidExpr"/> >= <include refid="payableExpr"/>)</when>
+					<otherwise>(<include refid="paidExpr"/> > 0 AND <include refid="paidExpr"/> &lt; <include refid="payableExpr"/>)</otherwise>
+				</choose>
+			</if>
 		</where>
 	</sql>
 

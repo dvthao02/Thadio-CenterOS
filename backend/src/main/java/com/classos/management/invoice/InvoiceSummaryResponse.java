@@ -4,5 +4,5 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 public record InvoiceSummaryResponse(UUID id, UUID studentId, String studentName, String period, InvoiceStatus status, String currency, String total,
-		String payableTotal, String invoiceNumber, OffsetDateTime createdAt, long version) {
+		String payableTotal, String paidTotal, String outstandingTotal, PaymentStatus paymentStatus, String invoiceNumber, OffsetDateTime createdAt, long version) {
 }

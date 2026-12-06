@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.payment.PaymentMapper">
+
+	<sql id="paymentColumns">
+		p.id, p.student_id, st.full_name AS student_name, p.amount, p.currency, p.method, p.received_on, p.note, p.status, p.recorded_by, p.recorded_at,
+		p.voided_at, p.void_reason, p.version
+	</sql>
+
+	<sql id="filters">
+		<where>
+			<if test="studentId != null">p.student_id = #{studentId}</if>
+			<if test="status != null">AND p.status = #{status}</if>
+			<if test="from != null">AND p.received_on &gt;= #{from}</if>
+			<if test="to != null">AND p.received_on &lt;= #{to}</if>
+		</where>
+	</sql>
+
+	<sql id="outstandingExpr">
+		(i.total + coalesce((SELECT sum(a.amount) FROM invoice_adjustments a WHERE a.invoice_id = i.id), 0)
+			- coalesce((SELECT sum(pa.amount) FROM payment_allocations pa JOIN payments p ON p.id = pa.payment_id WHERE pa.invoice_id = i.id AND p.status = 'RECORDED'), 0))
+	</sql>
+
+	<select id="lockStudent" resultType="string">
+		SELECT status FROM students WHERE id = #{studentId} FOR UPDATE
+	</select>
+
+	<select id="findByKey" resultType="com.classos.management.payment.Payment">
+		SELECT <include refid="paymentColumns"/>
+		FROM payments p JOIN students st ON st.id = p.student_id
+		WHERE p.idempotency_key = #{key}
+	</select>
+
+	<select id="findById" resultType="com.classos.management.payment.Payment">
+		SELECT <include refid="paymentColumns"/>
+		FROM payments p JOIN students st ON st.id = p.student_id
+		WHERE p.id = #{id}
+	</select>
+
+	<select id="listAllocations" resultType="com.classos.management.payment.PaymentAllocation">
+		SELECT pa.invoice_id, i.invoice_number, i.period_start, pa.amount
+		FROM payment_allocations pa JOIN invoices i ON i.id = pa.invoice_id
+		WHERE pa.payment_id = #{paymentId}
+		ORDER BY i.period_start, i.invoice_number
+	</select>
+
+	<select id="insert" resultType="java.util.UUID" flushCache="true">
+		INSERT INTO payments (student_id, amount, method, received_on, note, idempotency_key, recorded_by)
+		VALUES (#{studentId}, #{amount}, #{method}, #{receivedOn}, #{note}, #{key}, #{recordedBy})
+		RETURNING id
+	</select>
+
+	<insert id="insertAllocation" flushCache="true">
+		INSERT INTO payment_allocations (payment_id, invoice_id, amount) VALUES (#{paymentId}, #{invoiceId}, #{amount})
+	</insert>
+
+	<select id="lockOutstandingInvoices" resultType="com.classos.management.payment.OutstandingInvoice">
+		SELECT i.id, i.invoice_number, <include refid="outstandingExpr"/> AS outstanding
+		FROM invoices i
+		WHERE i.student_id = #{studentId} AND i.status = 'ISSUED' AND <include refid="outstandingExpr"/> &gt; 0
+		ORDER BY i.period_start, i.invoice_number
+		FOR UPDATE OF i
+	</select>
+
+	<select id="lockInvoiceOfStudent" resultType="com.classos.management.payment.OutstandingInvoice">
+		SELECT i.id, i.invoice_number, CASE WHEN i.status = 'ISSUED' THEN <include refid="outstandingExpr"/> ELSE 0 END AS outstanding
+		FROM invoices i
+		WHERE i.id = #{invoiceId} AND i.student_id = #{studentId}
+		FOR UPDATE OF i
+	</select>
+
+	<select id="findInvoiceStatus" resultType="string">
+		SELECT status FROM invoices WHERE id = #{invoiceId}
+	</select>
+
+	<update id="voidPayment" flushCache="true">
+		UPDATE payments SET status = 'VOID', voided_at = now(), voided_by = #{voidedBy}, void_reason = #{reason}, version = version + 1
+		WHERE id = #{id} AND status = 'RECORDED'
+	</update>
+
+	<select id="list" resultType="com.classos.management.payment.Payment">
+		SELECT <include refid="paymentColumns"/>
+		FROM payments p JOIN students st ON st.id = p.student_id
+		<include refid="filters"/>
+		ORDER BY p.received_on DESC, p.recorded_at DESC, p.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*) FROM payments p
+		<include refid="filters"/>
+	</select>
+
+</mapper>

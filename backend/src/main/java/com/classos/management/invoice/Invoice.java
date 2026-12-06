@@ -18,6 +18,7 @@ public class Invoice {
 	private String invoiceNumber;
 	private OffsetDateTime issuedAt;
 	private BigDecimal adjustmentsTotal = BigDecimal.ZERO;
+	private BigDecimal paidTotal = BigDecimal.ZERO;
 	private OffsetDateTime voidedAt;
 	private String voidReason;
 	private OffsetDateTime createdAt;
@@ -44,6 +45,19 @@ public class Invoice {
 	public void setIssuedAt(OffsetDateTime issuedAt) { this.issuedAt = issuedAt; }
 	public BigDecimal getAdjustmentsTotal() { return adjustmentsTotal; }
 	public void setAdjustmentsTotal(BigDecimal adjustmentsTotal) { this.adjustmentsTotal = adjustmentsTotal; }
+	public BigDecimal getPaidTotal() { return paidTotal; }
+	public void setPaidTotal(BigDecimal paidTotal) { this.paidTotal = paidTotal; }
+	public BigDecimal getOutstandingTotal() { return status == InvoiceStatus.ISSUED ? getPayableTotal().subtract(paidTotal) : BigDecimal.ZERO; }
+	/** Suy ra từ số đã thu và số phải thu; chỉ có nghĩa với hóa đơn đã phát hành. */
+	public PaymentStatus getPaymentStatus() {
+		if (status != InvoiceStatus.ISSUED) {
+			return null;
+		}
+		if (paidTotal.signum() == 0 && getPayableTotal().signum() > 0) {
+			return PaymentStatus.UNPAID;
+		}
+		return paidTotal.compareTo(getPayableTotal()) >= 0 ? PaymentStatus.PAID : PaymentStatus.PARTIAL;
+	}
 	public OffsetDateTime getVoidedAt() { return voidedAt; }
 	public void setVoidedAt(OffsetDateTime voidedAt) { this.voidedAt = voidedAt; }
 	public String getVoidReason() { return voidReason; }

@@ -12,14 +12,15 @@ final class InvoiceAssembler {
 
 	static InvoiceSummaryResponse summary(Invoice invoice) {
 		return new InvoiceSummaryResponse(invoice.getId(), invoice.getStudentId(), invoice.getStudentName(), BillingPeriod.of(invoice.getPeriodStart()).toString(),
-				invoice.getStatus(), invoice.getCurrency(), FeeAmount.format(invoice.getTotal()), FeeAmount.format(invoice.getPayableTotal()), invoice.getInvoiceNumber(),
-				invoice.getCreatedAt(), invoice.getVersion());
+				invoice.getStatus(), invoice.getCurrency(), FeeAmount.format(invoice.getTotal()), FeeAmount.format(invoice.getPayableTotal()), FeeAmount.format(invoice.getPaidTotal()),
+				FeeAmount.format(invoice.getOutstandingTotal()), invoice.getPaymentStatus(), invoice.getInvoiceNumber(), invoice.getCreatedAt(), invoice.getVersion());
 	}
 
 	static InvoiceResponse detail(Invoice invoice, List<InvoiceItem> items, List<InvoiceAdjustment> adjustments, List<InvoiceWarningResponse> warnings) {
 		return new InvoiceResponse(invoice.getId(), invoice.getStudentId(), invoice.getStudentName(), BillingPeriod.of(invoice.getPeriodStart()).toString(),
 				invoice.getStatus(), invoice.getCurrency(), FeeAmount.format(invoice.getTotal()), FeeAmount.format(invoice.getAdjustmentsTotal()),
-				FeeAmount.format(invoice.getPayableTotal()), invoice.getInvoiceNumber(), invoice.getIssuedAt(), invoice.getVoidedAt(), invoice.getVoidReason(),
+				FeeAmount.format(invoice.getPayableTotal()), FeeAmount.format(invoice.getPaidTotal()), FeeAmount.format(invoice.getOutstandingTotal()),
+				invoice.getPaymentStatus(), invoice.getInvoiceNumber(), invoice.getIssuedAt(), invoice.getVoidedAt(), invoice.getVoidReason(),
 				invoice.getCreatedAt(), invoice.getUpdatedAt(), invoice.getVersion(), items.stream().map(InvoiceAssembler::item).toList(),
 				adjustments.stream().map(InvoiceAssembler::adjustment).toList(), warnings);
 	}

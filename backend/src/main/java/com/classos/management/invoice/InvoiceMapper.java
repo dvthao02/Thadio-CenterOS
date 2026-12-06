@@ -24,9 +24,10 @@ public interface InvoiceMapper {
 	List<InvoiceItem> listItems(@Param("invoiceId") UUID invoiceId);
 
 	List<Invoice> list(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart, @Param("status") InvoiceStatus status,
-			@Param("limit") int limit, @Param("offset") long offset);
+			@Param("paymentStatus") PaymentStatus paymentStatus, @Param("limit") int limit, @Param("offset") long offset);
 
-	long count(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart, @Param("status") InvoiceStatus status);
+	long count(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart, @Param("status") InvoiceStatus status,
+			@Param("paymentStatus") PaymentStatus paymentStatus);
 
 	UUID insert(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart, @Param("createdBy") UUID createdBy);
 
