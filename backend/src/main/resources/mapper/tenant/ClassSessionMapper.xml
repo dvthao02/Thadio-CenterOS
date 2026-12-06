@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.schedule.ClassSessionMapper">
+
+	<sql id="sessionColumns">
+		s.id, s.class_id, c.name AS class_name, s.starts_at, s.ends_at, s.status, s.note, s.cancel_reason, s.created_at, s.version
+	</sql>
+
+	<!-- Chỉ lớp mà tài khoản được phân công (giáo viên ACTIVE gắn user_id, phân công ACTIVE). -->
+	<sql id="assignedClassOnly">
+		<if test="assignedUserId != null">
+			AND s.class_id IN (
+				SELECT ct.class_id FROM class_teachers ct
+				JOIN teachers t ON t.id = ct.teacher_id
+				WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND t.user_id = #{assignedUserId})
+		</if>
+	</sql>
+
+	<sql id="filters">
+		<where>
+			<if test="classId != null">s.class_id = #{classId}</if>
+			<if test="status != null">AND s.status = #{status}</if>
+			<if test="from != null">AND s.starts_at &gt;= #{from}</if>
+			<if test="to != null">AND s.starts_at &lt; #{to}</if>
+			<include refid="assignedClassOnly"/>
+		</where>
+	</sql>
+
+	<select id="findClassStatus" resultType="string">
+		SELECT status FROM classes
+		WHERE id = #{classId}
+		<if test="assignedUserId != null">
+			AND id IN (
+				SELECT ct.class_id FROM class_teachers ct
+				JOIN teachers t ON t.id = ct.teacher_id
+				WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND t.user_id = #{assignedUserId})
+		</if>
+	</select>
+
+	<select id="lockClassStatus" resultType="string">
+		SELECT status FROM classes
+		WHERE id = #{classId}
+		<if test="assignedUserId != null">
+			AND id IN (
+				SELECT ct.class_id FROM class_teachers ct
+				JOIN teachers t ON t.id = ct.teacher_id
+				WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND t.user_id = #{assignedUserId})
+		</if>
+		FOR UPDATE
+	</select>
+
+	<select id="list" resultType="com.classos.management.schedule.ClassSession">
+		SELECT <include refid="sessionColumns"/>
+		FROM class_sessions s
+		JOIN classes c ON c.id = s.class_id
+		<include refid="filters"/>
+		ORDER BY s.starts_at, s.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*)
+		FROM class_sessions s
+		<include refid="filters"/>
+	</select>
+
+	<select id="findById" resultType="com.classos.management.schedule.ClassSession">
+		SELECT <include refid="sessionColumns"/>
+		FROM class_sessions s
+		JOIN classes c ON c.id = s.class_id
+		WHERE s.class_id = #{classId} AND s.id = #{id}
+	</select>
+
+	<select id="overlapExists" resultType="boolean">
+		SELECT EXISTS (
+			SELECT 1 FROM class_sessions s
+			WHERE s.class_id = #{classId}
+			  AND s.status &lt;&gt; 'CANCELLED'
+			  AND s.starts_at &lt; #{endsAt} AND s.ends_at &gt; #{startsAt}
+			<if test="excludedId != null">AND s.id &lt;&gt; #{excludedId}</if>
+		)
+	</select>
+
+	<select id="insert" resultType="java.util.UUID" flushCache="true">
+		INSERT INTO class_sessions (class_id, starts_at, ends_at, note)
+		VALUES (#{classId}, #{startsAt}, #{endsAt}, #{note})
+		RETURNING id
+	</select>
+
+	<update id="update">
+		UPDATE class_sessions
+		SET starts_at = #{startsAt}, ends_at = #{endsAt}, note = #{note}, updated_at = now(), version = version + 1
+		WHERE class_id = #{classId} AND id = #{id} AND version = #{version} AND status = 'SCHEDULED'
+	</update>
+
+	<update id="cancel">
+		UPDATE class_sessions
+		SET status = 'CANCELLED', cancel_reason = #{reason}, cancelled_at = now(), updated_at = now(), version = version + 1
+		WHERE class_id = #{classId} AND id = #{id} AND status = 'SCHEDULED'
+	</update>
+
+</mapper>

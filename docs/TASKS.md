@@ -22,7 +22,7 @@ Nguồn: AGENTS.md §12. Trạng thái: TODO / IN PROGRESS / DONE. Chỉ ghi DON
 | TASK-015 | Student & Guardian | DONE | 014 | Tenant V003 (students, guardians, student_guardians), API học viên/người giám hộ/liên kết giám hộ (nhiều người, một người chính, thu hồi giữ lịch sử); phạm vi dữ liệu fail-closed cho TEACHER tới TASK-016; 10 IT. Chưa có import CSV, UI (Codex), audit tenant (TASK-018) |
 | TASK-016 | Classroom & Enrollment | DONE | 015 | Tenant V004 (classes, class_teachers, enrollments); vòng đời lớp có bảng chuyển trạng thái, phân công/gỡ/phân công lại giáo viên, ghi danh theo hiệu lực, chặn trùng bằng unique index một phần (BR-003, kể cả đồng thời), tái ghi danh sau khi kết thúc; 9 IT (ClassEnrollmentApiIT). TEACHER vẫn fail-closed tới TASK-016A. Chưa có chuyển lớp, danh sách chờ |
 | TASK-016A | Nhân sự (members) API, liên kết giáo viên, phạm vi dữ liệu TEACHER | DONE | 016 | `/members` (thêm tài khoản có sẵn, đổi role, thu hồi, gắn/gỡ hồ sơ giáo viên; không bỏ được OWNER cuối), TEACHER thấy đúng lớp/học viên/ghi danh được phân công (fail-closed khi chưa gắn hồ sơ); 8 IT (StaffAndTeacherScopeApiIT). Chưa có lời mời tài khoản mới (xem OPEN_QUESTIONS) |
-| TASK-017 | Schedule | TODO | 016 | Bảng `class_sessions` |
+| TASK-017 | Schedule | DONE | 016 | Tenant V005 `class_sessions`; tạo buổi, sinh lặp tuần (idempotent), đổi lịch có khóa lạc quan, hủy; chống chồng giờ bằng khóa dòng lớp + unique một phần; lịch nhiều lớp theo khoảng ngày; TEACHER thấy đúng lớp được phân công; 11 IT (ClassSessionApiIT). Chưa có học bù, nghỉ lễ hàng loạt, lịch lặp phức tạp |
 | TASK-018 | Attendance | TODO | 017 | |
 | TASK-019 | Fee policy | TODO | 016, Q2–Q6 | Theo buổi và theo tháng |
 | TASK-020 | Invoice calculation | TODO | 018, 019 | |
