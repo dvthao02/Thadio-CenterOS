@@ -32,6 +32,12 @@ public interface StudentMapper {
 	int update(@Param("id") UUID id, @Param("fullName") String fullName, @Param("birthDate") LocalDate birthDate,
 			@Param("phone") String phone, @Param("email") String email, @Param("note") String note, @Param("version") long version);
 
+	/** Mã điểm danh QR hiện tại của học viên (null nếu không có học viên). */
+	Optional<String> findCheckInCode(@Param("id") UUID id);
+
+	/** Đổi sang mã mới ngẫu nhiên, mã cũ vô hiệu ngay. Không đụng {@code version}/{@code updated_at} để không làm hỏng sửa hồ sơ đang mở. */
+	Optional<String> rotateCheckInCode(@Param("id") UUID id);
+
 	int updateStatusIfCurrent(@Param("id") UUID id, @Param("expected") RecordStatus expected, @Param("target") RecordStatus target);
 
 }

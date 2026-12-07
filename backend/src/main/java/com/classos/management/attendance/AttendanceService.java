@@ -41,6 +41,8 @@ import com.classos.management.shared.Texts;
 @ConditionalOnProperty(prefix = "classos.tenancy", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class AttendanceService {
 
+	private static final String CHECK_IN_PREFIX = "classos:checkin:";
+
 	private final AttendanceMapper mapper;
 	private final AttendanceConverter converter;
 	private final BusinessCalendar calendar;
@@ -69,6 +71,35 @@ public class AttendanceService {
 			mapper.upsert(classId, sessionId, mark.enrollmentId(), mark.status(), Texts.blankToNull(mark.note()), access.userId());
 		}
 		return toSheet(classId, sessionId, session, roster(classId, sessionId, session));
+	}
+
+	/**
+	 * Điểm danh bằng cách quét thẻ QR: một học viên mỗi lần, cùng quy tắc với điểm danh thường (lớp được phân công, buổi chưa chốt/hủy, đã đến ngày học,
+	 * học viên thuộc danh sách của buổi). Quét lại không ghi đè điểm danh đã có (tránh quét nhầm biến "vắng có phép" thành "có mặt").
+	 */
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public CheckInResponse checkIn(AccessContext access, UUID classId, UUID sessionId, CheckInRequest request) {
+		AttendanceStatus status = request.status() == null ? AttendanceStatus.PRESENT : request.status();
+		if (status != AttendanceStatus.PRESENT && status != AttendanceStatus.LATE) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Quét thẻ chỉ ghi nhận có mặt (PRESENT) hoặc đi muộn (LATE).");
+		}
+		SessionLock session = lock(access, classId, sessionId);
+		requireOpenForMarking(session);
+		String code = request.code().strip();
+		if (code.startsWith(CHECK_IN_PREFIX)) {
+			code = code.substring(CHECK_IN_PREFIX.length());
+		}
+		UUID studentId = mapper.findStudentByCheckInCode(code)
+				.orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Mã thẻ không đúng hoặc đã bị đổi."));
+		List<AttendanceItem> roster = roster(classId, sessionId, session);
+		AttendanceItem item = roster.stream().filter(candidate -> candidate.getStudentId().equals(studentId)).findFirst()
+				.orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_CONFLICT, "Học viên không thuộc danh sách điểm danh của buổi này (chưa ghi danh vào lớp hoặc không còn hiệu lực trong ngày học)."));
+		int marked = (int) roster.stream().filter(candidate -> candidate.getStatus() != null).count();
+		if (item.getStatus() != null) {
+			return new CheckInResponse(studentId, item.getStudentName(), item.getEnrollmentId(), item.getStatus(), true, marked, roster.size());
+		}
+		mapper.upsert(classId, sessionId, item.getEnrollmentId(), status, null, access.userId());
+		return new CheckInResponse(studentId, item.getStudentName(), item.getEnrollmentId(), status, false, marked + 1, roster.size());
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager")

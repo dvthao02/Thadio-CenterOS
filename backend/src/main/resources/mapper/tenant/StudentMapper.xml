@@ -61,6 +61,14 @@
 		WHERE id = #{id} AND version = #{version}
 	</update>
 
+	<select id="findCheckInCode" resultType="string">
+		SELECT check_in_code FROM students WHERE id = #{id}
+	</select>
+
+	<select id="rotateCheckInCode" resultType="string">
+		UPDATE students SET check_in_code = replace(gen_random_uuid()::text, '-', '') WHERE id = #{id} RETURNING check_in_code
+	</select>
+
 	<update id="updateStatusIfCurrent">
 		UPDATE students
 		SET status = #{target}, updated_at = now(), version = version + 1

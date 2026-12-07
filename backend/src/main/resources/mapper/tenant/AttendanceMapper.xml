@@ -36,6 +36,10 @@
 		ORDER BY st.full_name, e.id
 	</select>
 
+	<select id="findStudentByCheckInCode" resultType="java.util.UUID">
+		SELECT id FROM students WHERE check_in_code = #{code} AND status = 'ACTIVE'
+	</select>
+
 	<insert id="upsert" flushCache="true">
 		INSERT INTO attendance (class_id, class_session_id, enrollment_id, status, note, marked_by)
 		VALUES (#{classId}, #{sessionId}, #{enrollmentId}, #{status}, #{note}, #{markedBy})

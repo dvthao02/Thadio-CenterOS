@@ -16,6 +16,7 @@ import com.classos.management.shared.OrganizationScope;
 import com.classos.management.shared.Paging;
 import com.classos.management.shared.RecordStatus;
 import com.classos.management.shared.SearchText;
+import com.classos.management.shared.TenantAuditService;
 import com.classos.management.shared.Texts;
 
 /** Hồ sơ học viên của tổ chức hiện tại. Người không có phạm vi toàn tổ chức thấy rỗng/404 cho tới khi có lọc theo lớp (TASK-016). */
@@ -26,10 +27,12 @@ public class StudentService {
 
 	private final StudentMapper mapper;
 	private final StudentConverter converter;
+	private final TenantAuditService audit;
 
-	StudentService(StudentMapper mapper, StudentConverter converter) {
+	StudentService(StudentMapper mapper, StudentConverter converter, TenantAuditService audit) {
 		this.mapper = mapper;
 		this.converter = converter;
+		this.audit = audit;
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
@@ -54,6 +57,21 @@ public class StudentService {
 	public StudentResponse create(CreateStudentRequest request) {
 		return converter.toResponse(mapper.insert(request.fullName().strip(), request.birthDate(),
 				Texts.blankToNull(request.phone()), Texts.blankToNull(request.email()), Texts.blankToNull(request.note())));
+	}
+
+	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
+	public CheckInCodeResponse checkInCode(AccessContext access, UUID id) {
+		Student student = find(access, id);
+		return CheckInCodeResponse.of(id, student.getFullName(), mapper.findCheckInCode(id).orElseThrow());
+	}
+
+	/** Đổi mã khi thẻ bị mất/lộ: mã cũ vô hiệu ngay. Ghi audit (không ghi mã). */
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public CheckInCodeResponse rotateCheckInCode(AccessContext access, UUID id) {
+		Student student = find(access, id);
+		String code = mapper.rotateCheckInCode(id).orElseThrow();
+		audit.record(access.userId(), "student.check_in_code_rotated", "student", id, null, null, null);
+		return CheckInCodeResponse.of(id, student.getFullName(), code);
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager")

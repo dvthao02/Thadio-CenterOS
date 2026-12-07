@@ -44,6 +44,14 @@ public class AttendanceController {
 		return service.mark(CurrentAccess.get(), classId, sessionId, request);
 	}
 
+	/** Điểm danh một học viên bằng mã quét từ thẻ QR (xem {@code POST /students/{id}/check-in-code}). */
+	@PostMapping("/check-in")
+	@RequireTenantPermission(Permission.ATTENDANCE_WRITE)
+	public CheckInResponse checkIn(@PathVariable("tenantId") UUID tenantId, @PathVariable("classId") UUID classId,
+			@PathVariable("sessionId") UUID sessionId, @Valid @RequestBody CheckInRequest request) {
+		return service.checkIn(CurrentAccess.get(), classId, sessionId, request);
+	}
+
 	@PostMapping("/complete")
 	@RequireTenantPermission(Permission.ATTENDANCE_WRITE)
 	public AttendanceSheetResponse complete(@PathVariable("tenantId") UUID tenantId, @PathVariable("classId") UUID classId,

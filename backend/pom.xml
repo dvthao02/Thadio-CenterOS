@@ -19,6 +19,7 @@
 		<!-- Không nằm trong BOM của Spring Boot nên khóa tại đây (TASK-006). MyBatis starter 4.1.0 dựng trên Spring Boot 4.1.0. -->
 		<mybatis-spring-boot.version>4.1.0</mybatis-spring-boot.version>
 		<mapstruct.version>1.6.3</mapstruct.version>
+		<zxing.version>3.5.4</zxing.version>
 		<!-- Không nằm trong BOM của Spring Boot; chỉ dùng trong test để bảo vệ hướng phụ thuộc giữa các module (TASK-011B). -->
 		<archunit.version>1.5.1</archunit.version>
 	</properties>
@@ -50,6 +51,13 @@
 			<groupId>org.mapstruct</groupId>
 			<artifactId>mapstruct</artifactId>
 			<version>${mapstruct.version}</version>
+		</dependency>
+
+		<!-- Sinh mã QR (thẻ điểm danh, VietQR). Thư viện nhỏ, Apache-2.0, chỉ dùng phần mã hóa; không dùng phần đọc ảnh. -->
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
+			<version>${zxing.version}</version>
 		</dependency>
 
 		<!-- Flyway Java API (không dùng starter để không bật auto-migrate khi API chạy). Phiên bản do Spring Boot BOM quản lý. -->

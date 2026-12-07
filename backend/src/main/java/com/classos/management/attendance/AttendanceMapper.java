@@ -24,6 +24,9 @@ public interface AttendanceMapper {
 	int upsert(@Param("classId") UUID classId, @Param("sessionId") UUID sessionId, @Param("enrollmentId") UUID enrollmentId,
 			@Param("status") AttendanceStatus status, @Param("note") String note, @Param("markedBy") UUID markedBy);
 
+	/** Học viên đang hoạt động có mã điểm danh này (rỗng nếu mã sai hoặc học viên đã lưu trữ). */
+	Optional<UUID> findStudentByCheckInCode(@Param("code") String code);
+
 	/** Chốt buổi SCHEDULED → COMPLETED. Trả 0 nếu không còn SCHEDULED. */
 	int complete(@Param("classId") UUID classId, @Param("sessionId") UUID sessionId, @Param("completedBy") UUID completedBy);
 
