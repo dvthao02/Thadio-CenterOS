@@ -57,9 +57,13 @@ public class FeePolicyService {
 	@Transactional(transactionManager = "tenantTransactionManager")
 	public FeePolicyResponse create(AccessContext access, CreateFeePolicyRequest request) {
 		requireScope(access);
-		FeePolicy created = mapper.insert(request.name().strip(), request.type(), FeeAmount.parse(request.amount()), Texts.blankToNull(request.note()));
+		Integer sessionsCount = request.sessionsCount();
+		if (request.type() == FeePolicyType.PACKAGE ? sessionsCount == null || sessionsCount < 1 || sessionsCount > 500 : sessionsCount != null) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Gói học phí cần số buổi từ 1 đến 500 (sessionsCount); các loại khác không có số buổi.");
+		}
+		FeePolicy created = mapper.insert(request.name().strip(), request.type(), FeeAmount.parse(request.amount()), Texts.blankToNull(request.note()), sessionsCount);
 		audit.record(access.userId(), "fee.policy_created", "fee_policy", created.getId(), null,
-				created.getType() + ":" + FeeAmount.format(created.getAmount()) + " " + created.getCurrency(), null);
+				created.getType() + (sessionsCount == null ? "" : "x" + sessionsCount) + ":" + FeeAmount.format(created.getAmount()) + " " + created.getCurrency(), null);
 		return converter.toResponse(created);
 	}
 

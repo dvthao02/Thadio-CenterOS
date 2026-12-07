@@ -147,7 +147,18 @@
 	</select>
 
 	<select id="policyFacts" resultType="com.classos.management.invoice.PolicyFact">
-		SELECT a.enrollment_id, p.id AS fee_policy_id, p.name AS policy_name, p.type AS policy_type, p.amount, a.effective_from, a.effective_to
+		SELECT a.enrollment_id, p.id AS fee_policy_id, p.name AS policy_name, p.type AS policy_type, p.amount, a.effective_from, a.effective_to,
+		       p.sessions_count,
+		       CASE WHEN p.type = 'PACKAGE' THEN (
+		           SELECT count(*)
+		           FROM attendance att
+		           JOIN class_sessions s ON s.id = att.class_session_id
+		           WHERE att.enrollment_id = a.enrollment_id
+		             AND s.status = 'COMPLETED'
+		             AND att.status IN ('PRESENT', 'LATE', 'ABSENT_UNEXCUSED')
+		             AND (s.starts_at AT TIME ZONE #{zone})::date &gt;= a.effective_from
+		             AND (s.starts_at AT TIME ZONE #{zone})::date &lt;= LEAST(#{periodEnd}, COALESCE(a.effective_to, #{periodEnd}))
+		       ) ELSE 0 END AS used_sessions
 		FROM enrollment_fee_policies a
 		JOIN fee_policies p ON p.id = a.fee_policy_id
 		JOIN enrollments e ON e.id = a.enrollment_id

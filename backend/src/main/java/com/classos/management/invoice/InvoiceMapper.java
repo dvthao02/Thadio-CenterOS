@@ -59,7 +59,8 @@ public interface InvoiceMapper {
 	List<EnrollmentFact> enrollmentFacts(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart,
 			@Param("periodEnd") LocalDate periodEnd);
 
-	List<PolicyFact> policyFacts(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart, @Param("periodEnd") LocalDate periodEnd);
+	List<PolicyFact> policyFacts(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart, @Param("periodEnd") LocalDate periodEnd,
+			@Param("zone") String zone);
 
 	List<SessionFact> sessionFacts(@Param("studentId") UUID studentId, @Param("from") OffsetDateTime from, @Param("to") OffsetDateTime to,
 			@Param("zone") String zone);

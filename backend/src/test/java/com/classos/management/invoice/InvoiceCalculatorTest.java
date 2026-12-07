@@ -213,4 +213,65 @@ class InvoiceCalculatorTest {
 		}
 	}
 
+
+	private PolicyFact oneTime(FeePolicyType type, String amount, String from, String to, Integer sessionsCount, int used) {
+		return new PolicyFact(enrollment, UUID.randomUUID(), type == FeePolicyType.COURSE ? "Trọn khóa" : "Gói", type, new BigDecimal(amount), LocalDate.parse(from),
+				to == null ? null : LocalDate.parse(to), sessionsCount, used);
+	}
+
+	@Test
+	@DisplayName("Trọn khóa: thu một lần ở kỳ bắt đầu gán; kỳ sau và các buổi học trong khóa không tính thêm")
+	void shouldBillCourseOnlyInStartingPeriod() {
+		PolicyFact course = oneTime(FeePolicyType.COURSE, "3000000", "2026-11-05", null, null, 0);
+		Result start = InvoiceCalculator.calculate(NOVEMBER, List.of(enrollment("Luyện thi", "2026-11-05", null)), List.of(course),
+				sessions(AttendanceStatus.PRESENT, "2026-11-09", "2026-11-16"), 0);
+		assertThat(start.lines()).hasSize(1);
+		assertThat(start.lines().get(0).type()).isEqualTo(InvoiceItemType.COURSE_FEE);
+		assertThat(start.lines().get(0).amount()).isEqualByComparingTo("3000000");
+		assertThat(start.lines().get(0).description()).isEqualTo("Luyện thi — học phí trọn khóa");
+		assertThat(start.warnings()).isEmpty();
+
+		Result next = InvoiceCalculator.calculate(BillingPeriod.parse("2026-12"), List.of(enrollment("Luyện thi", "2026-11-05", null)), List.of(course),
+				sessions(AttendanceStatus.PRESENT, "2026-12-02", "2026-12-09"), 0);
+		assertThat(next.lines()).isEmpty();
+		assertThat(next.warnings()).isEmpty();
+		Result before = InvoiceCalculator.calculate(BillingPeriod.parse("2026-10"), List.of(enrollment("Luyện thi", "2026-10-01", null)), List.of(course), List.of(), 0);
+		assertThat(before.lines()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("Gói N buổi: một dòng ở kỳ bắt đầu gán, ghi rõ số buổi; còn buổi trong gói thì không cảnh báo")
+	void shouldBillPackageOnce() {
+		Result result = InvoiceCalculator.calculate(NOVEMBER, List.of(enrollment("IELTS", "2026-11-01", null)),
+				List.of(oneTime(FeePolicyType.PACKAGE, "2400000", "2026-11-01", null, 12, 4)), sessions(AttendanceStatus.PRESENT, "2026-11-02", "2026-11-04"), 0);
+		assertThat(result.lines()).hasSize(1);
+		assertThat(result.lines().get(0).type()).isEqualTo(InvoiceItemType.PACKAGE_FEE);
+		assertThat(result.lines().get(0).description()).isEqualTo("IELTS — gói 12 buổi");
+		assertThat(result.total()).isEqualByComparingTo("2400000");
+		assertThat(result.warnings()).isEmpty();
+	}
+
+	@Test
+	@DisplayName("Học vượt số buổi của gói: không tự tính tiền, chỉ cảnh báo kèm số buổi vượt (cả ở kỳ sau khi không còn dòng gói)")
+	void shouldWarnWhenPackageExceeded() {
+		PolicyFact pack = oneTime(FeePolicyType.PACKAGE, "2400000", "2026-11-01", null, 12, 14);
+		Result later = InvoiceCalculator.calculate(BillingPeriod.parse("2026-12"), List.of(enrollment("IELTS", "2026-11-01", null)), List.of(pack),
+				sessions(AttendanceStatus.PRESENT, "2026-12-02", "2026-12-04"), 0);
+		assertThat(later.lines()).isEmpty();
+		assertThat(later.warnings()).hasSize(1);
+		assertThat(later.warnings().get(0).code()).isEqualTo("PACKAGE_SESSIONS_EXCEEDED");
+		assertThat(later.warnings().get(0).count()).isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("Đổi từ theo buổi sang trọn khóa giữa kỳ: các buổi trước ngày gán tính theo buổi, từ ngày gán chỉ có dòng trọn khóa")
+	void shouldMixPerSessionBeforeCourse() {
+		Result result = InvoiceCalculator.calculate(NOVEMBER, List.of(enrollment("Toán", "2026-09-01", null)),
+				List.of(perSession(POLICY_150K, "150000", "2026-09-01", "2026-11-14"), oneTime(FeePolicyType.COURSE, "2000000", "2026-11-15", null, null, 0)),
+				sessions(AttendanceStatus.PRESENT, "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23"), 0);
+		assertThat(result.lines()).hasSize(2);
+		assertThat(result.lines().stream().map(InvoiceCalculator.Line::type)).containsExactlyInAnyOrder(InvoiceItemType.SESSION_FEE, InvoiceItemType.COURSE_FEE);
+		assertThat(result.total()).isEqualByComparingTo("2300000");
+	}
+
 }

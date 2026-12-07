@@ -297,7 +297,7 @@ public class InvoiceService {
 		OffsetDateTime from = period.start().atStartOfDay(BusinessCalendar.DEFAULT_ZONE).toOffsetDateTime();
 		OffsetDateTime to = period.end().plusDays(1).atStartOfDay(BusinessCalendar.DEFAULT_ZONE).toOffsetDateTime();
 		List<EnrollmentFact> enrollments = mapper.enrollmentFacts(studentId, period.start(), period.end());
-		List<PolicyFact> policies = mapper.policyFacts(studentId, period.start(), period.end());
+		List<PolicyFact> policies = mapper.policyFacts(studentId, period.start(), period.end(), zone);
 		List<SessionFact> sessions = mapper.sessionFacts(studentId, from, to, zone);
 		int unclosed = mapper.countUnclosedSessions(studentId, from, to, zone, calendar.today());
 		return InvoiceCalculator.calculate(period, enrollments, policies, sessions, unclosed);

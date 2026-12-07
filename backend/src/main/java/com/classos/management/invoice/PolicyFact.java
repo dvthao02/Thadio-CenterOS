@@ -16,6 +16,8 @@ public class PolicyFact {
 	private BigDecimal amount;
 	private LocalDate effectiveFrom;
 	private LocalDate effectiveTo;
+	private Integer sessionsCount;
+	private int usedSessions;
 
 	public PolicyFact() {
 	}
@@ -29,6 +31,14 @@ public class PolicyFact {
 		this.amount = amount;
 		this.effectiveFrom = effectiveFrom;
 		this.effectiveTo = effectiveTo;
+	}
+
+	/** Gói: số buổi và số buổi đã tính phí kể từ ngày bắt đầu gán đến hết kỳ (chỉ dùng cảnh báo học vượt gói). */
+	public PolicyFact(UUID enrollmentId, UUID feePolicyId, String policyName, FeePolicyType policyType, BigDecimal amount,
+			LocalDate effectiveFrom, LocalDate effectiveTo, Integer sessionsCount, int usedSessions) {
+		this(enrollmentId, feePolicyId, policyName, policyType, amount, effectiveFrom, effectiveTo);
+		this.sessionsCount = sessionsCount;
+		this.usedSessions = usedSessions;
 	}
 
 	public UUID getEnrollmentId() { return enrollmentId; }
@@ -45,6 +55,11 @@ public class PolicyFact {
 	public void setEffectiveFrom(LocalDate effectiveFrom) { this.effectiveFrom = effectiveFrom; }
 	public LocalDate getEffectiveTo() { return effectiveTo; }
 	public void setEffectiveTo(LocalDate effectiveTo) { this.effectiveTo = effectiveTo; }
+
+	public Integer getSessionsCount() { return sessionsCount; }
+	public void setSessionsCount(Integer sessionsCount) { this.sessionsCount = sessionsCount; }
+	public int getUsedSessions() { return usedSessions; }
+	public void setUsedSessions(int usedSessions) { this.usedSessions = usedSessions; }
 
 	boolean covers(LocalDate date) {
 		return !date.isBefore(effectiveFrom) && (effectiveTo == null || !date.isAfter(effectiveTo));

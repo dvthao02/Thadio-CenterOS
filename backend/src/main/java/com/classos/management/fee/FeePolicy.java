@@ -15,6 +15,7 @@ public class FeePolicy {
 	private BigDecimal amount;
 	private String currency;
 	private String note;
+	private Integer sessionsCount;
 	private RecordStatus status;
 	private OffsetDateTime createdAt;
 	private OffsetDateTime updatedAt;
@@ -32,6 +33,8 @@ public class FeePolicy {
 	public void setCurrency(String currency) { this.currency = currency; }
 	public String getNote() { return note; }
 	public void setNote(String note) { this.note = note; }
+	public Integer getSessionsCount() { return sessionsCount; }
+	public void setSessionsCount(Integer sessionsCount) { this.sessionsCount = sessionsCount; }
 	public RecordStatus getStatus() { return status; }
 	public void setStatus(RecordStatus status) { this.status = status; }
 	public OffsetDateTime getCreatedAt() { return createdAt; }

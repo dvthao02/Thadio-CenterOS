@@ -22,7 +22,7 @@ public interface FeePolicyMapper {
 	Optional<FeePolicy> findById(@Param("id") UUID id);
 
 	FeePolicy insert(@Param("name") String name, @Param("type") FeePolicyType type, @Param("amount") BigDecimal amount,
-			@Param("note") String note);
+			@Param("note") String note, @Param("sessionsCount") Integer sessionsCount);
 
 	/** Khóa lạc quan; chỉ tên và ghi chú. */
 	int update(@Param("id") UUID id, @Param("name") String name, @Param("note") String note, @Param("version") long version);

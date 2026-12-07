@@ -23,6 +23,8 @@ import com.classos.management.fee.FeePolicyType;
  * <li>PER_SESSION: mỗi buổi có mặt/đi muộn/vắng không phép tính một lần theo chính sách có hiệu lực vào NGÀY của buổi đó; vắng có phép không tính.
  * Đổi chính sách giữa kỳ tách thành nhiều dòng, mỗi dòng giữ mức giá lúc đó (BR-005).</li>
  * <li>MONTHLY: một dòng cho mỗi ghi danh có hiệu lực trong kỳ, theo chính sách có hiệu lực vào ngày cuối cùng ghi danh còn hiệu lực trong kỳ; không chia theo ngày.</li>
+ * <li>COURSE (trọn khóa) và PACKAGE (gói N buổi): một dòng thu MỘT LẦN trong kỳ chứa ngày bắt đầu gán chính sách; các buổi học trong thời gian hiệu lực
+ * đã nằm trong khoản đó nên không tính thêm. Học vượt số buổi của gói không tự tính tiền, chỉ cảnh báo để người dùng gán gói mới.</li>
  * <li>Buổi cần tính phí nhưng không có chính sách hiệu lực hôm đó, hoặc ghi danh không có chính sách nào trong kỳ: không tự đoán giá, chỉ cảnh báo.</li>
  * </ul>
  */
@@ -71,6 +73,7 @@ public final class InvoiceCalculator {
 				continue;
 			}
 			addMonthlyLine(lines, enrollment, own, to, period);
+			addOneTimeLines(lines, warnings, enrollment, own, to, period);
 			addSessionLines(lines, warnings, enrollment, own, sessions);
 		}
 		if (unclosedSessions > 0) {
@@ -87,6 +90,29 @@ public final class InvoiceCalculator {
 					policy.getFeePolicyId(), policy.getPolicyName(), 1, policy.getAmount(), policy.getAmount(),
 					enrollment.getClassName() + " — học phí tháng " + period.month().getMonthValue() + "/" + period.month().getYear()));
 		});
+	}
+
+	private static void addOneTimeLines(List<Line> lines, List<Warning> warnings, EnrollmentFact enrollment, List<PolicyFact> own, LocalDate enrollmentEnd,
+			BillingPeriod period) {
+		for (PolicyFact policy : own) {
+			boolean course = policy.getPolicyType() == FeePolicyType.COURSE;
+			boolean pack = policy.getPolicyType() == FeePolicyType.PACKAGE;
+			if (!course && !pack) {
+				continue;
+			}
+			LocalDate start = policy.getEffectiveFrom();
+			if (!start.isBefore(period.start()) && !start.isAfter(period.end()) && !start.isAfter(enrollmentEnd)) {
+				String what = course ? "học phí trọn khóa" : "gói " + policy.getSessionsCount() + " buổi";
+				lines.add(new Line(enrollment.getEnrollmentId(), enrollment.getClassId(), enrollment.getClassName(), course ? InvoiceItemType.COURSE_FEE : InvoiceItemType.PACKAGE_FEE,
+						policy.getFeePolicyId(), policy.getPolicyName(), 1, policy.getAmount(), policy.getAmount(), enrollment.getClassName() + " — " + what));
+			}
+			if (pack && policy.getSessionsCount() != null && policy.getUsedSessions() > policy.getSessionsCount()) {
+				int over = policy.getUsedSessions() - policy.getSessionsCount();
+				warnings.add(new Warning("PACKAGE_SESSIONS_EXCEEDED", enrollment.getEnrollmentId(), enrollment.getClassName(), over,
+						"Gói \"" + policy.getPolicyName() + "\" của lớp \"" + enrollment.getClassName() + "\" đã học vượt " + over
+								+ " buổi so với " + policy.getSessionsCount() + " buổi đã mua; các buổi này chưa được tính tiền. Hãy gán gói mới."));
+			}
+		}
 	}
 
 	private static void addSessionLines(List<Line> lines, List<Warning> warnings, EnrollmentFact enrollment, List<PolicyFact> own, List<SessionFact> sessions) {

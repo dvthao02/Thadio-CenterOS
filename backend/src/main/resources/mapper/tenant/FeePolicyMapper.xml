@@ -4,7 +4,7 @@
 <mapper namespace="com.classos.management.fee.FeePolicyMapper">
 
 	<sql id="policyColumns">
-		id, name, type, amount, currency, note, status, created_at, updated_at, version
+		id, name, type, amount, currency, note, sessions_count, status, created_at, updated_at, version
 	</sql>
 
 	<sql id="filters">
@@ -35,8 +35,8 @@
 	</select>
 
 	<select id="insert" resultType="com.classos.management.fee.FeePolicy" flushCache="true">
-		INSERT INTO fee_policies (name, type, amount, note)
-		VALUES (#{name}, #{type}, #{amount}, #{note})
+		INSERT INTO fee_policies (name, type, amount, note, sessions_count)
+		VALUES (#{name}, #{type}, #{amount}, #{note}, #{sessionsCount})
 		RETURNING <include refid="policyColumns"/>
 	</select>
 
