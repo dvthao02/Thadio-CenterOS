@@ -27,7 +27,7 @@ Audit platform dùng mã lý do cố định (không văn bản tự do) để k
 ## 3. Chưa làm / cần xác nhận
 
 1. **Cơ sở pháp lý và thông báo/đồng ý:** ai là bên kiểm soát, ai là bên xử lý (trung tâm hay ClassOS), mẫu thông báo và đồng ý của phụ huynh cho dữ liệu của trẻ em — cần tư vấn pháp lý.
-2. **Quyền của chủ thể dữ liệu:** quy trình truy cập/xuất/sửa/xóa theo yêu cầu **chưa có** (chỉ có xuất báo cáo CSV nghiệp vụ). Cần thiết kế export một học viên/một tenant và quy trình xóa/ẩn danh có tính đến nghĩa vụ lưu trữ chứng từ tài chính.
+2. **Quyền của chủ thể dữ liệu:** **đã có** xuất toàn bộ dữ liệu của một học viên (hồ sơ, người giám hộ, ghi danh, điểm danh, hóa đơn kèm dòng, phiếu thu kèm phân bổ) dạng JSON qua `GET /students/{id}/data-export`, chỉ OWNER (`data.export`), có audit `student.data_exported`, không chứa mã điểm danh. **Chưa có:** xuất cả tenant, quy trình sửa/xóa/ẩn danh theo yêu cầu (cần tính đến nghĩa vụ lưu trữ chứng từ tài chính).
 3. **Retention:** thời hạn giữ dữ liệu sau khi ngừng thuê bao (BR-011), bản sao lưu, audit — chưa chốt.
 4. **Vị trí dữ liệu/nhà cung cấp:** chưa chọn hạ tầng; cần kiểm tra chuyển dữ liệu ra nước ngoài nếu dùng dịch vụ đám mây ngoài Việt Nam.
 5. **Thông báo sự cố:** chưa có quy trình báo cáo vi phạm dữ liệu (OPS_RUNBOOK §8 mới là khung).

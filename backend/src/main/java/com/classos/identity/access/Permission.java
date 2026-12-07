@@ -36,6 +36,7 @@ public enum Permission {
 	REPORT_READ("report.read"),
 	PARENT_READ("parent.read"),
 	SETTINGS_MANAGE("settings.manage"),
+	DATA_EXPORT("data.export"),
 
 	PLATFORM_TENANT_READ("platform.tenant.read"),
 	PLATFORM_TENANT_MANAGE("platform.tenant.manage");
