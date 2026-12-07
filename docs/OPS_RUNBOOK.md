@@ -1,0 +1,87 @@
+# OPS_RUNBOOK — Vận hành ClassOS
+
+> Trạng thái: bản nháp theo ủy quyền PO (TASK-026), 2026-12-07. Mô tả những gì **đã kiểm chứng trên máy phát triển** và ghi rõ phần **chưa kiểm chứng**. Chưa có môi trường staging/production nên các bước trên máy khác chưa từng chạy thật. Không phải tư vấn pháp lý.
+
+## 1. Phạm vi và nguyên tắc
+
+- Mọi thứ dưới đây áp dụng cho PostgreSQL chạy trong container `classos-postgres` (`compose.yml`) và backend Spring Boot. Môi trường production chưa tồn tại.
+- Dữ liệu sao lưu chứa dữ liệu cá nhân của học viên/phụ huynh → lưu **ngoài repo**, giới hạn quyền, mã hóa khi đưa ra khỏi máy. Script không tự mã hóa hay tự tải đi đâu.
+- Không chạy Flyway `clean` trên môi trường có dữ liệu thật. Không sửa migration đã apply; tạo migration mới.
+- **RPO/RTO chưa được chốt** (chờ PO). Hiện tại: RPO = tần suất bạn chạy `backup.ps1`; RTO chưa đo.
+
+## 2. Bí mật và cấu hình
+
+| Mục | Quy tắc |
+|---|---|
+| `.env` | Không commit (đã `.gitignore`). `.env.example` chỉ chứa placeholder. |
+| Role DB | `classos_migration` (DDL, chỉ worker/migration), `classos_platform` (runtime metadata), `classos_tenant` (runtime tenant, không DDL). Không dùng superuser làm runtime. |
+| Cookie phiên | `Secure` mặc định bật; chỉ tắt ở local HTTP (`classos.security.cookie-secure=false`). |
+| Xoay vòng | Đổi mật khẩu role bằng `ALTER ROLE ... PASSWORD`, cập nhật `.env`/secret store, khởi động lại API. Chưa có secret manager; cân nhắc khi lên server thật. |
+| Kho Maven | Maven in cảnh báo 401 khi tra hai kho Flyway (GitHub Packages, red-gate); build lấy mọi thứ từ Maven Central. Việc chặn các kho này (supply chain) chưa làm. |
+
+## 3. Sao lưu
+
+```powershell
+.\infra\ops\backup.ps1 -OutDir D:\classos-backups
+```
+
+Tạo ba tệp: `classos-<thời gian>.dump` (pg_dump `-Fc` toàn database: schema `platform` + mọi schema `tn…`), `.globals.sql` (role, **không** mật khẩu), `.dump.sha256`. Khuyến nghị tối thiểu: chạy hằng ngày, giữ bản sao ở máy/ổ khác, mã hóa khi rời máy (ví dụ 7-Zip AES-256 hoặc BitLocker ổ lưu), xoay vòng bản cũ theo chính sách retention (chưa chốt).
+
+Chưa làm: lên lịch tự động (Task Scheduler/cron), mã hóa tự động, sao lưu liên tục (WAL/PITR), sao lưu tệp đính kèm (hiện hệ thống chưa lưu tệp).
+
+## 4. Diễn tập khôi phục (OPS-001)
+
+```powershell
+.\infra\ops\restore-check.ps1 -Dump D:\classos-backups\classos-<thời gian>.dump
+```
+
+Script: kiểm SHA-256 → khôi phục vào database tạm `classos_restore_check` trong cùng container → so số dòng từng bảng của `platform` và mọi schema `tn[a-z0-9]{6}` với database gốc → in số tenant/schema/phiên bản Flyway → luôn xóa database tạm. Không đụng database gốc.
+
+**Bằng chứng đã có (máy phát triển, 2026-12-07):**
+- Lần chạy đúng: 78 bảng khớp số dòng, Flyway platform V009, database tạm đã bị xóa.
+- Kiểm thử âm: (a) cố tình lệch số dòng → script báo KHÔNG KHỚP; (b) sửa tệp dump → báo SHA-256 không khớp; cả hai đều dọn database tạm.
+
+**Giới hạn:** diễn tập cùng container/cùng máy; chưa thử khôi phục sang **máy khác** (phần của TASK-027/staging). "Khớp số dòng" không chứng minh nội dung từng dòng giống nhau. Khôi phục **một tenant** riêng lẻ (schema dump + liên kết `platform.memberships`) chưa được thiết kế — cần kế hoạch riêng trước pilot.
+
+### Khôi phục thật (sự cố mất dữ liệu)
+
+1. Dừng API (tránh ghi trong lúc khôi phục).
+2. Chọn bản sao lưu cuối cùng còn tốt; chạy `restore-check.ps1` trên nó trước.
+3. Tạo database mới, `psql -f <globals.sql>` để dựng role (đặt lại mật khẩu role từ secret), `pg_restore --no-owner --role=… -d <db> <dump>`.
+4. Trỏ `.env` sang database mới, khởi động API, kiểm `/actuator/health`, đăng nhập thử, mở một tenant bất kỳ.
+5. Ghi sự cố (mục 8).
+
+*(Các bước 3–4 chưa chạy thật trên máy thứ hai; xem giới hạn ở trên.)*
+
+## 5. Migration
+
+- **Platform:** chạy có kiểm soát bằng profile `migrate-platform` (role `classos_migration`).
+- **Tenant:** profile `migrate-tenants` chạy Flyway cho từng schema tenant ACTIVE. Trên môi trường dev, lệnh trả mã 1 vì có một tenant giả (`lop-co-hoa`) không có schema thật — đây là hành vi biết trước, không phải lỗi hồi quy.
+- **Trước khi chạy trên dữ liệu thật:** (1) `backup.ps1` + `restore-check.ps1`; (2) chạy thử trên bản khôi phục; (3) chạy một tenant canary; (4) giới hạn đồng thời; (5) ghi version/lỗi; (6) kiểm tra app tương thích schema cũ/mới. Nếu migration lỗi: tenant đó ở trạng thái lỗi, tenant khác không bị ảnh hưởng; sửa bằng migration mới, không sửa file đã apply.
+- Mỗi lần `clean verify` xóa `target/classes` → API đang chạy phải khởi động lại.
+
+## 6. Provisioning tenant thất bại
+
+- Tenant ở trạng thái `FAILED` → dùng `POST /api/v1/platform/tenants/{id}/retry-provision` (cần `platform.tenant.manage`). Retry kiểm tra trạng thái thực; không xóa schema để làm lại.
+- Chỉ `ACTIVE` khi tạo schema + migration + dữ liệu mặc định thành công.
+
+## 7. Giám sát (hiện có / chưa có)
+
+- Có: `/actuator/health` (public, dùng cho kiểm tra sống), log kèm `traceId` trong lỗi Problem Details, bảng `platform.audit_events` / `audit_events` từng tenant.
+- Chưa có: thu thập metric, cảnh báo, dashboard, gom log tập trung, cảnh báo dung lượng đĩa/DB. Đề xuất tối thiểu khi lên server: uptime check ngoài + cảnh báo đầy đĩa + cảnh báo `backup.ps1` thất bại.
+
+## 8. Xử lý sự cố (khung tối thiểu)
+
+1. **Xác định:** triệu chứng, thời điểm, tenant bị ảnh hưởng, `traceId`.
+2. **Khoanh vùng:** nếu nghi lộ dữ liệu giữa tenant → tạm đặt tenant liên quan `SUSPENDED`, giữ log/audit, **không** xóa dữ liệu.
+3. **Khắc phục:** theo mục 4–6.
+4. **Thông báo:** chủ tổ chức bị ảnh hưởng; nếu liên quan dữ liệu cá nhân cần rà nghĩa vụ thông báo theo pháp luật hiện hành (cần tư vấn pháp lý, chưa có quy trình được duyệt).
+5. **Ghi lại:** nguyên nhân gốc, thời gian khôi phục, việc phòng ngừa — thêm vào `docs/PROGRESS.md` hoặc tài liệu sự cố riêng.
+
+## 9. Việc còn mở (cần PO hoặc môi trường thật)
+
+- Chốt RPO/RTO, retention bản sao lưu, nơi lưu ngoài máy.
+- Lên lịch + mã hóa sao lưu; thử khôi phục sang máy khác; khôi phục một tenant.
+- Secret manager, HTTPS reverse proxy, PostgreSQL không mở public port, giới hạn request/upload.
+- Giám sát/cảnh báo; quét dependency (CI).
+- Quy trình export/xóa dữ liệu theo yêu cầu chủ thể dữ liệu (xem `docs/OPEN_QUESTIONS.md`, BR-011/BR-013).
