@@ -35,6 +35,7 @@ public enum Permission {
 	PAYMENT_RECORD("payment.record"),
 	REPORT_READ("report.read"),
 	PARENT_READ("parent.read"),
+	SETTINGS_MANAGE("settings.manage"),
 
 	PLATFORM_TENANT_READ("platform.tenant.read"),
 	PLATFORM_TENANT_MANAGE("platform.tenant.manage");

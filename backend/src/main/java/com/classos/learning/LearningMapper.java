@@ -12,6 +12,7 @@ import com.classos.learning.LearningRows.AllocationRow;
 import com.classos.learning.LearningRows.AttendanceRow;
 import com.classos.learning.LearningRows.Child;
 import com.classos.learning.LearningRows.ClassRow;
+import com.classos.learning.LearningRows.BankAccountRow;
 import com.classos.learning.LearningRows.InvoiceRow;
 import com.classos.learning.LearningRows.ItemRow;
 import com.classos.learning.LearningRows.PaymentRow;
@@ -38,6 +39,9 @@ public interface LearningMapper {
 	List<InvoiceRow> invoices(@Param("studentId") UUID studentId, @Param("limit") int limit);
 
 	InvoiceRow invoice(@Param("studentId") UUID studentId, @Param("invoiceId") UUID invoiceId);
+
+	/** Tài khoản nhận tiền của tổ chức (rỗng nếu chưa cấu hình). */
+	BankAccountRow bankAccount();
 
 	List<ItemRow> items(@Param("invoiceId") UUID invoiceId);
 

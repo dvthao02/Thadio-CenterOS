@@ -21,6 +21,11 @@ import com.classos.learning.LearningResponses.ChildrenResponse;
 import com.classos.learning.LearningResponses.InvoiceDetail;
 import com.classos.learning.LearningResponses.InvoiceList;
 import com.classos.learning.LearningResponses.PaymentList;
+import com.classos.learning.LearningResponses.PaymentQr;
+import com.classos.common.qr.QrSvg;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import com.classos.learning.LearningResponses.ScheduleResponse;
 import com.classos.security.RequireTenantPermission;
 import com.classos.tenancy.TenantScoped;
@@ -71,6 +76,21 @@ public class LearningController {
 	public InvoiceDetail invoice(@PathVariable("tenantId") UUID tenantId, @PathVariable("studentId") UUID studentId,
 			@PathVariable("invoiceId") UUID invoiceId) {
 		return service.invoice(userId(), studentId, invoiceId);
+	}
+
+	@GetMapping("/children/{studentId}/invoices/{invoiceId}/payment-qr")
+	@RequireTenantPermission(Permission.PARENT_READ)
+	public PaymentQr paymentQr(@PathVariable("tenantId") UUID tenantId, @PathVariable("studentId") UUID studentId,
+			@PathVariable("invoiceId") UUID invoiceId) {
+		return service.paymentQr(userId(), studentId, invoiceId);
+	}
+
+	@GetMapping(value = "/children/{studentId}/invoices/{invoiceId}/payment-qr.svg", produces = "image/svg+xml")
+	@RequireTenantPermission(Permission.PARENT_READ)
+	public ResponseEntity<byte[]> paymentQrImage(@PathVariable("tenantId") UUID tenantId, @PathVariable("studentId") UUID studentId,
+			@PathVariable("invoiceId") UUID invoiceId) {
+		return ResponseEntity.ok().contentType(MediaType.parseMediaType("image/svg+xml")).header(HttpHeaders.CACHE_CONTROL, "no-store")
+				.body(QrSvg.render(service.paymentQr(userId(), studentId, invoiceId).payload()));
 	}
 
 	@GetMapping("/children/{studentId}/payments")

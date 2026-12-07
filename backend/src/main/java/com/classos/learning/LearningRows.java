@@ -57,6 +57,13 @@ final class LearningRows {
 		public BigDecimal paidTotal;
 	}
 
+	public static class BankAccountRow {
+		public String bankBin;
+		public String bankName;
+		public String accountNumber;
+		public String accountName;
+	}
+
 	public static class ItemRow {
 		public String className;
 		public String description;

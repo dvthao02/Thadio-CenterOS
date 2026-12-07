@@ -83,6 +83,10 @@
 		WHERE i.student_id = #{studentId} AND i.id = #{invoiceId} AND i.status = 'ISSUED'
 	</select>
 
+	<select id="bankAccount" resultType="com.classos.learning.LearningRows$BankAccountRow">
+		SELECT bank_bin, bank_name, account_number, account_name FROM bank_account
+	</select>
+
 	<select id="items" resultType="com.classos.learning.LearningRows$ItemRow">
 		SELECT class_name, description, quantity, unit_amount, amount
 		FROM invoice_items

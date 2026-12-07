@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.classos.management.settings.BankAccountMapper">
+
+	<select id="find" resultType="com.classos.management.settings.BankAccount">
+		SELECT id, bank_bin, bank_name, account_number, account_name, updated_by, updated_at FROM bank_account
+	</select>
+
+	<select id="upsert" resultType="com.classos.management.settings.BankAccount" flushCache="true">
+		INSERT INTO bank_account (bank_bin, bank_name, account_number, account_name, updated_by)
+		VALUES (#{bankBin}, #{bankName}, #{accountNumber}, #{accountName}, #{updatedBy})
+		ON CONFLICT (singleton) DO UPDATE
+		SET bank_bin = EXCLUDED.bank_bin, bank_name = EXCLUDED.bank_name, account_number = EXCLUDED.account_number,
+		    account_name = EXCLUDED.account_name, updated_by = EXCLUDED.updated_by, updated_at = now()
+		RETURNING id, bank_bin, bank_name, account_number, account_name, updated_by, updated_at
+	</select>
+
+</mapper>

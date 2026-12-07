@@ -29,6 +29,9 @@ import com.classos.learning.LearningResponses.InvoiceDetail;
 import com.classos.learning.LearningResponses.InvoiceItem;
 import com.classos.learning.LearningResponses.InvoiceList;
 import com.classos.learning.LearningResponses.InvoiceSummary;
+import com.classos.learning.LearningResponses.PaymentQr;
+import com.classos.learning.LearningRows.BankAccountRow;
+import com.classos.common.qr.VietQr;
 import com.classos.learning.LearningResponses.PaymentAllocation;
 import com.classos.learning.LearningResponses.PaymentEntry;
 import com.classos.learning.LearningResponses.PaymentList;
@@ -114,6 +117,27 @@ public class LearningService {
 		List<InvoiceAdjustment> adjustments = mapper.adjustments(invoiceId).stream()
 				.map(a -> new InvoiceAdjustment(a.amount.toPlainString(), a.reason, a.createdAt)).toList();
 		return new InvoiceDetail(summarize(row), items, adjustments);
+	}
+
+	/** Phụ huynh quét để chuyển khoản đúng số còn nợ; cùng kiểm tra liên kết như xem hóa đơn (hóa đơn của bé khác → 404). */
+	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
+	public PaymentQr paymentQr(UUID userId, UUID studentId, UUID invoiceId) {
+		requireLinked(userId, studentId);
+		InvoiceRow row = mapper.invoice(studentId, invoiceId);
+		if (row == null) {
+			throw notFound();
+		}
+		BigDecimal outstanding = row.total.add(row.adjustmentsTotal).subtract(row.paidTotal);
+		if (outstanding.signum() <= 0) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Hóa đơn đã thanh toán đủ.");
+		}
+		BankAccountRow account = mapper.bankAccount();
+		if (account == null) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Trung tâm chưa cấu hình tài khoản nhận tiền. Vui lòng liên hệ trung tâm.");
+		}
+		String note = row.invoiceNumber.replace("-", "");
+		return new PaymentQr(invoiceId, row.invoiceNumber, outstanding.toPlainString(), account.bankName, account.accountNumber, account.accountName, note,
+				VietQr.payload(account.bankBin, account.accountNumber, outstanding.longValueExact(), note));
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)

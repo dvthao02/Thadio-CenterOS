@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.classos.common.web.PageResponse;
 import com.classos.identity.access.Permission;
 import com.classos.management.shared.CurrentAccess;
-import com.classos.management.shared.QrSvg;
+import com.classos.common.qr.QrSvg;
 import com.classos.management.shared.RecordStatus;
 import com.classos.security.RequireTenantPermission;
 

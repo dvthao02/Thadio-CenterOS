@@ -49,6 +49,11 @@ public final class LearningResponses {
 	public record InvoiceAdjustment(String amount, String reason, OffsetDateTime createdAt) {
 	}
 
+	/** Mã VietQR thu đúng số còn phải thu; {@code payload} đưa vào mã QR (hoặc dùng {@code payment-qr.svg}). */
+	public record PaymentQr(UUID invoiceId, String invoiceNumber, String amount, String bankName, String accountNumber, String accountName,
+			String transferNote, String payload) {
+	}
+
 	public record InvoiceDetail(InvoiceSummary invoice, List<InvoiceItem> items, List<InvoiceAdjustment> adjustments) {
 	}
 

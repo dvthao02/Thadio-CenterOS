@@ -33,7 +33,7 @@ class RbacMatrixIT {
 			"tuition.read", "payment.read", "report.read");
 
 	private static final Set<String> OWNER = union(MANAGER,
-			"membership.manage", "tuition.manage", "tuition.finalize", "payment.record");
+			"membership.manage", "tuition.manage", "tuition.finalize", "payment.record", "settings.manage");
 
 	private static final Map<String, Set<String>> EXPECTED = Map.of(
 			"OWNER", OWNER,
