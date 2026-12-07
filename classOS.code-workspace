@@ -1,16 +1,18 @@
 {
 	// Mở file này trong VS Code (File > Open Workspace from File) để thấy dự án theo từng khối.
-	// Thư mục "frontend" sẽ được thêm ở TASK-013, khi nó tồn tại. Không đặt secret hay mật khẩu vào file này.
+	// Không đặt secret hay mật khẩu vào file này.
 	"folders": [
 		{ "name": "backend (Spring Boot)", "path": "backend" },
+		{ "name": "frontend (Next.js)", "path": "frontend" },
 		{ "name": "docs (tài liệu, ADR, tasks)", "path": "docs" },
 		{ "name": "infra (PostgreSQL, Docker)", "path": "infra" },
 		{ "name": "gốc dự án (AGENTS, README, compose)", "path": "." }
 	],
 	"settings": {
-		// Khối "gốc dự án" ẩn backend, docs, infra vì đã có khối riêng ở trên (tránh hiện hai lần).
+		// Khối "gốc dự án" ẩn backend, frontend, docs, infra vì đã có khối riêng ở trên (tránh hiện hai lần).
 		"files.exclude": {
 			"backend": true,
+			"frontend": true,
 			"docs": true,
 			"infra": true,
 			"**/target": true,

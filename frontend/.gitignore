@@ -1,0 +1,9 @@
+.pnpm-store/
+.pnpm-home/
+.corepack/
+.npm-cache/
+.tmp/
+.next/
+node_modules/
+coverage/
+.env.local

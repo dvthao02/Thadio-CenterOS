@@ -1,0 +1,19 @@
+"use client";
+
+import { ErrorNotice } from "./error-notice";
+import { Button } from "./ui/button";
+import { Card } from "./ui/card";
+
+export function PortalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  return (
+    <Card className="mx-auto max-w-xl p-6">
+      <h1 className="text-xl font-bold">Không thể hiển thị trang</h1>
+      <div className="mt-4">
+        <ErrorNotice error={error} />
+      </div>
+      <Button className="mt-5" onClick={reset}>
+        Thử lại
+      </Button>
+    </Card>
+  );
+}
