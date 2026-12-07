@@ -17,6 +17,7 @@ import com.classos.management.shared.Paging;
 import com.classos.management.shared.RecordStatus;
 import com.classos.management.shared.SearchText;
 import com.classos.management.shared.TenantAuditService;
+import com.classos.tenancy.TenantPlan;
 import com.classos.management.shared.Texts;
 
 /** Hồ sơ học viên của tổ chức hiện tại. Người không có phạm vi toàn tổ chức thấy rỗng/404 cho tới khi có lọc theo lớp (TASK-016). */
@@ -28,11 +29,13 @@ public class StudentService {
 	private final StudentMapper mapper;
 	private final StudentConverter converter;
 	private final TenantAuditService audit;
+	private final TenantPlan plan;
 
-	StudentService(StudentMapper mapper, StudentConverter converter, TenantAuditService audit) {
+	StudentService(StudentMapper mapper, StudentConverter converter, TenantAuditService audit, TenantPlan plan) {
 		this.mapper = mapper;
 		this.converter = converter;
 		this.audit = audit;
+		this.plan = plan;
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
@@ -54,7 +57,16 @@ public class StudentService {
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager")
-	public StudentResponse create(CreateStudentRequest request) {
+	public StudentResponse create(AccessContext access, CreateStudentRequest request) {
+		requireCapacity(access, 1);
+		return createWithoutCapacityCheck(request);
+	}
+
+	/**
+	 * Cho luồng nhập hàng loạt đã kiểm {@link #requireCapacity} một lần cho cả lô. Hạn mức là hạn mức MỀM theo gói dịch vụ (hai yêu cầu đồng thời sát ngưỡng có thể
+	 * vượt vài học viên), không phải ranh giới bảo mật.
+	 */
+	public StudentResponse createWithoutCapacityCheck(CreateStudentRequest request) {
 		return converter.toResponse(mapper.insert(request.fullName().strip(), request.birthDate(),
 				Texts.blankToNull(request.phone()), Texts.blankToNull(request.email()), Texts.blankToNull(request.note())));
 	}
@@ -94,6 +106,7 @@ public class StudentService {
 
 	@Transactional(transactionManager = "tenantTransactionManager")
 	public StudentResponse restore(AccessContext access, UUID id) {
+		requireCapacity(access, 1);
 		return changeStatus(access, id, RecordStatus.ARCHIVED, RecordStatus.ACTIVE);
 	}
 
@@ -103,6 +116,19 @@ public class StudentService {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Không thể chuyển hồ sơ từ " + current.getStatus() + " sang " + target + ".");
 		}
 		return converter.toResponse(find(access, id));
+	}
+
+	/** Từ chối khi thêm {@code adding} học viên đang hoạt động sẽ vượt hạn mức của gói dịch vụ hiện hành của tổ chức (409 PLAN_LIMIT_REACHED). */
+	public void requireCapacity(AccessContext access, int adding) {
+		Integer limit = plan.current(access.tenantId()).studentLimit();
+		if (limit == null) {
+			return;
+		}
+		long active = mapper.count(RecordStatus.ACTIVE, null, null);
+		if (active + adding > limit) {
+			throw new ApiException(ErrorCode.PLAN_LIMIT_REACHED, "Gói dịch vụ hiện tại cho tối đa " + limit + " học viên đang hoạt động (đang có " + active
+					+ "). Hãy lưu trữ bớt học viên hoặc liên hệ để nâng cấp gói.");
+		}
 	}
 
 	/** Học viên ngoài phạm vi của người gọi cho cùng phản hồi 404 như học viên không tồn tại (không dò được ID). */

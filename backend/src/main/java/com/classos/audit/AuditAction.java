@@ -14,7 +14,9 @@ public enum AuditAction {
 	MEMBERSHIP_ROLES_CHANGED("membership.roles_changed", "membership"),
 	MEMBERSHIP_REVOKED("membership.revoked", "membership"),
 	PLATFORM_ADMIN_GRANTED("platform_admin.granted", "user"),
-	PASSWORD_CHANGED("user.password_changed", "user");
+	PASSWORD_CHANGED("user.password_changed", "user"),
+	SUBSCRIPTION_CHANGED("subscription.changed", "subscription"),
+	SUBSCRIPTION_CANCELLED("subscription.cancelled", "subscription");
 
 	private final String code;
 	private final String targetType;

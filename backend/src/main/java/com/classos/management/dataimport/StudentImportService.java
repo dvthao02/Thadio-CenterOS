@@ -128,6 +128,7 @@ public class StudentImportService {
 		if (plan.errors() > 0 && !skipInvalid) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Tệp có " + plan.errors() + " dòng lỗi nên chưa nhập gì. Hãy sửa tệp, hoặc chọn bỏ qua dòng lỗi.");
 		}
+		studentService.requireCapacity(access, plan.ok());
 		Map<String, UUID> newGuardians = new HashMap<>();
 		Map<String, UUID> existingGuardians = existingGuardianIndex();
 		int students = 0;
@@ -139,7 +140,7 @@ public class StudentImportService {
 			if (!"OK".equals(plan.results().get(i).status())) {
 				continue;
 			}
-			StudentResponse student = studentService.create(new CreateStudentRequest(row.fullName(), row.birthDate(), row.phone(), row.email(), row.note()));
+			StudentResponse student = studentService.createWithoutCapacityCheck(new CreateStudentRequest(row.fullName(), row.birthDate(), row.phone(), row.email(), row.note()));
 			students++;
 			if (row.guardianName() != null) {
 				String key = guardianKey(row);

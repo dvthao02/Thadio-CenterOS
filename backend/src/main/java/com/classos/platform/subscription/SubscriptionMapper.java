@@ -1,0 +1,34 @@
+package com.classos.platform.subscription;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+/** SQL ở {@code mapper/platform/SubscriptionMapper.xml}. */
+@Mapper
+public interface SubscriptionMapper {
+
+	List<Plan> listPlans();
+
+	Optional<Plan> findPlan(@Param("code") String code);
+
+	/** Thuê bao đang sống (TRIAL hoặc ACTIVE, kể cả đã quá ngày hết hạn) của tổ chức. */
+	Optional<Subscription> findLive(@Param("tenantId") UUID tenantId);
+
+	/** Như {@link #findLive} nhưng khóa dòng đến hết transaction để hai lần đổi gói đồng thời xếp hàng. */
+	Optional<Subscription> lockLive(@Param("tenantId") UUID tenantId);
+
+	/** Kết thúc thuê bao sống với trạng thái mới (ENDED khi bị thay thế, CANCELLED khi ngừng). */
+	int closeLive(@Param("id") UUID id, @Param("status") String status);
+
+	UUID insert(@Param("tenantId") UUID tenantId, @Param("planCode") String planCode, @Param("status") String status, @Param("startedOn") LocalDate startedOn,
+			@Param("endsOn") LocalDate endsOn, @Param("note") String note, @Param("createdBy") UUID createdBy);
+
+	/** Lịch sử các thuê bao của tổ chức, mới nhất trước. */
+	List<Subscription> history(@Param("tenantId") UUID tenantId);
+
+}

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.subscription.SubscriptionMapper">
+
+	<sql id="subscriptionColumns">
+		s.id, s.tenant_id, s.plan_code, p.name AS plan_name, p.student_limit, s.status, s.started_on, s.ends_on, s.note, s.created_by, s.created_at
+	</sql>
+
+	<select id="listPlans" resultType="com.classos.platform.subscription.Plan">
+		SELECT code, name, student_limit, monthly_price, sort_order FROM platform.plans ORDER BY sort_order, code
+	</select>
+
+	<select id="findPlan" resultType="com.classos.platform.subscription.Plan">
+		SELECT code, name, student_limit, monthly_price, sort_order FROM platform.plans WHERE code = #{code}
+	</select>
+
+	<select id="findLive" resultType="com.classos.platform.subscription.Subscription">
+		SELECT <include refid="subscriptionColumns"/>
+		FROM platform.subscriptions s JOIN platform.plans p ON p.code = s.plan_code
+		WHERE s.tenant_id = #{tenantId} AND s.status IN ('TRIAL', 'ACTIVE')
+	</select>
+
+	<select id="lockLive" resultType="com.classos.platform.subscription.Subscription">
+		SELECT <include refid="subscriptionColumns"/>
+		FROM platform.subscriptions s JOIN platform.plans p ON p.code = s.plan_code
+		WHERE s.tenant_id = #{tenantId} AND s.status IN ('TRIAL', 'ACTIVE')
+		FOR UPDATE OF s
+	</select>
+
+	<update id="closeLive">
+		UPDATE platform.subscriptions SET status = #{status}, updated_at = now()
+		WHERE id = #{id} AND status IN ('TRIAL', 'ACTIVE')
+	</update>
+
+	<select id="insert" resultType="java.util.UUID">
+		INSERT INTO platform.subscriptions (tenant_id, plan_code, status, started_on, ends_on, note, created_by)
+		VALUES (#{tenantId}, #{planCode}, #{status}, #{startedOn}, #{endsOn}, #{note}, #{createdBy})
+		RETURNING id
+	</select>
+
+	<select id="history" resultType="com.classos.platform.subscription.Subscription">
+		SELECT <include refid="subscriptionColumns"/>
+		FROM platform.subscriptions s JOIN platform.plans p ON p.code = s.plan_code
+		WHERE s.tenant_id = #{tenantId}
+		ORDER BY s.created_at DESC, s.id DESC
+		LIMIT 50
+	</select>
+
+</mapper>

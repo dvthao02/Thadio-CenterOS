@@ -19,6 +19,7 @@ import com.classos.identity.account.UserService;
 import com.classos.identity.membership.MembershipService;
 import com.classos.identity.membership.TenantRole;
 import com.classos.platform.provisioning.ProvisionJobMapper;
+import com.classos.platform.subscription.SubscriptionService;
 
 /**
  * Một lần thử tạo tổ chức trong đúng một transaction: tenant (PROVISIONING) + membership OWNER + audit cùng thành công
@@ -34,14 +35,16 @@ class TenantRegistrar {
 	private final MembershipService membershipService;
 	private final AuditService auditService;
 	private final ProvisionJobMapper provisionJobMapper;
+	private final SubscriptionService subscriptionService;
 
 	TenantRegistrar(TenantMapper tenantMapper, UserService userService, MembershipService membershipService,
-			AuditService auditService, ProvisionJobMapper provisionJobMapper) {
+			AuditService auditService, ProvisionJobMapper provisionJobMapper, SubscriptionService subscriptionService) {
 		this.tenantMapper = tenantMapper;
 		this.userService = userService;
 		this.membershipService = membershipService;
 		this.auditService = auditService;
 		this.provisionJobMapper = provisionJobMapper;
+		this.subscriptionService = subscriptionService;
 	}
 
 	@Transactional(transactionManager = "platformTransactionManager")
@@ -64,6 +67,8 @@ class TenantRegistrar {
 		provisionJobMapper.insertPending(UUID.randomUUID(), tenant.getId());
 		auditService.record(AuditAction.TENANT_CREATED, tenant.getId(), tenant.getId(), null,
 				TenantStatus.PROVISIONING.name(), null);
+		// Mỗi tổ chức mới được dùng thử 30 ngày (cùng transaction nên không có tổ chức thiếu thuê bao).
+		subscriptionService.startTrial(tenant.getId());
 		return tenant.getId();
 	}
 

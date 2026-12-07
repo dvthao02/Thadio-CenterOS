@@ -26,6 +26,7 @@ public enum ErrorCode {
 	NOTHING_TO_BILL(HttpStatus.CONFLICT, "Không có khoản phí nào để lập hóa đơn trong kỳ này"),
 	PAYMENT_EXCEEDS_OUTSTANDING(HttpStatus.CONFLICT, "Số tiền thu vượt số còn phải thu"),
 	IDEMPOTENCY_KEY_REUSED(HttpStatus.CONFLICT, "Idempotency-Key đã được dùng cho một yêu cầu khác"),
+	PLAN_LIMIT_REACHED(HttpStatus.CONFLICT, "Đã đạt giới hạn của gói dịch vụ"),
 	TENANT_NOT_FOUND(HttpStatus.NOT_FOUND, "Không tìm thấy tổ chức"),
 	REQUEST_REJECTED(HttpStatus.BAD_REQUEST, "Yêu cầu bị từ chối"),
 	INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Đã xảy ra lỗi hệ thống");

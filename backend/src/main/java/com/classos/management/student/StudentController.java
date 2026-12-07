@@ -59,7 +59,7 @@ public class StudentController {
 	@ResponseStatus(HttpStatus.CREATED)
 	@RequireTenantPermission(Permission.STUDENT_CREATE)
 	public StudentResponse create(@PathVariable("tenantId") UUID tenantId, @Valid @RequestBody CreateStudentRequest request) {
-		return service.create(request);
+		return service.create(CurrentAccess.get(), request);
 	}
 
 	@PatchMapping("/{id}")

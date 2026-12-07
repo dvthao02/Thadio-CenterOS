@@ -1,0 +1,25 @@
+package com.classos.platform.subscription;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+import com.classos.tenancy.TenantPlan;
+
+public final class SubscriptionResponses {
+
+	private SubscriptionResponses() {
+	}
+
+	/** {@code monthlyPrice} là chuỗi số nguyên đồng; {@code studentLimit} null = không giới hạn. Giá chỉ để hiển thị. */
+	public record PlanResponse(String code, String name, Integer studentLimit, String monthlyPrice) {
+	}
+
+	public record SubscriptionItem(UUID id, String planCode, String planName, String status, LocalDate startedOn, LocalDate endsOn, String note) {
+	}
+
+	/** {@code subscription} là thuê bao đang sống (null nếu chưa có hoặc đã ngừng); {@code effective} là gói thực tế đang áp dụng. */
+	public record SubscriptionView(UUID tenantId, SubscriptionItem subscription, TenantPlan.Snapshot effective, List<SubscriptionItem> history) {
+	}
+
+}
