@@ -200,3 +200,11 @@ Chờ cập nhật sau khi chạy `pnpm lint`, `pnpm typecheck`, `pnpm test`, `p
 - `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm test`: đạt 23 test files, 55 tests, exit code 0. Cảnh báo Vite ESM/CJS đã có từ trước vẫn xuất hiện và không làm test thất bại.
 - Lần chạy lint trung gian thất bại với `react-hooks/set-state-in-effect` tại `account-security.tsx:64:10` và một warning `@next/next/no-img-element`; đã đổi tải trạng thái ban đầu sang callback bất đồng bộ trong effect, dùng `next/image`, rồi chạy lại toàn bộ đạt như trên.
 - Không chạy `pnpm build`, `pnpm dev`, `pnpm install`; không xóa `.next`; không thực hiện thao tác Git thay đổi trạng thái.
+
+## Cập nhật 2026-12-07 — Nhân sự và báo cáo thu tiền/chuyên cần (Claude hoàn thiện, Codex hết hạn mức)
+
+- Codex job 5 dừng giữa chừng vì hết hạn mức sử dụng (mở lại 16:01); phần Codex để lại: `services/staff-service.ts`, `services/report-service.ts`, `types/staff.ts`, hai presenter. Claude viết phần giao diện còn lại để không chặn pilot.
+- Mới: `/manage/staff` (`features/management/staff/staff-screen.tsx`): danh sách thành viên (ẩn role GUARDIAN vì quản lý ở trang học viên), đổi vai trò, thu hồi, gắn hồ sơ giáo viên, thêm nhân sự (tự tạo tài khoản khi gửi mật khẩu khởi tạo, hoặc tạo luôn hồ sơ giáo viên), CRUD hồ sơ giáo viên. Menu "Nhân sự" hiện với `membership.manage`.
+- Mới: `/manage/reports/collections` và `/manage/reports/attendance` (`features/management/reports/activity-reports.tsx`) có chọn khoảng ngày, kiểm tra ≤ 366 ngày, tải CSV. Báo cáo chuyên cần chỉ hiện 100 dòng đầu (CSV có đủ). Chưa có bộ lọc theo lớp/học viên (service đã hỗ trợ `classId`, `studentId`).
+- Thêm thông báo cho `RATE_LIMITED` (429) và `LAST_OWNER_REQUIRED`.
+- Kiểm tra thật: `typecheck`, `lint` đạt; `test` 25 file / 62 test đạt; `pnpm build` đạt (28 route gồm 3 trang mới). QA Chromium với API dev: tạo giáo viên + tài khoản qua form (liên kết hồ sơ đúng), báo cáo thu tiền và chuyên cần ra số liệu thật, tải CSV, báo lỗi khoảng > 366 ngày, không tràn ngang ở 375px. Dữ liệu QA đã được xóa.

@@ -195,6 +195,35 @@ export interface ReceivablesReport {
   totals: { studentCount: number; payableTotal: string; paidTotal: string; outstandingTotal: string };
 }
 
+export interface CollectionsReportItem {
+  month: string;
+  paymentCount: number;
+  cashAmount: string;
+  bankTransferAmount: string;
+  totalAmount: string;
+}
+
+export interface CollectionsReport {
+  from: string;
+  to: string;
+  items: CollectionsReportItem[];
+  totals: CollectionsReportItem;
+}
+
+export interface AttendanceReportItem {
+  studentId: string;
+  studentName: string;
+  classId: string;
+  className: string;
+  present: number;
+  late: number;
+  absentExcused: number;
+  absentUnexcused: number;
+  total: number;
+}
+
+export type AttendanceReport = PageResponse<AttendanceReportItem>;
+
 export interface BankAccount {
   bankBin: string;
   bankName: string | null;
