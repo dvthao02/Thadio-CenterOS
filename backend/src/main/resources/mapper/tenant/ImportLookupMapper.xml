@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.classos.management.dataimport.ImportLookupMapper">
+
+	<select id="activeStudents" resultType="com.classos.management.dataimport.ImportLookupMapper$StudentKey">
+		SELECT full_name, birth_date, phone FROM students WHERE status = 'ACTIVE'
+	</select>
+
+	<select id="activeGuardians" resultType="com.classos.management.dataimport.ImportLookupMapper$GuardianKey">
+		SELECT id, phone, email FROM guardians WHERE status = 'ACTIVE'
+	</select>
+
+	<select id="openClasses" resultType="com.classos.management.dataimport.ImportLookupMapper$ClassKey">
+		SELECT id, name, status FROM classes WHERE status &lt;&gt; 'ARCHIVED'
+	</select>
+
+	<select id="lockImports" resultType="int">
+		SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':student_import'))) AS locked
+	</select>
+
+</mapper>

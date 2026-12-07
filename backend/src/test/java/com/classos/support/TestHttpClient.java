@@ -69,6 +69,16 @@ public final class TestHttpClient {
 		return send(builder.POST(HttpRequest.BodyPublishers.ofString(jsonBody)).build());
 	}
 
+	/** POST nội dung thô (ví dụ tệp CSV) với Content-Type tự chọn, vẫn tự gửi X-XSRF-TOKEN như {@link #post}. */
+	public Response postRaw(String path, byte[] body, String contentType) throws Exception {
+		HttpRequest.Builder builder = builder(path).setHeader("Content-Type", contentType);
+		String csrf = cookies.get("XSRF-TOKEN");
+		if (csrf != null) {
+			builder.header("X-XSRF-TOKEN", csrf);
+		}
+		return send(builder.POST(HttpRequest.BodyPublishers.ofByteArray(body)).build());
+	}
+
 	/** POST JSON kèm thêm một header tùy ý (ví dụ Idempotency-Key), vẫn tự gửi X-XSRF-TOKEN như {@link #post}. */
 	public Response postWithHeader(String path, String jsonBody, String name, String value) throws Exception {
 		HttpRequest.Builder builder = builder(path).header(name, value);
