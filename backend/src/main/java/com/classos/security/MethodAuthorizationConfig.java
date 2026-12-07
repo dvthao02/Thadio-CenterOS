@@ -12,6 +12,8 @@ import org.springframework.security.authorization.method.AuthorizationIntercepto
 import org.springframework.security.authorization.method.AuthorizationManagerBeforeMethodInterceptor;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 
+import com.classos.identity.account.AuthProperties;
+import com.classos.identity.account.MfaService;
 import com.classos.identity.membership.AccessService;
 
 /** Gắn kiểm quyền vào mọi method có {@link RequireTenantPermission} hoặc {@link RequirePlatformPermission}. */
@@ -33,10 +35,13 @@ class MethodAuthorizationConfig {
 
 	@Bean
 	@Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-	static Advisor platformPermissionAdvisor(org.springframework.beans.factory.ObjectProvider<AccessService> accessService) {
+	static Advisor platformPermissionAdvisor(org.springframework.beans.factory.ObjectProvider<AccessService> accessService,
+			org.springframework.beans.factory.ObjectProvider<MfaService> mfaService,
+			org.springframework.beans.factory.ObjectProvider<AuthProperties> properties) {
 		AuthorizationManagerBeforeMethodInterceptor interceptor = new AuthorizationManagerBeforeMethodInterceptor(
 				new AnnotationMatchingPointcut(null, RequirePlatformPermission.class, true),
-				new LazyAuthorizationManager(() -> new PlatformPermissionAuthorizationManager(accessService.getObject())));
+				new LazyAuthorizationManager(() -> new PlatformPermissionAuthorizationManager(accessService.getObject(), mfaService.getObject(),
+						properties.getObject().requirePlatformMfa())));
 		interceptor.setOrder(AuthorizationInterceptorsOrder.PRE_AUTHORIZE.getOrder());
 		return interceptor;
 	}

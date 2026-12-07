@@ -15,6 +15,8 @@ public enum AuditAction {
 	MEMBERSHIP_REVOKED("membership.revoked", "membership"),
 	PLATFORM_ADMIN_GRANTED("platform_admin.granted", "user"),
 	PASSWORD_CHANGED("user.password_changed", "user"),
+	MFA_ENABLED("user.mfa_enabled", "user"),
+	MFA_DISABLED("user.mfa_disabled", "user"),
 	SUBSCRIPTION_CHANGED("subscription.changed", "subscription"),
 	SUBSCRIPTION_CANCELLED("subscription.cancelled", "subscription");
 

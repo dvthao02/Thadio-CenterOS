@@ -16,12 +16,23 @@ Cập nhật theo từng task backend. Nguồn chân lý là mã backend + test 
 | Method | Đường dẫn | Ghi chú |
 |---|---|---|
 | GET | `/csrf` | 204, đặt cookie `XSRF-TOKEN` |
-| POST | `/login` | `{identifier, password}` (email hoặc số điện thoại) → `{id, displayName, email, phone}` + cookie phiên; sai → 401 `INVALID_CREDENTIALS` (gộp mọi lý do) |
+| POST | `/login` | `{identifier, password, mfaCode?}` (email hoặc số điện thoại) → `{id, displayName, email, phone}` + cookie phiên; sai → 401 `INVALID_CREDENTIALS` (gộp mọi lý do). Tài khoản đã bật MFA: thiếu `mfaCode` → 401 `MFA_REQUIRED` (mật khẩu đúng; client hiện ô nhập mã rồi GỬI LẠI cả identifier + password + mfaCode); mã sai/đã dùng/hết hạn → 401 `INVALID_MFA_CODE` (tính vào bộ đếm khóa tạm như mật khẩu sai). `mfaCode` là mã TOTP 6 số HOẶC một mã khôi phục dạng `ABCDE-FGHIJ` |
 | POST | `/logout` | 204 |
 | GET | `/me` | `{id, displayName, email, phone}` |
 | GET | `/memberships` | `[{tenantId, slug, roles[], permissions[]}]` các tổ chức ACTIVE của tôi |
 | POST | `/change-password` | `{currentPassword, newPassword}` → 204. Sai mật khẩu hiện tại → 400 (tính vào bộ đếm khóa tạm như đăng nhập sai); mật khẩu mới yếu hoặc trùng mật khẩu cũ → 400; thành công thu hồi MỌI phiên khác, giữ phiên hiện tại, có audit `user.password_changed` |
 | GET | `/platform-access` | `{permissions: ["platform.tenant.read", ...]}`; rỗng nếu không phải quản trị platform |
+
+## Xác thực hai lớp TOTP (TASK-026, `/api/v1/auth/mfa`, cần đăng nhập + CSRF)
+Dùng ứng dụng xác thực chuẩn (Google/Microsoft Authenticator, Authy…): SHA-1, 6 số, bước 30 giây, chấp nhận lệch ±30 giây. Mỗi mã chỉ dùng một lần.
+| Method | Đường dẫn | Ghi chú |
+|---|---|---|
+| GET | `/api/v1/auth/mfa` | `{enabled, recoveryCodesLeft}` |
+| POST | `/api/v1/auth/mfa/enroll` | Body `{}` → `{secret, otpauthUri, qrSvg}`. `qrSvg` là chuỗi SVG của mã QR (nhúng trực tiếp, không cần thư viện QR); `secret` base32 để nhập tay. Chưa có hiệu lực cho đến khi confirm; gọi lại khi chưa confirm sẽ thay bí mật mới. Đã bật rồi → 409 `RESOURCE_CONFLICT`. Response `Cache-Control: no-store` |
+| POST | `/api/v1/auth/mfa/confirm` | `{code}` (mã 6 số từ ứng dụng) → `{recoveryCodes: [8 mã]}`. CHỈ hiển thị đúng một lần — bắt người dùng lưu lại. Sai → 401 `INVALID_MFA_CODE`; đã bật → 409 |
+| POST | `/api/v1/auth/mfa/disable` | `{password, code}` (code = TOTP hoặc mã khôi phục) → 204; thu hồi mọi phiên KHÁC. Sai mật khẩu → 400 `REQUEST_REJECTED`; sai mã → 401 `INVALID_MFA_CODE` (cả hai tính vào bộ đếm khóa tạm) |
+
+Bắt buộc với quản trị platform: khi máy chủ cấu hình `classos.security.require-platform-mfa=true`, người có quyền platform mà CHƯA bật MFA gọi bất kỳ `/api/v1/platform/**` nào đều nhận 403 `MFA_ENROLLMENT_REQUIRED` (client chuyển người dùng tới trang thiết lập MFA). Người không có quyền platform vẫn nhận 403 `ACCESS_DENIED` như cũ. Mặc định tắt (dev); phải bật trước production. Cần cấu hình `classos.security.mfa-secret-key` (base64 của 32 byte, tạo bằng `openssl rand -base64 32`) — thiếu khóa thì enroll/confirm trả 500 và bật `require-platform-mfa` mà thiếu khóa sẽ làm ứng dụng không khởi động.
 
 ## Admin Portal (`/api/v1/platform/tenants`) — cần quyền platform
 `GET` (lọc `status`, phân trang), `POST`, `GET /{id}`, `POST /{id}/retry-provision`, `POST /{id}/suspend|reactivate|archive` (body `{reason}` mã cố định). Xem `TenantAdminController`/`TenantAdminIT`.

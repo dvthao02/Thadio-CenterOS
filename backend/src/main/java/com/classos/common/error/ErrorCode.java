@@ -18,6 +18,11 @@ public enum ErrorCode {
 	// Một mã duy nhất cho mọi lý do đăng nhập thất bại (sai mật khẩu, không có tài khoản, đang bị khóa, bị vô hiệu)
 	// để không lộ tài khoản có tồn tại hay không.
 	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "Thông tin đăng nhập không đúng"),
+	// Mật khẩu đúng nhưng tài khoản bật MFA mà request chưa kèm mã: client hiện ô nhập mã rồi gửi lại.
+	MFA_REQUIRED(HttpStatus.UNAUTHORIZED, "Cần mã xác thực hai lớp"),
+	INVALID_MFA_CODE(HttpStatus.UNAUTHORIZED, "Mã xác thực hai lớp không đúng"),
+	// Quản trị platform chưa bật MFA khi hệ thống yêu cầu: phải đăng ký MFA trước khi dùng API platform.
+	MFA_ENROLLMENT_REQUIRED(HttpStatus.FORBIDDEN, "Cần bật xác thực hai lớp để dùng chức năng quản trị"),
 	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Không có quyền thực hiện thao tác này"),
 	CSRF_REJECTED(HttpStatus.FORBIDDEN, "Yêu cầu bị từ chối do thiếu hoặc sai mã CSRF"),
 	SLUG_UNAVAILABLE(HttpStatus.CONFLICT, "Slug không khả dụng"),

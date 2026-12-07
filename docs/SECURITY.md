@@ -1,0 +1,34 @@
+# SECURITY — Hiện trạng bảo mật ClassOS
+
+> Bản nháp theo ủy quyền PO (TASK-026, 2026-12-07). Mô tả **những gì đã triển khai và được test** và **những gì còn thiếu**; không phải threat model đầy đủ, không phải chứng nhận bảo mật, không phải tư vấn pháp lý. Chưa có pentest hay review bảo mật độc lập ngoài review của Codex ở TASK-012 (ADR-019).
+
+## 1. Đã triển khai (kèm bằng chứng test)
+
+| Lĩnh vực | Biện pháp | Test/ADR |
+|---|---|---|
+| Xác thực | Phiên cookie HttpOnly, Secure (mặc định), SameSite=Lax; token chỉ lưu SHA-256; hết hạn trượt 30 ngày/tuyệt đối 90 ngày | `AuthIT`, ADR-009/013 |
+| CSRF | Cookie XSRF + header cho mọi request ghi, kể cả login | `AuthIT` |
+| Mật khẩu | bcrypt, chính sách độ dài/độ mạnh, khóa tạm 15 phút sau 5 lần sai, mọi lý do sai trả cùng một lỗi (không dò được tài khoản) | `AuthIT`, `PasswordPolicyTest` |
+| MFA | TOTP, bắt buộc với quản trị platform khi bật cấu hình | `MfaIT`, `TotpTest`, ADR-021 |
+| Phân quyền | RBAC + data scope kiểm ở backend; phủ định mặc định; mọi endpoint nghiệp vụ phải có annotation quyền | `RbacMatrixIT`, `AuthorizationCoverageIT` |
+| Cách ly tenant | schema-per-tenant, `search_path` theo transaction, fail closed, pool size 1 xen kẽ | `TenantTransactionIT`, `TenantConcurrencyIT`, `TenantContextFailClosedIT`, `TenantAccessIT` (TASK-012), ADR-017/019 |
+| Giới hạn quyền DB | Role migration (DDL) / platform / tenant tách biệt; runtime không có DDL; role tenant bị thu UPDATE/DELETE trên audit | `TenantRoleAdversarialIT` |
+| SQL injection | Chỉ `#{}`; test chặn `${}`; test chặn SQL tenant tự chọn schema | `MapperXmlGuardTest`, `TenantMapperSqlGuardTest` |
+| Audit | Platform: hành động quản trị/thuê bao/quyền/MFA; tenant: tài chính, điều chỉnh điểm danh | `audit_events`, ADR liên quan |
+| Lỗi | Problem Details với mã ổn định + traceId, không lộ stacktrace/SQL | `GlobalExceptionHandlerTest` |
+| Tiền | NUMERIC/BigDecimal, không float; idempotency cho thu tiền | test hóa đơn/phiếu thu (FIN-001…004) |
+| Bí mật | `.env` không commit; role DB riêng; bí mật TOTP mã hóa AES-GCM | `.gitignore`, ADR-021 |
+
+## 2. Rủi ro đã biết và chấp nhận có điều kiện
+
+- **Schema-per-tenant không phải ranh giới cứng:** role `classos_tenant` đọc/ghi được mọi schema tenant nếu SQL tự ghi tên schema. Bù bằng test chặn SQL trong mapper (ADR-019). Nếu yêu cầu cách ly mạnh hơn → ADR riêng (role/database-per-tenant).
+- **Chưa rate limit theo IP** cho login (chỉ khóa theo tài khoản): có thể bị dò nhiều tài khoản chậm. Cần ở reverse proxy trước production.
+- **Chưa xác minh số điện thoại/email** (không có OTP/email): chưa mở đăng ký công khai; tài khoản do nhân viên tạo.
+- **Phụ huynh:** mật khẩu khởi tạo do nhân viên trao tay (Q11 chưa quyết định luồng mời/OTP).
+- **Phiên cũ không bị thu hồi khi bật MFA** (xem ADR-021).
+- **Chuỗi cung ứng:** Maven còn tra hai kho Flyway trả 401 (chưa chặn); chưa quét dependency tự động (chưa có CI); `zxing` mới thêm cần PO xác nhận.
+- **Mã QR/VietQR chưa quét thử bằng app ngân hàng thật.**
+
+## 3. Cần làm trước pilot/production (xem OPS_RUNBOOK §9)
+
+HTTPS + reverse proxy (HSTS, rate limit, giới hạn kích thước request/upload); `classos.security.require-platform-mfa=true` + khóa mã hóa MFA từ secret manager; DB không mở public port; CI có quét dependency; pentest/review độc lập các luồng đăng nhập, phân quyền, thu tiền; quy trình khôi phục tài khoản khi mất MFA; log tập trung đã che PII; sao lưu mã hóa + diễn tập khôi phục máy khác.

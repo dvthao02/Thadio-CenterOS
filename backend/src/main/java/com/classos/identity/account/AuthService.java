@@ -34,11 +34,13 @@ public class AuthService {
 	private final AuthProperties properties;
 	private final Clock clock;
 	private final AuditService auditService;
+	private final MfaService mfaService;
 	/** Băm giả để so sánh khi không có tài khoản, giữ thời gian phản hồi gần như nhau. */
 	private final String dummyHash;
 
 	AuthService(UserMapper userMapper, CredentialMapper credentialMapper, SessionService sessionService,
-			PasswordEncoder passwordEncoder, AuthProperties properties, Clock clock, AuditService auditService) {
+			PasswordEncoder passwordEncoder, AuthProperties properties, Clock clock, AuditService auditService,
+			MfaService mfaService) {
 		this.userMapper = userMapper;
 		this.credentialMapper = credentialMapper;
 		this.sessionService = sessionService;
@@ -46,6 +48,7 @@ public class AuthService {
 		this.properties = properties;
 		this.clock = clock;
 		this.auditService = auditService;
+		this.mfaService = mfaService;
 		this.dummyHash = passwordEncoder.encode("dummy-password-for-timing-only");
 	}
 
@@ -53,7 +56,7 @@ public class AuthService {
 	 * {@code noRollbackFor}: lần đăng nhập sai vẫn phải ghi bộ đếm/khóa dù ném lỗi.
 	 */
 	@Transactional(transactionManager = "platformTransactionManager", noRollbackFor = ApiException.class)
-	public LoginResult login(String identifier, String password) {
+	public LoginResult login(String identifier, String password, String mfaCode) {
 		OffsetDateTime now = OffsetDateTime.now(clock);
 
 		User user = findByIdentifier(identifier)
@@ -82,6 +85,16 @@ public class AuthService {
 			throw invalidCredentials();
 		}
 
+		// Mật khẩu đúng. Tài khoản bật MFA còn phải qua mã thứ hai; mã sai tính vào bộ đếm khóa như mật khẩu sai (6 chữ số dễ dò hơn mật khẩu).
+		if (mfaService.isEnabled(user.getId())) {
+			if (mfaCode == null || mfaCode.isBlank()) {
+				throw new ApiException(ErrorCode.MFA_REQUIRED, "Nhập mã xác thực hai lớp để tiếp tục.");
+			}
+			if (!mfaService.verify(user.getId(), mfaCode)) {
+				credentialMapper.recordFailure(user.getId(), properties.maxFailedLogins(), now.plus(properties.loginLockDuration()));
+				throw new ApiException(ErrorCode.INVALID_MFA_CODE, "Mã xác thực không đúng hoặc đã hết hạn.");
+			}
+		}
 		if (credential.getFailedAttempts() > 0) {
 			credentialMapper.resetFailures(user.getId());
 		}
@@ -120,6 +133,31 @@ public class AuthService {
 
 	private static ApiException wrongCurrentPassword() {
 		return new ApiException(ErrorCode.REQUEST_REJECTED, "Mật khẩu hiện tại không đúng.");
+	}
+
+	/**
+	 * Tắt MFA của chính mình: phải đúng mật khẩu VÀ một mã MFA hợp lệ (phiên bị đánh cắp không đủ để gỡ lớp bảo vệ thứ hai).
+	 * Sai tính vào bộ đếm khóa. Các phiên khác bị thu hồi.
+	 */
+	@Transactional(transactionManager = "platformTransactionManager", noRollbackFor = ApiException.class)
+	public void disableMfa(AuthenticatedUser principal, String password, String mfaCode) {
+		OffsetDateTime now = OffsetDateTime.now(clock);
+		Credential credential = credentialMapper.findByUserId(principal.userId())
+				.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED, "Vui lòng đăng nhập."));
+		if (credential.getLockedUntil() != null && credential.getLockedUntil().isAfter(now)) {
+			matches(password, dummyHash);
+			throw wrongCurrentPassword();
+		}
+		if (!matches(password, credential.getPasswordHash())) {
+			credentialMapper.recordFailure(principal.userId(), properties.maxFailedLogins(), now.plus(properties.loginLockDuration()));
+			throw wrongCurrentPassword();
+		}
+		if (!mfaService.verify(principal.userId(), mfaCode)) {
+			credentialMapper.recordFailure(principal.userId(), properties.maxFailedLogins(), now.plus(properties.loginLockDuration()));
+			throw new ApiException(ErrorCode.INVALID_MFA_CODE, "Mã xác thực không đúng hoặc đã hết hạn.");
+		}
+		mfaService.disable(principal.userId());
+		sessionService.revokeOthers(principal.userId(), principal.sessionId());
 	}
 
 	public void logout(AuthenticatedUser principal) {

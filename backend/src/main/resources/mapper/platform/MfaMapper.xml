@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.identity.account.MfaMapper">
+
+	<select id="findByUserId" resultType="com.classos.identity.account.UserMfa">
+		SELECT user_id, secret_cipher, confirmed_at, last_used_step
+		FROM platform.user_mfa
+		WHERE user_id = #{userId}
+	</select>
+
+	<insert id="insertIfAbsent">
+		INSERT INTO platform.user_mfa (user_id, secret_cipher)
+		VALUES (#{userId}, #{secretCipher})
+		ON CONFLICT (user_id) DO NOTHING
+	</insert>
+
+	<!-- Chỉ thay bí mật CHƯA xác nhận: đã xác nhận thì WHERE chặn (0 dòng), không ghi đè được bí mật đang dùng. -->
+	<update id="replaceUnconfirmed">
+		UPDATE platform.user_mfa
+		SET secret_cipher = #{secretCipher}, last_used_step = 0
+		WHERE user_id = #{userId} AND confirmed_at IS NULL
+	</update>
+
+	<update id="confirm">
+		UPDATE platform.user_mfa
+		SET confirmed_at = #{confirmedAt}, last_used_step = #{step}
+		WHERE user_id = #{userId} AND confirmed_at IS NULL
+	</update>
+
+	<update id="advanceStep">
+		UPDATE platform.user_mfa
+		SET last_used_step = #{step}
+		WHERE user_id = #{userId} AND confirmed_at IS NOT NULL AND last_used_step &lt; #{step}
+	</update>
+
+	<delete id="deleteByUserId">
+		DELETE FROM platform.user_mfa WHERE user_id = #{userId}
+	</delete>
+
+	<delete id="deleteRecoveryCodes">
+		DELETE FROM platform.user_mfa_recovery_codes WHERE user_id = #{userId}
+	</delete>
+
+	<insert id="insertRecoveryCode">
+		INSERT INTO platform.user_mfa_recovery_codes (user_id, code_hash)
+		VALUES (#{userId}, #{codeHash})
+	</insert>
+
+	<update id="useRecoveryCode">
+		UPDATE platform.user_mfa_recovery_codes
+		SET used_at = #{usedAt}
+		WHERE user_id = #{userId} AND code_hash = #{codeHash} AND used_at IS NULL
+	</update>
+
+	<select id="countUnusedRecoveryCodes" resultType="int">
+		SELECT count(*) FROM platform.user_mfa_recovery_codes WHERE user_id = #{userId} AND used_at IS NULL
+	</select>
+
+
+</mapper>

@@ -24,6 +24,8 @@ public abstract class AbstractIntegrationTest {
 		registry.add("classos.db.url", TestPostgres::jdbcUrl);
 		registry.add("classos.db.migration-user", () -> TestPostgres.MIGRATION_USER);
 		registry.add("classos.db.migration-password", () -> TestPostgres.MIGRATION_PW);
+		// Khóa AES-256 giả (32 byte) chỉ dùng cho test, để bật tính năng MFA.
+		registry.add("classos.security.mfa-secret-key", () -> "dGVzdC1tZmEta2V5LTMyLWJ5dGVzLWxvbmctb2shISE=");
 	}
 
 }

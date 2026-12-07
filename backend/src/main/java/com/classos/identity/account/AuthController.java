@@ -50,7 +50,7 @@ class AuthController {
 
 	@PostMapping("/login")
 	ResponseEntity<UserResponse> login(@Valid @RequestBody LoginRequest request) {
-		AuthService.LoginResult result = authService.login(request.identifier(), request.password());
+		AuthService.LoginResult result = authService.login(request.identifier(), request.password(), request.mfaCode());
 		return ResponseEntity.ok()
 				.header(HttpHeaders.SET_COOKIE, sessionCookie(result.session().token(), properties.sessionAbsoluteTimeout()).toString())
 				.body(userConverter.toResponse(result.user()));

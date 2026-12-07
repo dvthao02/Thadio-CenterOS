@@ -69,6 +69,8 @@ Chạy ứng dụng (cần `.env` đã nạp như trên, vì thiếu `CLASSOS_DB
 
 Chạy local qua HTTP (không phải HTTPS) thì phải tắt cờ `Secure` của cookie: `$env:CLASSOS_SECURITY_COOKIE_SECURE = "false"`. Mặc định cờ này bật.
 
+Xác thực hai lớp (TOTP, ADR-021): đặt `CLASSOS_SECURITY_MFA_SECRET_KEY` (base64 của 32 byte, ví dụ `openssl rand -base64 32`) thì mọi tài khoản bật được MFA ở trang Bảo mật tài khoản; thêm `CLASSOS_SECURITY_REQUIRE_PLATFORM_MFA=true` để bắt buộc với quản trị platform (nên bật ở production). Mặc định tắt khi dev.
+
 Tạo tài khoản dev để thử đăng nhập (chưa có đăng ký công khai), chạy một lần rồi tự thoát:
 
 ```powershell
