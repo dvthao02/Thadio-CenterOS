@@ -89,7 +89,7 @@ export interface CheckInResult {
   totalStudents: number;
 }
 
-export type FeePolicyType = "PER_SESSION" | "MONTHLY";
+export type FeePolicyType = "PER_SESSION" | "MONTHLY" | "COURSE" | "PACKAGE";
 export interface FeePolicy {
   id: string;
   name: string;
@@ -97,6 +97,7 @@ export interface FeePolicy {
   amount: string;
   currency: "VND";
   note: string | null;
+  sessionsCount: number | null;
   status: "ACTIVE" | "ARCHIVED";
   createdAt: string;
   updatedAt: string;
@@ -144,7 +145,7 @@ export interface InvoiceDetail extends InvoiceSummary {
   updatedAt: string;
   items: Array<{
     id: string;
-    type: "SESSION_FEE" | "MONTHLY_FEE" | "ADJUSTMENT";
+    type: "SESSION_FEE" | "MONTHLY_FEE" | "COURSE_FEE" | "PACKAGE_FEE" | "ADJUSTMENT";
     enrollmentId: string | null;
     classId: string | null;
     className: string | null;

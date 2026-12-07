@@ -45,6 +45,7 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   NOTHING_TO_BILL: "Không có khoản học phí nào để lập hóa đơn.",
   PAYMENT_EXCEEDS_OUTSTANDING: "Số tiền thu vượt quá số còn phải thu.",
   IDEMPOTENCY_KEY_REUSED: "Yêu cầu thu tiền đã được dùng cho nội dung khác. Hãy tạo khoản thu mới.",
+  PLAN_LIMIT_REACHED: "Đã đạt giới hạn gói: lưu trữ bớt học viên hoặc liên hệ nâng cấp.",
 };
 
 export function getFriendlyErrorMessage(error: unknown): string {

@@ -134,3 +134,37 @@ Chờ cập nhật sau khi chạy `pnpm lint`, `pnpm typecheck`, `pnpm test`, `p
 - `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm test`: đạt 14 test files, 30 tests, exit code 0.
 - Lần chạy test trung gian đã thất bại do dữ liệu thời gian của test chống quét lặp đặt 2 giây nhưng kỳ vọng qua cửa sổ 3 giây: `AssertionError: expected false to be true // Object.is equality`; `Test Files 1 failed | 13 passed (14)`, `Tests 1 failed | 29 passed (30)`. Đã sửa mốc giả lập thành 3,1 giây và chạy lại toàn bộ đạt như trên.
 - Không chạy `pnpm build`, `pnpm dev`, `pnpm install`; không xóa `.next`; không thực hiện thao tác Git thay đổi trạng thái.
+
+## Cập nhật 2026-12-07 — Gói dịch vụ, hạn mức và học phí trọn khóa/combo
+
+### Đã triển khai
+
+- Platform Admin: trang chi tiết tổ chức có khối Thuê bao, hiển thị gói hiệu lực, trạng thái tiếng Việt, ngày hết hạn, số ngày còn lại (tính cả ngày hết hạn), hạn mức học viên và lịch sử. Form kích hoạt/đổi gói đọc danh sách gói từ API, giữ giá dưới dạng chuỗi VND, kiểm tra dùng thử tối đa 90 ngày và xác nhận rõ tác động hạn mức trước khi gửi. Có thao tác ngừng thuê bao với xác nhận; lỗi 400/404/409 có diễn giải thân thiện.
+- Management: banner gói dịch vụ đặt trong layout dùng chung, cảnh báo dùng thử còn tối đa 7 ngày, thông báo gói hết hạn và hiện thanh X/Y học viên; gói không giới hạn không hiện thanh. API trả 403 được ẩn hoàn toàn, không báo lỗi cho người không có quyền.
+- Hạn mức: thêm mới, khôi phục và nhập CSV đều nhận diện `PLAN_LIMIT_REACHED` và hiện khối riêng “Đã đạt giới hạn gói”, hướng dẫn lưu trữ bớt học viên hoặc liên hệ nâng cấp, thay cho lỗi chung.
+- Học phí: type/service/form hỗ trợ `COURSE` (Trọn khóa) và `PACKAGE` (Gói/combo); chỉ `PACKAGE` bắt buộc/gửi `sessionsCount` từ 1–500. Danh sách chính sách và bộ chọn khi gán vào ghi danh hiện nhãn loại và số buổi.
+- Hóa đơn: thêm nhãn tiếng Việt cho `COURSE_FEE`, `PACKAGE_FEE`; cảnh báo `PACKAGE_SESSIONS_EXCEEDED` giải thích rõ hệ thống không tự tính thêm tiền và cần gán gói mới nếu cần.
+- Không thêm dependency; không lưu token/PII trong browser storage; không thay đổi proxy hay hợp đồng tên miền con.
+
+### File thay đổi chính
+
+- Type/service/lỗi: `frontend/src/types/{tenant,management}.ts`, `frontend/src/services/{tenant-service,finance-service}.ts`, `frontend/src/lib/api-error.ts`.
+- Platform: `frontend/src/features/platform/{tenant-detail-view,subscription-panel,subscription-presenter}.tsx` (presenter dùng `.ts`) và test liên quan.
+- Management subscription: `frontend/src/features/management/subscription/{subscription-banner,plan-limit-notice}.tsx` và test; cập nhật `management-shell.tsx` cùng ba luồng học viên tạo/khôi phục/nhập CSV.
+- Finance: `frontend/src/features/management/finance/{fee-policies,invoice-detail,finance-presenter}.*`, cập nhật bộ chọn chính sách trong `classes/class-detail.tsx`, cùng test form/presenter.
+- Test service mới: `frontend/src/services/tenant-service.test.ts`.
+
+### Việc còn lại và phối hợp backend
+
+- Không thêm cột/nhãn thuê bao vào danh sách tổ chức: `GET /api/v1/platform/tenants` hiện không trả `subscriptionState`/gói hiệu lực; gọi endpoint chi tiết cho từng dòng sẽ tạo N request. Nếu cần cột này, backend nên bổ sung các trường tóm tắt vào response danh sách trong một truy vấn.
+- Không có endpoint hoặc mã lỗi bắt buộc nào còn thiếu cho phạm vi đã làm. Chưa chạy tích hợp trình duyệt với backend thật; cần QA thử luồng đổi/ngừng gói và hạn mức bằng tài khoản platform/OWNER/MANAGER trước pilot.
+- Cảnh báo Vitest/Vite về `vitest.config.ts` dùng ESM trong file được nạp CommonJS vẫn còn và không làm test thất bại; không đổi package/config ngoài phạm vi.
+
+### Verification thực tế (lần chạy cuối, 2026-12-07)
+
+- `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm typecheck`: đạt, `tsc --noEmit` exit code 0.
+- `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm lint`: đạt, ESLint `--max-warnings=0` exit code 0.
+- `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm test`: đạt 21 test files, 44 tests, exit code 0.
+- Lần chạy `typecheck` trung gian thất bại với `error TS18047: 'subscription.studentLimit' is possibly 'null'.` tại hai vị trí trong `subscription-banner.tsx`; đã thu hẹp kiểu trực tiếp và chạy lại đạt.
+- Lần chạy test trung gian thất bại `Test Files 1 failed | 20 passed (21)`, `Tests 1 failed | 43 passed (44)` với `TestingLibraryElementError: Unable to find an element with the text: /499\.000 ₫\/tháng/`. Test phát hiện state `<select>` giữ mã `FREE` không có trong danh sách lựa chọn; đã sửa fallback sang gói hợp lệ đầu tiên và chạy lại toàn bộ đạt như trên.
+- Không chạy `pnpm build`, `pnpm dev`, `pnpm install`; không xóa `.next`; không thực hiện thao tác Git thay đổi trạng thái.

@@ -12,6 +12,8 @@ import { getSelectedTenantId } from "@/lib/selected-organization";
 import { commitStudentImport, downloadStudentImportTemplate, previewStudentImport } from "@/services/student-service";
 import type { ImportRowStatus, StudentImportResult } from "@/types/student";
 
+import { isPlanLimitError, PlanLimitNotice } from "../subscription/plan-limit-notice";
+
 const STATUS_LABELS: Record<ImportRowStatus, string> = { OK: "Hợp lệ", DUPLICATE: "Trùng", ERROR: "Lỗi" };
 const STATUS_TONES: Record<ImportRowStatus, string> = { OK: "bg-emerald-50 text-emerald-800", DUPLICATE: "bg-amber-50 text-amber-800", ERROR: "bg-red-50 text-red-800" };
 
@@ -92,7 +94,7 @@ export function StudentImport() {
         <form className="space-y-4" onSubmit={showPreview}>
           <div><label className="mb-2 block text-sm font-semibold" htmlFor="student-csv">Tệp CSV UTF-8</label><input id="student-csv" type="file" accept=".csv,text/csv" className="block min-h-11 w-full rounded-xl border border-slate-300 bg-white p-2 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-cyan-50 file:px-3 file:py-2 file:font-bold file:text-cyan-900" onChange={(event) => void chooseFile(event)} disabled={isReading || isPreviewing || isCommitting} /><p className="mt-2 text-xs text-slate-500">Tối đa 1 MB và 2.000 dòng. Không dùng tệp .xlsx.</p></div>
           {fileName ? <Alert>Đã chọn: <strong>{fileName}</strong>. Nội dung tệp sẽ được gửi trực tiếp dưới dạng <code>text/csv</code>, không phải multipart.</Alert> : null}
-          {error ? <ErrorNotice error={error} /> : null}
+          {error ? isPlanLimitError(error) ? <PlanLimitNotice error={error} /> : <ErrorNotice error={error} /> : null}
           <Button type="submit" disabled={!csv || isReading || isPreviewing || isCommitting}>{isReading ? "Đang đọc tệp…" : isPreviewing ? "Đang xem trước…" : "Xem trước dữ liệu"}</Button>
         </form>
       </Card>

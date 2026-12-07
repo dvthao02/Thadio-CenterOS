@@ -1,10 +1,14 @@
 import { apiRequest } from "@/lib/api-client";
 import type { PageResponse } from "@/types/api";
 import type {
+  ChangeSubscriptionRequest,
   CreateTenantRequest,
   ReasonCode,
+  SubscriptionPlan,
   TenantDetail,
   TenantStatus,
+  TenantSubscriptionDetail,
+  TenantSubscriptionUsage,
   TenantSummary,
 } from "@/types/tenant";
 
@@ -44,4 +48,32 @@ export function retryProvision(id: string): Promise<TenantDetail> {
   return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(id)}/retry-provision`, {
     method: "POST",
   });
+}
+
+export function listSubscriptionPlans(): Promise<SubscriptionPlan[]> {
+  return apiRequest("/api/v1/platform/plans");
+}
+
+export function getTenantSubscription(id: string): Promise<TenantSubscriptionDetail> {
+  return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(id)}/subscription`);
+}
+
+export function changeTenantSubscription(
+  id: string,
+  request: ChangeSubscriptionRequest,
+): Promise<TenantSubscriptionDetail> {
+  return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(id)}/subscription`, {
+    method: "PUT",
+    body: request,
+  });
+}
+
+export function cancelTenantSubscription(id: string): Promise<TenantSubscriptionDetail> {
+  return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(id)}/subscription/cancel`, {
+    method: "POST",
+  });
+}
+
+export function getTenantSubscriptionUsage(tenantId: string): Promise<TenantSubscriptionUsage> {
+  return apiRequest(`/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription`);
 }

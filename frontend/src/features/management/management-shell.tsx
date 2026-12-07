@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import { PortalShell, type PortalNavItem } from "@/components/portal-shell";
 import { useSelectedMembership } from "@/hooks/use-selected-membership";
 
+import { SubscriptionBanner } from "./subscription/subscription-banner";
+
 const nav: Array<PortalNavItem & { permission?: string }> = [
   { href: "/manage", label: "Tổng quan" },
   { href: "/manage/students", label: "Học viên", permission: "student.read" },
@@ -21,5 +23,5 @@ const nav: Array<PortalNavItem & { permission?: string }> = [
 export function ManagementShell({ children }: { children: ReactNode }) {
   const { membership, isLoading } = useSelectedMembership();
   const items = isLoading || !membership ? nav : nav.filter((item) => !item.permission || membership.permissions.includes(item.permission));
-  return <PortalShell portalName="Management Portal" navItems={items}>{children}</PortalShell>;
+  return <PortalShell portalName="Management Portal" navItems={items}><SubscriptionBanner />{children}</PortalShell>;
 }

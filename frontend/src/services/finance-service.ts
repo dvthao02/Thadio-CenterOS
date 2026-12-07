@@ -10,7 +10,7 @@ export function listFeePolicies(tenantId: string, options: { status?: string; ty
   Object.entries(options).forEach(([key, value]) => { if (value) search.set(key, value); });
   return apiRequest(tenantPath(tenantId, `/fee-policies?${search}`));
 }
-export function createFeePolicy(tenantId: string, input: { name: string; type: FeePolicyType; amount: string; note?: string }): Promise<FeePolicy> {
+export function createFeePolicy(tenantId: string, input: { name: string; type: FeePolicyType; amount: string; note?: string; sessionsCount?: number }): Promise<FeePolicy> {
   return apiRequest(tenantPath(tenantId, "/fee-policies"), { method: "POST", body: input });
 }
 export function listInvoices(tenantId: string, options: { studentId?: string; period?: string; status?: string; paymentStatus?: string; page?: number } = {}): Promise<PageResponse<InvoiceSummary>> {
