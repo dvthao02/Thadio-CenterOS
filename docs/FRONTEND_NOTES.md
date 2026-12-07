@@ -97,3 +97,40 @@ Chờ cập nhật sau khi chạy `pnpm lint`, `pnpm typecheck`, `pnpm test`, `p
 - `pnpm typecheck`: đạt.
 - `pnpm lint`: đạt sau khi sửa một lỗi `react-hooks/set-state-in-effect` ở loading state Learning Portal.
 - `pnpm test`: đạt 11 test files, 23 tests. Vitest có cảnh báo cấu hình Vite ESM/CJS mang tính chuẩn bị cho phiên bản tương lai, không làm test thất bại.
+
+## Cập nhật 2026-12-07 — Điểm danh, học phí, VietQR và dashboard
+
+### Đã triển khai
+
+- Lớp học: danh sách/tìm/lọc/tạo lớp; chi tiết lớp có trạng thái, giáo viên được phân công, ghi danh/kết thúc ghi danh, gán chính sách học phí, lịch buổi học, tạo và hủy buổi có lý do.
+- Điểm danh mobile-first: bảng học viên với bốn nút trạng thái lớn, ghi chú, tiến độ, lưu tạm, chỉ cho chốt khi đủ, hiển thị lỗi 409; buổi đã chốt chỉ hiện chức năng điều chỉnh và lý do với membership có `attendance.adjust`, lỗi 403 vẫn do backend quyết định và được hiển thị thân thiện.
+- Điểm danh QR: thẻ QR trong chi tiết học viên, in bằng CSS `@media print`, đổi mã có xác nhận; màn quét dùng `BarcodeDetector` + `getUserMedia`, không thêm dependency, fallback nhập mã thủ công, chặn cùng mã liên tiếp trong 3 giây, hiển thị `alreadyMarked` và tiến độ từ backend.
+- Học phí: chính sách học phí, gán cho ghi danh; danh sách hóa đơn lọc kỳ/trạng thái/thanh toán, tạo nháp hàng loạt, chi tiết dòng phí/cảnh báo tính lại, phát hành có xác nhận cảnh báo, điều chỉnh và hủy.
+- Phiếu thu: ghi nhận tiền mặt/chuyển khoản, tự phân bổ hoặc chọn hóa đơn, hủy có lý do. `Idempotency-Key` sinh bằng `crypto.randomUUID()` cho một nội dung khoản thu và được giữ nguyên khi thử lại sau lỗi; đổi nội dung sẽ sinh khóa mới.
+- Tiền VND tiếp tục là chuỗi số nguyên ở mọi type/form/service; frontend không dùng số thực JavaScript để tính học phí, công nợ hay phân bổ.
+- Báo cáo công nợ: tổng hợp, bảng chi tiết và tải CSV qua API client có cookie.
+- VietQR: cài đặt tài khoản ngân hàng với danh sách BIN phổ biến có cảnh báo cần đối chiếu NAPAS; chỉ membership có `settings.manage` thấy nút lưu. Chi tiết hóa đơn Management và hóa đơn Learning còn nợ có QR, thông tin chuyển khoản, số tiền và nhắc mở lại sau khi thu thêm; 409 được diễn giải thân thiện.
+- Dashboard `/manage`: học viên ACTIVE, lớp ACTIVE, buổi hôm nay và tổng còn phải thu; từng API 403 được ẩn độc lập. Menu Management lọc theo permission đã biết từ membership.
+- Không thêm dependency, không lưu token/PII trong browser storage, không thay đổi proxy hay hợp đồng tên miền con.
+
+### File thay đổi chính
+
+- Type/service: `frontend/src/types/management.ts`, `student.ts`, `learning.ts`; `frontend/src/services/class-service.ts`, `finance-service.ts`, `settings-service.ts`, cùng phần mở rộng student/learning service.
+- Feature: `frontend/src/features/management/{classes,attendance,finance,settings}`, `dashboard.tsx`, `management-shell.tsx`, thẻ QR học viên; mở rộng `frontend/src/features/learning/learning-child-panels.tsx`.
+- Route: trang thật dưới `frontend/src/app/(management)/manage/` cho classes, attendance, tuition, invoices, payments, reports/receivables và settings/bank-account; dashboard và layout Management được cập nhật.
+- Nền tảng/test: `frontend/src/hooks/use-selected-membership.ts`, `frontend/src/lib/{api-error,utils}.ts`, CSS in thẻ; test service tài chính/lớp và logic quét QR thuần.
+
+### Việc còn lại và phối hợp backend
+
+- Chưa chạy kiểm thử tích hợp trình duyệt với backend thật hoặc ba tài khoản demo; phiên này chỉ kiểm thử mock và giữ nguyên dev server dùng chung theo yêu cầu.
+- Chưa phát hiện endpoint/trường/mã lỗi nào cần backend bổ sung so với `docs/API_CONTRACT.md`.
+- Cần Product Owner/QA thử camera trên Chrome Android thật, quyền camera HTTPS/localhost, in thẻ và luồng VietQR với ứng dụng ngân hàng trước pilot.
+- Cảnh báo Vitest/Vite về `vitest.config.ts` dùng ESM trong file đang được nạp CommonJS vẫn còn; đây là cảnh báo chuẩn bị cho major tương lai, không làm test thất bại. Không đổi cấu hình/package trong phạm vi này.
+
+### Verification thực tế (lần chạy cuối, 2026-12-07)
+
+- `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm typecheck`: đạt, `tsc --noEmit` exit code 0.
+- `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm lint`: đạt, ESLint `--max-warnings=0` exit code 0.
+- `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm test`: đạt 14 test files, 30 tests, exit code 0.
+- Lần chạy test trung gian đã thất bại do dữ liệu thời gian của test chống quét lặp đặt 2 giây nhưng kỳ vọng qua cửa sổ 3 giây: `AssertionError: expected false to be true // Object.is equality`; `Test Files 1 failed | 13 passed (14)`, `Tests 1 failed | 29 passed (30)`. Đã sửa mốc giả lập thành 3,1 giây và chạy lại toàn bộ đạt như trên.
+- Không chạy `pnpm build`, `pnpm dev`, `pnpm install`; không xóa `.next`; không thực hiện thao tác Git thay đổi trạng thái.

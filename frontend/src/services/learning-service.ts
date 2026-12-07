@@ -6,6 +6,7 @@ import type {
   LearningPayment,
   LearningScheduleResponse,
   LearningInvoice,
+  LearningPaymentQr,
 } from "@/types/learning";
 
 function learningPath(tenantId: string, path: string): string {
@@ -36,4 +37,12 @@ export function getLearningInvoice(tenantId: string, studentId: string, invoiceI
 
 export function listLearningPayments(tenantId: string, studentId: string): Promise<{ items: LearningPayment[] }> {
   return apiRequest(learningPath(tenantId, `/children/${encodeURIComponent(studentId)}/payments`));
+}
+
+export function getLearningPaymentQr(tenantId: string, studentId: string, invoiceId: string): Promise<LearningPaymentQr> {
+  return apiRequest(learningPath(tenantId, `/children/${encodeURIComponent(studentId)}/invoices/${encodeURIComponent(invoiceId)}/payment-qr`));
+}
+
+export function learningPaymentQrImageUrl(tenantId: string, studentId: string, invoiceId: string): string {
+  return learningPath(tenantId, `/children/${encodeURIComponent(studentId)}/invoices/${encodeURIComponent(invoiceId)}/payment-qr.svg`);
 }

@@ -28,3 +28,16 @@ export function toLocalDateInput(date: Date): string {
   const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 }
+
+export function isIntegerVndAmount(value: string, options: { allowNegative?: boolean } = {}): boolean {
+  return (options.allowNegative ? /^-?\d+$/ : /^\d+$/).test(value.trim());
+}
+
+export function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}

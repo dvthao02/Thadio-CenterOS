@@ -67,3 +67,10 @@ export interface StudentImportResult {
     className: string | null;
   }>;
 }
+
+export interface StudentCheckInCode {
+  studentId: string;
+  studentName: string;
+  code: string;
+  payload: string;
+}

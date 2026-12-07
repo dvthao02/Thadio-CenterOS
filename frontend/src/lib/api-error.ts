@@ -41,6 +41,10 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   PASSWORD_CONFIRMATION_MISMATCH: "Mật khẩu nhập lại chưa khớp.",
   CSV_TOO_LARGE: "Tệp CSV vượt quá giới hạn 1 MB.",
   CSV_READ_FAILED: "Không thể đọc tệp đã chọn. Hãy chọn lại tệp CSV UTF-8.",
+  RESOURCE_CONFLICT: "Dữ liệu đã thay đổi. Hãy tải lại và thử lại.",
+  NOTHING_TO_BILL: "Không có khoản học phí nào để lập hóa đơn.",
+  PAYMENT_EXCEEDS_OUTSTANDING: "Số tiền thu vượt quá số còn phải thu.",
+  IDEMPOTENCY_KEY_REUSED: "Yêu cầu thu tiền đã được dùng cho nội dung khác. Hãy tạo khoản thu mới.",
 };
 
 export function getFriendlyErrorMessage(error: unknown): string {

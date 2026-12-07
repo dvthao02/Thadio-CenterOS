@@ -74,3 +74,14 @@ export interface LearningPayment {
   recordedAt: string;
   allocations: Array<{ invoiceId: string; invoiceNumber: string; amount: string }>;
 }
+
+export interface LearningPaymentQr {
+  invoiceId: string;
+  invoiceNumber: string;
+  amount: string;
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+  transferNote: string;
+  payload: string;
+}

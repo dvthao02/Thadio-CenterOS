@@ -9,6 +9,7 @@ import type {
   StudentGuardian,
   StudentImportResult,
   StudentInput,
+  StudentCheckInCode,
 } from "@/types/student";
 
 function tenantPath(tenantId: string, path: string): string {
@@ -90,4 +91,16 @@ export function commitStudentImport(tenantId: string, csv: string, skipInvalid: 
     body: csv,
     bodyType: "text",
   });
+}
+
+export function getStudentCheckInCode(tenantId: string, studentId: string): Promise<StudentCheckInCode> {
+  return apiRequest(tenantPath(tenantId, `/students/${encodeURIComponent(studentId)}/check-in-code`));
+}
+
+export function rotateStudentCheckInCode(tenantId: string, studentId: string): Promise<StudentCheckInCode> {
+  return apiRequest(tenantPath(tenantId, `/students/${encodeURIComponent(studentId)}/check-in-code/rotate`), { method: "POST" });
+}
+
+export function studentCheckInQrUrl(tenantId: string, studentId: string): string {
+  return tenantPath(tenantId, `/students/${encodeURIComponent(studentId)}/check-in-qr.svg`);
 }

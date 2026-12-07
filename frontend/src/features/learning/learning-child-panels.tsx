@@ -1,5 +1,7 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- VietQR là SVG xác thực cùng origin, cần tải trực tiếp bằng cookie. */
+
 import { useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
@@ -9,10 +11,13 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDate, formatDateTime, formatVndAmount, toLocalDateInput } from "@/lib/utils";
+import { ApiError } from "@/lib/api-error";
 import {
   getLearningAttendance,
   getLearningInvoice,
   getLearningSchedule,
+  getLearningPaymentQr,
+  learningPaymentQrImageUrl,
   listLearningInvoices,
   listLearningPayments,
 } from "@/services/learning-service";
@@ -26,6 +31,7 @@ import type {
   LearningPayment,
   LearningScheduleResponse,
   PaymentStatus,
+  LearningPaymentQr,
 } from "@/types/learning";
 
 const SESSION_LABELS: Record<ClassSessionStatus, string> = { SCHEDULED: "Sắp học", COMPLETED: "Đã hoàn thành", CANCELLED: "Đã hủy" };
@@ -143,6 +149,7 @@ function InvoiceDetail({ detail }: { detail: LearningInvoiceDetail }) {
 
 function InvoiceCard({ tenantId, studentId, invoice }: { tenantId: string; studentId: string; invoice: LearningInvoice }) {
   const [detail, setDetail] = useState<LearningInvoiceDetail>();
+  const [paymentQr, setPaymentQr] = useState<LearningPaymentQr>();
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(false);
   async function toggleDetail() {
@@ -152,12 +159,20 @@ function InvoiceCard({ tenantId, studentId, invoice }: { tenantId: string; stude
     catch (reason) { setError(reason); }
     finally { setIsLoading(false); }
   }
+  async function showPaymentQr() {
+    setIsLoading(true); setError(undefined);
+    try { setPaymentQr(await getLearningPaymentQr(tenantId, studentId, invoice.id)); }
+    catch (reason) { setError(reason); }
+    finally { setIsLoading(false); }
+  }
   return (
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3"><div><p className="font-bold">{invoice.invoiceNumber}</p><p className="mt-1 text-sm text-slate-500">Kỳ từ {formatDate(invoice.periodStart)}</p></div><span className={`rounded-full px-2 py-1 text-xs font-bold ${paymentTone(invoice.paymentStatus)}`}>{PAYMENT_LABELS[invoice.paymentStatus]}</span></div>
       <dl className="mt-4 grid grid-cols-2 gap-2 text-sm"><div><dt className="text-slate-500">Phải thu</dt><dd className="font-bold">{formatVndAmount(invoice.payableTotal)}</dd></div><div><dt className="text-slate-500">Còn lại</dt><dd className="font-bold text-red-800">{formatVndAmount(invoice.outstandingTotal)}</dd></div></dl>
       <Button variant="secondary" className="mt-4 w-full" onClick={() => void toggleDetail()} disabled={isLoading}>{isLoading ? "Đang tải…" : detail ? "Ẩn chi tiết" : "Xem chi tiết"}</Button>
-      {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}{detail ? <InvoiceDetail detail={detail} /> : null}
+      {invoice.paymentStatus !== "PAID" ? <Button className="mt-2 w-full" onClick={() => void showPaymentQr()} disabled={isLoading}>{paymentQr ? "Cập nhật VietQR" : "Thanh toán bằng VietQR"}</Button> : null}
+      {error ? <div className="mt-3">{error instanceof ApiError && error.status === 409 ? <Alert>Trung tâm chưa cấu hình tài khoản nhận tiền hoặc hóa đơn không còn khoản phải thu.</Alert> : <ErrorNotice error={error} />}</div> : null}{detail ? <InvoiceDetail detail={detail} /> : null}
+      {paymentQr ? <div className="mt-3 rounded-xl border border-cyan-200 bg-cyan-50 p-3"><img className="mx-auto aspect-square w-56 rounded-lg bg-white p-2" src={learningPaymentQrImageUrl(tenantId, studentId, invoice.id)} alt={`Mã QR thanh toán ${paymentQr.invoiceNumber}`} /><dl className="mt-3 space-y-1 text-sm"><div className="flex justify-between gap-3"><dt>Số tiền</dt><dd className="font-bold">{formatVndAmount(paymentQr.amount)}</dd></div><div className="flex justify-between gap-3"><dt>Người nhận</dt><dd className="font-bold text-right">{paymentQr.accountName}</dd></div><div className="flex justify-between gap-3"><dt>Số tài khoản</dt><dd>{paymentQr.accountNumber}</dd></div><div className="flex justify-between gap-3"><dt>Nội dung</dt><dd className="font-mono font-bold">{paymentQr.transferNote}</dd></div></dl><p className="mt-3 text-xs text-amber-900">Hãy mở lại mã để cập nhật số tiền nếu đã thanh toán một phần.</p></div> : null}
     </Card>
   );
 }
