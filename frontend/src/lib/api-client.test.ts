@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { apiRequest } from "./api-client";
+import { PLATFORM_MFA_REQUIRED_EVENT, apiRequest } from "./api-client";
 
 describe("apiRequest", () => {
   beforeEach(() => {
@@ -71,5 +71,23 @@ describe("apiRequest", () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("phát tín hiệu chuyển tới thiết lập MFA khi request platform bị chặn", async () => {
+    const listener = vi.fn();
+    window.addEventListener(PLATFORM_MFA_REQUIRED_EVENT, listener);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json(
+          { title: "Forbidden", status: 403, code: "MFA_ENROLLMENT_REQUIRED" },
+          { status: 403, headers: { "content-type": "application/problem+json" } },
+        ),
+      ),
+    );
+
+    await expect(apiRequest("/api/v1/platform/tenants")).rejects.toMatchObject({ code: "MFA_ENROLLMENT_REQUIRED" });
+    expect(listener).toHaveBeenCalledTimes(1);
+    window.removeEventListener(PLATFORM_MFA_REQUIRED_EVENT, listener);
   });
 });

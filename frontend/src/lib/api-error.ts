@@ -26,6 +26,9 @@ export class ApiError extends Error {
 const FRIENDLY_MESSAGES: Record<string, string> = {
   INVALID_CREDENTIALS:
     "Thông tin đăng nhập chưa đúng hoặc tài khoản đang bị khóa tạm thời. Hãy kiểm tra lại hoặc thử sau 15 phút.",
+  MFA_REQUIRED: "Tài khoản này cần mã xác thực hai lớp để đăng nhập.",
+  INVALID_MFA_CODE: "Mã xác thực không đúng, đã được dùng hoặc đã hết hạn. Vui lòng nhập mã khác.",
+  MFA_ENROLLMENT_REQUIRED: "Tài khoản quản trị cần bật xác thực hai lớp để tiếp tục.",
   UNAUTHENTICATED: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
   PORTAL_ACCESS_DENIED: "Tài khoản này không có quyền vào cổng này. Hãy dùng đúng địa chỉ cổng của bạn (admin., center. hoặc parent.).",
   ACCESS_DENIED: "Bạn không có quyền thực hiện thao tác này.",

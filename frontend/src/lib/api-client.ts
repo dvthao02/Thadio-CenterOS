@@ -4,6 +4,7 @@ import type { ProblemDetails } from "@/types/api";
 const CSRF_COOKIE_NAME = "XSRF-TOKEN";
 const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+export const PLATFORM_MFA_REQUIRED_EVENT = "classos:platform-mfa-required";
 
 export interface ApiRequestOptions extends Omit<RequestInit, "body"> {
   body?: unknown;
@@ -101,7 +102,12 @@ async function sendRequest(path: string, options: ApiRequestOptions = {}): Promi
   }
 
   if (!response.ok) {
-    throw await createApiError(response);
+    const error = await createApiError(response);
+    const isPlatformRequest = path === "/api/v1/platform" || path.startsWith("/api/v1/platform/");
+    if (isPlatformRequest && error.status === 403 && error.code === "MFA_ENROLLMENT_REQUIRED" && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent(PLATFORM_MFA_REQUIRED_EVENT));
+    }
+    throw error;
   }
   return response;
 }

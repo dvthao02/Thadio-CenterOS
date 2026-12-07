@@ -27,7 +27,12 @@ export function PortalShell({
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
           <Brand compact />
           <span className="text-sm font-semibold text-slate-700">{portalName}</span>
-          <LogoutButton />
+          <div className="flex items-center gap-1">
+            <Link href="/account/security" className="min-h-11 rounded-lg px-2 py-3 text-xs font-semibold text-slate-700 hover:bg-slate-100" aria-label="Bảo mật tài khoản">
+              Bảo mật
+            </Link>
+            <LogoutButton />
+          </div>
         </header>
         <main className="mx-auto max-w-2xl p-4">{children}</main>
         <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-slate-200 bg-white p-2" aria-label={`Điều hướng ${portalName}`}>
@@ -55,6 +60,9 @@ export function PortalShell({
           ))}
         </nav>
         <div className="mt-4 border-t border-slate-200 pt-4 md:mt-8">
+          <Link href="/account/security" className="mb-2 flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+            Bảo mật tài khoản
+          </Link>
           <LogoutButton />
         </div>
       </aside>

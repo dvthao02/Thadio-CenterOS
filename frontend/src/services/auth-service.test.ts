@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api-error";
 import type { Membership, UserProfile } from "@/types/auth";
 
-import { resolveLandingPath } from "./auth-service";
+import { confirmMfa, disableMfa, enrollMfa, getMfaStatus, login, resolveLandingPath } from "./auth-service";
 
 const apiRequest = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api-client", () => ({ apiRequest }));
@@ -41,5 +41,31 @@ describe("resolveLandingPath", () => {
 
   it("tài khoản không có quyền gì bị từ chối", async () => {
     await expect(resolveLandingPath(user, [])).rejects.toMatchObject({ code: "PORTAL_ACCESS_DENIED" });
+  });
+});
+
+describe("dịch vụ MFA", () => {
+  beforeEach(() => apiRequest.mockReset());
+
+  it("gửi mfaCode tùy chọn khi đăng nhập", async () => {
+    apiRequest.mockResolvedValue({ id: "u1" });
+    await login({ identifier: "demo@example.test", password: "secret", mfaCode: "123456" });
+    expect(apiRequest).toHaveBeenCalledWith("/api/v1/auth/login", {
+      method: "POST",
+      body: { identifier: "demo@example.test", password: "secret", mfaCode: "123456" },
+    });
+  });
+
+  it("gọi đúng bốn hợp đồng quản lý MFA", async () => {
+    apiRequest.mockResolvedValue({});
+    await getMfaStatus();
+    await enrollMfa();
+    await confirmMfa("123456");
+    await disableMfa("mat-khau", "ABCDE-FGHIJ");
+
+    expect(apiRequest).toHaveBeenNthCalledWith(1, "/api/v1/auth/mfa");
+    expect(apiRequest).toHaveBeenNthCalledWith(2, "/api/v1/auth/mfa/enroll", { method: "POST", body: {} });
+    expect(apiRequest).toHaveBeenNthCalledWith(3, "/api/v1/auth/mfa/confirm", { method: "POST", body: { code: "123456" } });
+    expect(apiRequest).toHaveBeenNthCalledWith(4, "/api/v1/auth/mfa/disable", { method: "POST", body: { password: "mat-khau", code: "ABCDE-FGHIJ" } });
   });
 });

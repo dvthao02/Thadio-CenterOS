@@ -1,7 +1,7 @@
 import { apiRequest } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-error";
 import { PORTAL_HOME, type Portal } from "@/lib/portal";
-import type { LoginRequest, Membership, UserProfile } from "@/types/auth";
+import type { LoginRequest, Membership, MfaConfirmation, MfaEnrollment, MfaStatus, UserProfile } from "@/types/auth";
 import { PLATFORM_TENANT_READ, hasPlatformPermission } from "@/types/auth";
 
 export function login(request: LoginRequest): Promise<UserProfile> {
@@ -25,6 +25,22 @@ export function changePassword(currentPassword: string, newPassword: string): Pr
     method: "POST",
     body: { currentPassword, newPassword },
   });
+}
+
+export function getMfaStatus(): Promise<MfaStatus> {
+  return apiRequest<MfaStatus>("/api/v1/auth/mfa");
+}
+
+export function enrollMfa(): Promise<MfaEnrollment> {
+  return apiRequest<MfaEnrollment>("/api/v1/auth/mfa/enroll", { method: "POST", body: {} });
+}
+
+export function confirmMfa(code: string): Promise<MfaConfirmation> {
+  return apiRequest<MfaConfirmation>("/api/v1/auth/mfa/confirm", { method: "POST", body: { code } });
+}
+
+export function disableMfa(password: string, code: string): Promise<void> {
+  return apiRequest<void>("/api/v1/auth/mfa/disable", { method: "POST", body: { password, code } });
 }
 
 /** Vai trò nhân viên = bất kỳ role nào ngoài GUARDIAN; người giám hộ chỉ vào Learning Portal. */

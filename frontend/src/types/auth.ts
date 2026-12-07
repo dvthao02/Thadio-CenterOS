@@ -18,6 +18,22 @@ export interface Membership {
 export interface LoginRequest {
   identifier: string;
   password: string;
+  mfaCode?: string;
+}
+
+export interface MfaStatus {
+  enabled: boolean;
+  recoveryCodesLeft: number;
+}
+
+export interface MfaEnrollment {
+  secret: string;
+  otpauthUri: string;
+  qrSvg: string;
+}
+
+export interface MfaConfirmation {
+  recoveryCodes: string[];
 }
 
 export const PLATFORM_TENANT_READ = "platform.tenant.read";

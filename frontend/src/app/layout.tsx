@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { PlatformMfaRedirect } from "@/components/platform-mfa-redirect";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +15,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="vi">
-      <body>{children}</body>
+      <body>
+        <PlatformMfaRedirect />
+        {children}
+      </body>
     </html>
   );
 }

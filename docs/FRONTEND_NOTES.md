@@ -168,3 +168,35 @@ Chờ cập nhật sau khi chạy `pnpm lint`, `pnpm typecheck`, `pnpm test`, `p
 - Lần chạy `typecheck` trung gian thất bại với `error TS18047: 'subscription.studentLimit' is possibly 'null'.` tại hai vị trí trong `subscription-banner.tsx`; đã thu hẹp kiểu trực tiếp và chạy lại đạt.
 - Lần chạy test trung gian thất bại `Test Files 1 failed | 20 passed (21)`, `Tests 1 failed | 43 passed (44)` với `TestingLibraryElementError: Unable to find an element with the text: /499\.000 ₫\/tháng/`. Test phát hiện state `<select>` giữ mã `FREE` không có trong danh sách lựa chọn; đã sửa fallback sang gói hợp lệ đầu tiên và chạy lại toàn bộ đạt như trên.
 - Không chạy `pnpm build`, `pnpm dev`, `pnpm install`; không xóa `.next`; không thực hiện thao tác Git thay đổi trạng thái.
+
+## Cập nhật 2026-12-07 — Xác thực hai lớp TOTP (TASK-026 frontend)
+
+### Đã triển khai
+
+- Login dùng chung cho ba cổng hỗ trợ hai bước: khi nhận `MFA_REQUIRED`, giữ `identifier` và `password` trong React state, khóa hai trường cũ và hiện ô “Mã xác thực” hỗ trợ TOTP hoặc mã khôi phục. `INVALID_MFA_CODE` hiển thị tại trường mã; nút “Quay lại” trở về bước thông tin đăng nhập mà không xóa mật khẩu.
+- Thêm trang dùng chung `/account/security`, nằm ngoài route riêng của từng portal nên hoạt động tự nhiên trên `admin.`, `center.` và `parent.`. `PortalShell` dùng chung đặt link “Bảo mật tài khoản” cho cả ba shell; trang vẫn được bọc `PortalGuard`.
+- Trang bảo mật tải trạng thái MFA, enroll và confirm TOTP, hiển thị QR qua `next/image` bằng `data:image/svg+xml` chỉ khi chuỗi backend bắt đầu đúng bằng `<svg`, hiển thị bí mật base32 theo nhóm bốn ký tự và có sao chép.
+- Sau confirm, tám mã khôi phục chỉ nằm trong state của trang, có sao chép tất cả và tải `.txt` bằng `Blob`; nút đóng bị khóa đến khi người dùng xác nhận đã lưu. Mã được xóa khỏi state khi đóng và toàn bộ state bị hủy khi rời trang; không dùng localStorage/sessionStorage.
+- Luồng tắt MFA yêu cầu mật khẩu `type=password`, mã TOTP/mã khôi phục và checkbox xác nhận. Phản hồi 400 hiện lỗi riêng tại mật khẩu; 401 `INVALID_MFA_CODE` hiện lỗi riêng tại mã. Thành công xóa các trường nhạy cảm khỏi state.
+- API client dùng chung nhận diện mọi request `/api/v1/platform/**` bị 403 `MFA_ENROLLMENT_REQUIRED`, phát sự kiện cho root redirector chuyển tới `/account/security?reason=platform-mfa`; trang hiển thị thông báo bắt buộc MFA. Bổ sung thông báo tiếng Việt cho `MFA_REQUIRED`, `INVALID_MFA_CODE`, `MFA_ENROLLMENT_REQUIRED`.
+- Không log hoặc lưu storage mật khẩu, TOTP, bí mật enroll hay mã khôi phục. Không thêm dependency.
+
+### File thay đổi chính
+
+- Auth/type/service: `frontend/src/types/auth.ts`, `frontend/src/services/auth-service.ts`, `frontend/src/features/auth/login-form.tsx`, `frontend/src/features/auth/account-security.tsx` và test tương ứng.
+- Route/shell: `frontend/src/app/(account)/account/security/page.tsx`, `frontend/src/components/portal-shell.tsx`.
+- Xử lý bắt buộc MFA platform: `frontend/src/lib/api-client.ts`, `frontend/src/lib/api-error.ts`, `frontend/src/components/platform-mfa-redirect.tsx`, `frontend/src/app/layout.tsx` và test tương ứng.
+
+### Việc còn lại và phối hợp backend
+
+- Không phát hiện endpoint, trường hoặc mã lỗi nào cần backend bổ sung so với mục TASK-026 trong `docs/API_CONTRACT.md`.
+- Chưa chạy tích hợp trình duyệt với backend thật theo ràng buộc giữ nguyên dev server. Cần QA bằng ứng dụng Authenticator thật cho ba cổng: quét QR, thử lệch thời gian/mã dùng lại, dùng một mã khôi phục để login hoặc tắt MFA, tải tệp và xác nhận tài khoản platform bị chuyển hướng khi cấu hình bắt buộc MFA bật.
+- Đường dẫn `/account/security` là lựa chọn frontend đã chốt cho màn hình dùng chung ba host; không cần thay đổi proxy vì đường dẫn này không thuộc portal khác.
+
+### Verification thực tế (lần chạy cuối, 2026-12-07)
+
+- `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm typecheck`: đạt, `tsc --noEmit`, exit code 0.
+- `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm lint`: đạt, ESLint `--max-warnings=0`, exit code 0.
+- `COREPACK_HOME=D:\classOS\frontend\.corepack; corepack pnpm test`: đạt 23 test files, 55 tests, exit code 0. Cảnh báo Vite ESM/CJS đã có từ trước vẫn xuất hiện và không làm test thất bại.
+- Lần chạy lint trung gian thất bại với `react-hooks/set-state-in-effect` tại `account-security.tsx:64:10` và một warning `@next/next/no-img-element`; đã đổi tải trạng thái ban đầu sang callback bất đồng bộ trong effect, dùng `next/image`, rồi chạy lại toàn bộ đạt như trên.
+- Không chạy `pnpm build`, `pnpm dev`, `pnpm install`; không xóa `.next`; không thực hiện thao tác Git thay đổi trạng thái.
