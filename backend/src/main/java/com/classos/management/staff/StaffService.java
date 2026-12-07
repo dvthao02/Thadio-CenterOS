@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
+import com.classos.identity.account.IdentifierNormalizer;
 import com.classos.identity.account.User;
 import com.classos.identity.account.UserService;
 import com.classos.identity.membership.MembershipService;
@@ -56,8 +57,28 @@ public class StaffService {
 		if (request.teacherId() != null && !roles.contains(TenantRole.TEACHER)) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Chỉ gắn hồ sơ giáo viên cho tài khoản có role TEACHER.");
 		}
-		User user = userService.findActiveByIdentifier(request.identifier().strip())
-				.orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy tài khoản với email/số điện thoại này."));
+		String identifier = request.identifier().strip();
+		User user = userService.findActiveByIdentifier(identifier).orElse(null);
+		boolean created = false;
+		if (user == null) {
+			if (request.initialPassword() == null || request.initialPassword().isBlank()) {
+				throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
+						"Chưa có tài khoản với email/số điện thoại này. Gửi kèm initialPassword để tạo tài khoản mới.");
+			}
+			if (request.teacherId() != null) {
+				// Kiểm tra hồ sơ giáo viên TRƯỚC khi tạo tài khoản để không để lại tài khoản mồ côi khi hồ sơ không gắn được.
+				linkService.requireLinkable(request.teacherId(), null);
+			}
+			boolean email = IdentifierNormalizer.looksLikeEmail(identifier);
+			String name = request.displayName() != null && !request.displayName().isBlank() ? request.displayName().strip() : identifier;
+			try {
+				user = userService.createUser(email ? identifier : null, email ? null : identifier, name, request.initialPassword());
+			}
+			catch (DuplicateKeyException e) {
+				throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Email/số điện thoại này vừa được đăng ký bởi yêu cầu khác. Hãy thử lại.");
+			}
+			created = true;
+		}
 		if (request.teacherId() != null) {
 			linkService.requireLinkable(request.teacherId(), user.getId());
 		}
@@ -65,7 +86,7 @@ public class StaffService {
 		if (request.teacherId() != null) {
 			linkOrRollback(tenantId, user.getId(), request.teacherId());
 		}
-		log.info("Thêm nhân sự: tenantId={} userId={} roles={} teacherId={}", tenantId, user.getId(), roles, request.teacherId());
+		log.info("Thêm nhân sự: tenantId={} userId={} roles={} teacherId={} newAccount={}", tenantId, user.getId(), roles, request.teacherId(), created);
 		return get(tenantId, user.getId());
 	}
 

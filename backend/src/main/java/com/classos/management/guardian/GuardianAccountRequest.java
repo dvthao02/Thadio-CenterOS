@@ -9,4 +9,11 @@ import jakarta.validation.constraints.Size;
  */
 public record GuardianAccountRequest(@NotBlank @Size(max = 254) String identifier, @Size(max = 100) String displayName,
 		@Size(max = 72) String initialPassword) {
+
+	/** Không để mật khẩu khởi tạo lọt vào log khi ai đó in đối tượng này. */
+	@Override
+	public String toString() {
+		return "GuardianAccountRequest[identifier=***, initialPassword=***]";
+	}
+
 }

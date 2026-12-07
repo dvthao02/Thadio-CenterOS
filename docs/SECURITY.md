@@ -22,7 +22,7 @@
 ## 2. Rủi ro đã biết và chấp nhận có điều kiện
 
 - **Schema-per-tenant không phải ranh giới cứng:** role `classos_tenant` đọc/ghi được mọi schema tenant nếu SQL tự ghi tên schema. Bù bằng test chặn SQL trong mapper (ADR-019). Nếu yêu cầu cách ly mạnh hơn → ADR riêng (role/database-per-tenant).
-- **Chưa rate limit theo IP** cho login (chỉ khóa theo tài khoản): có thể bị dò nhiều tài khoản chậm. Cần ở reverse proxy trước production.
+- **Rate limit đăng nhập theo IP** có trong ứng dụng (`LoginRateLimitFilter`, mặc định 30 lần/phút/IP, 429 `RATE_LIMITED`) nhưng bộ đếm nằm trong bộ nhớ một tiến trình: chạy nhiều bản API thì mỗi bản đếm riêng, và phía sau reverse proxy phải bật `trust-forwarded-for` đúng cách (client tự khai được header này). Vẫn nên đặt thêm giới hạn ở reverse proxy; chưa giới hạn các endpoint khác (`/auth/mfa/*`, đổi mật khẩu).
 - **Chưa xác minh số điện thoại/email** (không có OTP/email): chưa mở đăng ký công khai; tài khoản do nhân viên tạo.
 - **Phụ huynh:** mật khẩu khởi tạo do nhân viên trao tay (Q11 chưa quyết định luồng mời/OTP).
 - **Phiên cũ không bị thu hồi khi bật MFA** (xem ADR-021).
@@ -31,4 +31,4 @@
 
 ## 3. Cần làm trước pilot/production (xem OPS_RUNBOOK §9)
 
-HTTPS + reverse proxy (HSTS, rate limit, giới hạn kích thước request/upload); `classos.security.require-platform-mfa=true` + khóa mã hóa MFA từ secret manager; DB không mở public port; CI có quét dependency; pentest/review độc lập các luồng đăng nhập, phân quyền, thu tiền; quy trình khôi phục tài khoản khi mất MFA; log tập trung đã che PII; sao lưu mã hóa + diễn tập khôi phục máy khác.
+HTTPS + reverse proxy (HSTS, rate limit tầng proxy, giới hạn kích thước request/upload, đặt `CLASSOS_SECURITY_TRUST_FORWARDED_FOR=true` chỉ khi API không mở trực tiếp ra Internet); `classos.security.require-platform-mfa=true` + khóa mã hóa MFA từ secret manager; DB không mở public port; CI có quét dependency; pentest/review độc lập các luồng đăng nhập, phân quyền, thu tiền; quy trình khôi phục tài khoản khi mất MFA; log tập trung đã che PII; sao lưu mã hóa + diễn tập khôi phục máy khác.

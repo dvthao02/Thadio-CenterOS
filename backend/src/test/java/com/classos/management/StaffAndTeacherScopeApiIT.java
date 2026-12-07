@@ -68,6 +68,34 @@ class StaffAndTeacherScopeApiIT extends AbstractTenantIT {
 	}
 
 	@Test
+	@DisplayName("OWNER tạo luôn tài khoản cho nhân sự mới bằng mật khẩu khởi tạo: đăng nhập được, gắn hồ sơ giáo viên; mật khẩu yếu 400; hồ sơ đã gắn 409 và không để lại tài khoản mồ côi")
+	void shouldCreateAccountWhenAddingMember() throws Exception {
+		String teacherId = ownerA.post(base(a) + "/teachers", "{\"fullName\":\"Thầy Minh\"}").json("$.id");
+
+		assertThat(ownerA.post(members(a), "{\"identifier\":\"thay.minh@example.com\",\"roles\":[\"TEACHER\"],\"initialPassword\":\"ngan\"}").status()).isEqualTo(400);
+		assertThat(TestPostgres.scalar("SELECT count(*) FROM platform.users WHERE email = 'thay.minh@example.com'")).isEqualTo(0L);
+
+		Response added = ownerA.post(members(a), "{\"identifier\":\"Thay.Minh@Example.com\",\"roles\":[\"TEACHER\"],\"teacherId\":\"" + teacherId
+				+ "\",\"displayName\":\"Thầy Minh\",\"initialPassword\":\"" + PASSWORD + "\"}");
+		assertThat(added.status()).isEqualTo(201);
+		assertThat(added.<String>json("$.email")).isEqualTo("thay.minh@example.com");
+		assertThat(added.<String>json("$.displayName")).isEqualTo("Thầy Minh");
+		assertThat(added.<String>json("$.teacherId")).isEqualTo(teacherId);
+		assertThat(added.body()).doesNotContain(PASSWORD);
+		assertThat(loggedIn("thay.minh@example.com").get(base(a) + "/branches").status()).isEqualTo(200);
+
+		// Hồ sơ đã gắn tài khoản khác: từ chối TRƯỚC khi tạo tài khoản mới.
+		assertThat(ownerA.post(members(a), "{\"identifier\":\"khac@example.com\",\"roles\":[\"TEACHER\"],\"teacherId\":\"" + teacherId
+				+ "\",\"initialPassword\":\"" + PASSWORD + "\"}").status()).isEqualTo(409);
+		assertThat(TestPostgres.scalar("SELECT count(*) FROM platform.users WHERE email = 'khac@example.com'")).isEqualTo(0L);
+
+		// Tài khoản đã có thì initialPassword bị bỏ qua (không đổi mật khẩu người khác).
+		newUser("co.san@example.com", "Có sẵn");
+		assertThat(ownerA.post(members(a), "{\"identifier\":\"co.san@example.com\",\"roles\":[\"ACCOUNTANT\"],\"initialPassword\":\"mat-khau-moi-999\"}").status()).isEqualTo(201);
+		assertThat(loggedIn("co.san@example.com").get(base(a) + "/branches").status()).isEqualTo(200);
+	}
+
+	@Test
 	@DisplayName("Dữ liệu sai: tài khoản không tồn tại 404, role GUARDIAN/trống 400, teacherId mà không có role TEACHER 400, hồ sơ giáo viên của tổ chức khác 404")
 	void shouldValidateAddMember() throws Exception {
 		newUser("nv@example.com", "Nhân viên");
