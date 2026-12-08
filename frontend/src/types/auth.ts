@@ -41,3 +41,4 @@ export const PLATFORM_BILLING_MANAGE = "platform.billing.manage";
 export const PLATFORM_SETTINGS_MANAGE = "platform.settings.manage";
 export const PLATFORM_BACKUP_MANAGE = "platform.backup.manage";
 export const PLATFORM_SUPPORT_MANAGE = "platform.support.manage";
+export const PLATFORM_DIAGNOSTICS_MANAGE = "platform.diagnostics.manage";

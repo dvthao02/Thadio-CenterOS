@@ -23,6 +23,7 @@ public enum AuditAction {
 	SESSIONS_REVOKED("user.sessions_revoked", "user"),
 	MFA_RESET("user.mfa_reset", "user"),
 	PLATFORM_ADMIN_GRANTED("platform_admin.granted", "user"),
+	PLATFORM_ADMIN_REVOKED("platform_admin.revoked", "user"),
 	PASSWORD_CHANGED("user.password_changed", "user"),
 	PASSWORD_LINK_ISSUED("user.password_link_issued", "user"),
 	PASSWORD_RESET_BY_LINK("user.password_reset_by_link", "user"),

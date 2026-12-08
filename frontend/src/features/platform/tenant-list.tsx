@@ -12,12 +12,13 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDate, formatDateTime } from "@/lib/utils";
-import { listTenants } from "@/services/tenant-service";
+import { changeTenantStatus, listTenants } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_TENANT_MANAGE } from "@/types/auth";
-import { TENANT_STATUSES, type TenantListItem, type TenantSort, type TenantStatus } from "@/types/tenant";
+import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_MANAGE } from "@/types/auth";
+import { TENANT_STATUSES, type ReasonCode, type TenantListItem, type TenantSort, type TenantStatus } from "@/types/tenant";
 
 import { usePlatformPermission } from "./platform-access";
+import { ReasonConfirm } from "./reason-confirm";
 import { statusTone, TENANT_STATUS_LABELS } from "./tenant-presenter";
 
 function ownerLabel(tenant: TenantListItem): string {
@@ -32,9 +33,18 @@ function planLabel(tenant: TenantListItem): string {
   return tenant.endsOn ? `${tenant.planName} · ${kind} đến ${formatDate(tenant.endsOn)}` : `${tenant.planName} · ${kind}`;
 }
 
+const STATUS_REASONS: { value: ReasonCode; label: string }[] = [
+  { value: "NON_PAYMENT", label: "Chưa thanh toán" },
+  { value: "REQUESTED_BY_OWNER", label: "Theo yêu cầu của chủ" },
+  { value: "POLICY_VIOLATION", label: "Vi phạm chính sách" },
+  { value: "OTHER", label: "Lý do khác" },
+];
+
 export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatus | "" }) {
   const [status, setStatus] = useState<TenantStatus | "">(initialStatus);
   const [sort, setSort] = useState<TenantSort>("NEWEST");
+  const [changing, setChanging] = useState<TenantListItem>();
+  const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
@@ -110,6 +120,22 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
         </div>
       </Card>
 
+      {changing ? (
+        <ReasonConfirm
+          key={changing.id}
+          title={`${changing.status === "ACTIVE" ? "Tạm khóa" : "Mở lại"} ${changing.name}`}
+          reasons={STATUS_REASONS}
+          onCancel={() => setChanging(undefined)}
+          onConfirm={async (reason) => {
+            await changeTenantStatus(changing.id, changing.status === "ACTIVE" ? "suspend" : "reactivate", reason);
+            setChanging(undefined);
+            await load();
+          }}
+        >
+          {changing.status === "ACTIVE" ? "Mọi người của trung tâm mất quyền truy cập ngay. Dữ liệu giữ nguyên." : "Người của trung tâm đăng nhập và làm việc lại được."}
+        </ReasonConfirm>
+      ) : null}
+
       <div className="mt-5" aria-live="polite">
         {isLoading ? <Spinner label="Đang tải danh sách trung tâm" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
@@ -131,7 +157,15 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
                     <td>{planLabel(tenant)}</td>
                     <td><Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge></td>
                     <td>{formatDateTime(tenant.updatedAt)}</td>
-                    <td className="ui-num"><Link className="ui-link" href={`/platform/tenants/${tenant.id}`}>Xem chi tiết</Link></td>
+                    <td className="ui-num">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Link className="ui-link" href={`/platform/tenants/${tenant.id}`}>Xem chi tiết</Link>
+                        {canBill && tenant.status !== "ARCHIVED" ? <Link className="ui-link" href={`/platform/payments/new?tenant=${tenant.id}`}>Ghi thu</Link> : null}
+                        {canManage && (tenant.status === "ACTIVE" || tenant.status === "SUSPENDED") ? (
+                          <Button variant="ghost" size="sm" onClick={() => setChanging(tenant)}>{tenant.status === "ACTIVE" ? "Tạm khóa" : "Mở lại"}</Button>
+                        ) : null}
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

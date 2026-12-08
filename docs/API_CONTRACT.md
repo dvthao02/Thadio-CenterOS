@@ -197,3 +197,25 @@ Hạn mức học viên: thêm học viên (`POST /students`), khôi phục họ
 | GET | `/support-cases?status=&tenantId=` và `/support-cases/{id}` | `platform.support.manage` | Việc chưa xong lên trước |
 | POST | `/support-cases`, `/support-cases/{id}/notes` | `platform.support.manage` | Ghi chú chỉ thêm |
 | PATCH | `/support-cases/{id}` | `platform.support.manage` | `{status: OPEN|IN_PROGRESS|DONE, version}` |
+
+## Chăm hạn, doanh thu, người dùng và theo dõi lỗi (2026-12-08, tiền tố `/api/v1/platform`)
+
+`confirmation` = `{password, mfaCode?}` của người đang thao tác; sai → 400 `REQUEST_REJECTED`.
+
+| Method | Đường dẫn | Quyền | Ghi chú |
+|---|---|---|---|
+| GET | `/tenants/{id}/fee-reminder?planCode=&months=` | `platform.billing.manage` | Tin nhắc phí và `qrSvg` (VietQR; null khi chưa khai tài khoản nhận). Không gửi tin tự động |
+| GET | `/revenue?months=1..36` | `platform.billing.manage` | `{totalAmount, payments, months[], plans[]}`; tháng không thu vẫn có dòng 0 |
+| PUT | `/settings/bank-account` | `platform.settings.manage` | `{bankBin, bankName, accountNumber, accountName, version}`; `version` dùng chung với `/settings` |
+| POST | `/users` | `platform.user.manage` | `{identifier, displayName}` → 201 `{account, passwordLink}`, `no-store` |
+| POST | `/admins` | `platform.user.manage` | `{identifier, displayName?, confirmation}`; chỉ tài khoản mới hoặc không thuộc trung tâm nào |
+| POST | `/admins/{userId}/remove` | `platform.user.manage` | `{confirmation}`; không gỡ chính mình; thu hồi phiên |
+| POST | `/tenants/{id}/owners` | `platform.tenant.manage` | `{identifier, displayName?, confirmation}` → `{tenant, passwordLink}`; trung tâm lưu trữ bị từ chối |
+| POST | `/tenants/{id}/owners/{userId}/remove` | `platform.tenant.manage` | `{confirmation}`; giữ ít nhất một chủ |
+| GET | `/errors?status=&source=&q=&page=&size=` | `platform.diagnostics.manage` | `q` 32 ký tự hex được hiểu là traceId |
+| GET | `/errors/{id}` | `platform.diagnostics.manage` | Nhóm lỗi và các lần xảy ra gần nhất |
+| POST | `/errors/{id}/status` | `platform.diagnostics.manage` | `{status: OPEN|RESOLVED|IGNORED}`; lỗi đã xử lý mà tái diễn sẽ mở lại |
+
+`POST /api/v1/client-errors` (mọi tài khoản đã đăng nhập, cần CSRF): `{type?, message, stack?, path?, traceId?}` → 204; quá 10 lần/phút bị bỏ qua.
+
+Danh sách thuê bao nay trả thêm `planCode`; `/settings` trả thêm bốn trường ngân hàng; `/system/health` trả thêm `server`, `requests`, `pools`, `openErrors`, `lastBackupAt`.

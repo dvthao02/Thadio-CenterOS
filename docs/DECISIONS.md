@@ -232,3 +232,16 @@ Reviewer đọc mã (không chạy test) và nêu 5 phát hiện; kết luận c
 - **Quyết định:** API chỉ ghi yêu cầu vào `platform.backup_runs`; worker (tiến trình duy nhất giữ credential `classos_migration`) chạy `pg_dump`. Web không tải tệp, không khôi phục, không thấy đường dẫn.
 - **Lý do:** tệp chứa toàn bộ dữ liệu cá nhân của mọi trung tâm; một tài khoản quản trị bị chiếm không được kéo theo mất cả dữ liệu.
 - **Đánh đổi:** worker làm thêm việc; thiếu retention, mã hóa, bản sao ngoài máy; chỉ `backup.ps1` + `restore-check.ps1` mới chứng minh khôi phục được.
+
+## ADR-024 — Theo dõi lỗi nội bộ và Developer Console (2026-12-08)
+
+- Trạng thái: Product Owner yêu cầu Developer Console và truy vết lỗi; cách làm dưới đây do trợ lý chọn trong phạm vi đó.
+- **Quyết định:** mọi dòng log mức ERROR của API và worker, cùng lỗi giao diện gửi về `/api/v1/client-errors`, được gom nhóm vào `platform.error_events` / `error_occurrences`. Chỉ quyền `platform.diagnostics.manage` xem được. Không thêm dịch vụ hay dependency ngoài.
+- **Lý do:** một máy, chưa có hạ tầng giám sát; dữ liệu lỗi có thể chứa thông tin cá nhân nên không gửi ra bên thứ ba.
+- **Đánh đổi:** database lỗi thì không ghi được (vẫn còn log tệp); ghi bất đồng bộ, hàng đợi đầy thì bỏ; che dữ liệu nhạy cảm theo mẫu, không bảo đảm tuyệt đối; stack trace giao diện bản build đã bị nén; số liệu request nằm trong bộ nhớ, mất khi khởi động lại; không cảnh báo chủ động.
+
+## ADR-025 — Quản lý tài khoản, chủ trung tâm và quản trị từ web (2026-12-08)
+
+- Trạng thái: Product Owner chọn gói "Quản lý người dùng". Thay đổi một phần ADR-015 (trước đây quản trị platform chỉ được cấp bằng lệnh).
+- **Quyết định:** quản trị tạo được tài khoản, thêm/gỡ chủ trung tâm và thêm/gỡ quản trị. Bốn việc cấp hoặc gỡ quyền phải nhập lại mật khẩu (và mã hai lớp nếu đã bật); sai được tính vào giới hạn thử. Tài khoản đang thuộc trung tâm không làm quản trị; tài khoản quản trị không làm chủ trung tâm; không tự gỡ mình; trung tâm luôn còn ít nhất một chủ, hệ thống luôn còn một quản trị. Mật khẩu chỉ do người dùng tự đặt qua link một lần. Mọi việc ghi audit.
+- **Rủi ro chấp nhận cần Product Owner biết:** một quản trị (hoặc người chiếm được phiên **và** mật khẩu) thêm được một tài khoản do mình giữ làm chủ trung tâm rồi đọc dữ liệu học viên. Điều này nới nguyên tắc "platform admin không mặc định đọc hồ sơ học viên" (AGENTS §5.1). Hiện chỉ có audit để phát hiện; chưa báo cho chủ cũ. Khi có email/SMS nên gửi thông báo cho chủ trung tâm, và bật bắt buộc MFA cho quản trị ở production.

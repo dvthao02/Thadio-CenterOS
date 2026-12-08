@@ -13,15 +13,19 @@ import { Spinner } from "@/components/ui/spinner";
 import { formatDate } from "@/lib/utils";
 import { getPlatformSettings, listSubscriptions } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
+import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
 import type { SubscriptionFilter, SubscriptionOverviewItem } from "@/types/tenant";
 
+import { FeeReminderPanel } from "./fee-reminder-panel";
 import { usePlatformPermission } from "./platform-access";
+import { SubscriptionActions } from "./subscription-actions";
 import { SUBSCRIPTION_STATE_LABELS, subscriptionStateTone } from "./subscription-presenter";
 
 export function SubscriptionList({ initialState = "" }: { initialState?: SubscriptionFilter | "" }) {
   const canView = usePlatformPermission(PLATFORM_TENANT_READ);
   const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
+  const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
+  const [reminding, setReminding] = useState<string>();
   const [state, setState] = useState<SubscriptionFilter | "">(initialState);
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<PageResponse<SubscriptionOverviewItem>>();
@@ -72,6 +76,8 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
         </select>
       </Card>
 
+      {reminding ? <FeeReminderPanel key={reminding} tenantId={reminding} onClose={() => setReminding(undefined)} /> : null}
+
       <div className="mt-5" aria-live="polite">
         {isLoading ? <Spinner label="Đang tải đăng ký gói" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
@@ -83,7 +89,7 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
           <div className="ui-table-wrap mt-3">
             <table className="ui-table">
               <thead>
-                <tr><th>Trung tâm</th><th>Gói</th><th>Tình trạng</th><th>Hết hạn</th><th>Liên hệ</th>{canBill ? <th>Thu tiền</th> : null}</tr>
+                <tr><th>Trung tâm</th><th>Gói</th><th>Tình trạng</th><th>Hết hạn</th><th>Liên hệ</th>{canBill || canManage ? <th>Thao tác</th> : null}</tr>
               </thead>
               <tbody>
                 {result.items.map((item) => (
@@ -102,7 +108,7 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
                       {item.contactName ? <span className="block">{item.contactName}</span> : null}
                       {item.contactPhone ? <a className="ui-link" href={`tel:${item.contactPhone.replace(/[^+0-9]/g, "")}`}>{item.contactPhone}</a> : <span className="text-muted">Chưa có số</span>}
                     </td>
-                    {canBill ? <td><Link className="ui-link" href={`/platform/payments/new?tenant=${item.tenantId}`}>Ghi thu</Link></td> : null}
+                    {canBill || canManage ? <td><SubscriptionActions item={item} onRemind={setReminding} onChanged={() => void load()} /></td> : null}
                   </tr>
                 ))}
               </tbody>

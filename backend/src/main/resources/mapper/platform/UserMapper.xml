@@ -46,6 +46,10 @@
 		FOR UPDATE OF u
 	</select>
 
+	<delete id="deletePlatformRoles">
+		DELETE FROM platform.user_platform_roles WHERE user_id = #{userId}
+	</delete>
+
 	<insert id="insertPlatformRole">
 		INSERT INTO platform.user_platform_roles (user_id, role_code)
 		VALUES (#{userId}, #{roleCode})

@@ -30,9 +30,27 @@ import jakarta.validation.Valid;
 public class SaasPaymentController {
 
 	private final SaasPaymentService service;
+	private final FeeReminderService reminders;
+	private final RevenueService revenue;
 
-	SaasPaymentController(SaasPaymentService service) {
+	SaasPaymentController(SaasPaymentService service, FeeReminderService reminders, RevenueService revenue) {
 		this.service = service;
+		this.reminders = reminders;
+		this.revenue = revenue;
+	}
+
+	@GetMapping("/tenants/{id}/fee-reminder")
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	public SubscriptionResponses.FeeReminder reminder(@PathVariable("id") UUID id,
+			@RequestParam(name = "planCode", required = false) String planCode,
+			@RequestParam(name = "months", defaultValue = "1") int months) {
+		return reminders.compose(id, planCode, months);
+	}
+
+	@GetMapping("/revenue")
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	public SubscriptionResponses.Revenue revenue(@RequestParam(name = "months", defaultValue = "12") int months) {
+		return revenue.report(months);
 	}
 
 	@GetMapping("/payments")

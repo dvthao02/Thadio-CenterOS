@@ -71,4 +71,5 @@ export const PLATFORM_PERMISSION_LABELS: Record<string, string> = {
   "platform.settings.manage": "Sửa giá, hạn mức gói và dùng thử",
   "platform.backup.manage": "Xem lịch sử và yêu cầu sao lưu",
   "platform.support.manage": "Ghi và xử lý sổ hỗ trợ",
+  "platform.diagnostics.manage": "Xem và xử lý lỗi kỹ thuật",
 };

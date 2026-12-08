@@ -5,9 +5,12 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.classos.audit.AuditAction;
+import com.classos.audit.AuditService;
 import com.classos.audit.ReasonCode;
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
@@ -15,6 +18,7 @@ import com.classos.common.persistence.LikeTerms;
 import com.classos.common.web.PageResponse;
 import com.classos.identity.account.AccountControlService;
 import com.classos.identity.account.PasswordLinkService;
+import com.classos.identity.account.User;
 import com.classos.identity.account.UserService;
 import com.classos.identity.account.UserStatus;
 import com.classos.identity.membership.MembershipService;
@@ -36,9 +40,11 @@ class AccountSupportService {
 	private final AccountControlService accountControl;
 	private final AccountDirectoryMapper directory;
 	private final Clock clock;
+	private final AuditService auditService;
 
 	AccountSupportService(UserService userService, MembershipService membershipService, PasswordLinkService passwordLinkService,
-			AccountControlService accountControl, AccountDirectoryMapper directory, Clock clock) {
+			AccountControlService accountControl, AccountDirectoryMapper directory, Clock clock, AuditService auditService) {
+		this.auditService = auditService;
 		this.userService = userService;
 		this.membershipService = membershipService;
 		this.passwordLinkService = passwordLinkService;
@@ -116,6 +122,62 @@ class AccountSupportService {
 			throw conflict("Không đặt lại mật khẩu của tài khoản quản trị platform bằng link.");
 		}
 		return passwordLinkService.issue(userId, actorUserId);
+	}
+
+	/** Tạo tài khoản chưa thuộc trung tâm nào; người dùng tự đặt mật khẩu bằng link. */
+	@Transactional(transactionManager = "platformTransactionManager")
+	CreatedAccount create(String identifier, String displayName, UUID actorUserId) {
+		User user = createUser(identifier, displayName);
+		return new CreatedAccount(get(user.getId(), actorUserId), passwordLinkService.issue(user.getId(), actorUserId));
+	}
+
+	/** Quản trị dùng tài khoản riêng: tài khoản đang thuộc trung tâm không được cấp (role platform và tenant không lẫn nhau). */
+	@Transactional(transactionManager = "platformTransactionManager")
+	CreatedAccount addPlatformAdmin(String identifier, String displayName, UUID actorUserId) {
+		var existing = userService.findActiveByIdentifier(identifier);
+		if (existing.isPresent()) {
+			AccountRow account = find(existing.get().getId());
+			if (account.isHasPlatformRole()) {
+				throw conflict("Tài khoản này đã là quản trị.");
+			}
+			if (account.getTenantCount() > 0) {
+				throw conflict("Tài khoản này đang thuộc một trung tâm. Hãy dùng email riêng cho quản trị.");
+			}
+			userService.grantPlatformAdmin(existing.get().getId());
+			return new CreatedAccount(get(existing.get().getId(), actorUserId), null);
+		}
+		if (displayName == null || displayName.isBlank()) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Chưa có tài khoản này. Nhập tên để tạo tài khoản quản trị mới.");
+		}
+		User user = createUser(identifier, displayName);
+		userService.grantPlatformAdmin(user.getId());
+		// Cấp link trực tiếp ở đây, chỉ lúc tạo: sau đó không ai cấp được link cho tài khoản quản trị nữa.
+		return new CreatedAccount(get(user.getId(), actorUserId), passwordLinkService.issue(user.getId(), actorUserId));
+	}
+
+	@Transactional(transactionManager = "platformTransactionManager")
+	AccountDetailResponse removePlatformAdmin(UUID userId, UUID actorUserId) {
+		findOther(userId, actorUserId);
+		// Khóa danh sách quản trị: hai người cùng gỡ nhau thì chỉ một bên làm được, luôn còn ít nhất một quản trị hoạt động.
+		if (!accountControl.lockActivePlatformAdmins().contains(actorUserId)) {
+			throw conflict("Tài khoản của bạn không còn là quản trị đang hoạt động.");
+		}
+		if (!userService.revokePlatformAdmin(userId)) {
+			throw conflict("Tài khoản này không phải quản trị.");
+		}
+		accountControl.revokeSessions(userId, ReasonCode.OTHER);
+		return get(userId, actorUserId);
+	}
+
+	private User createUser(String identifier, String displayName) {
+		try {
+			User user = userService.createAwaitingPassword(identifier, displayName);
+			auditService.record(AuditAction.USER_CREATED, user.getId(), null, null, null, null);
+			return user;
+		}
+		catch (DuplicateKeyException ex) {
+			throw conflict("Email hoặc số điện thoại này đã thuộc một tài khoản khác.");
+		}
 	}
 
 	private AccountRow find(UUID userId) {

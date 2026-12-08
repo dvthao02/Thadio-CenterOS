@@ -86,7 +86,7 @@ public class SubscriptionService implements TenantPlan {
 
 	private List<SubscriptionOverviewItem> items(String filter, LocalDate today, int limit, long offset) {
 		return mapper.overview(filter, today, expiringUntil(today), limit, offset).stream()
-				.map(row -> new SubscriptionOverviewItem(row.tenantId, row.tenantName, row.slug, row.tenantStatus, row.planName, row.state, row.endsOn,
+				.map(row -> new SubscriptionOverviewItem(row.tenantId, row.tenantName, row.slug, row.tenantStatus, row.planCode, row.planName, row.state, row.endsOn,
 						row.endsOn == null || row.endsOn.isBefore(today) ? null : ChronoUnit.DAYS.between(today, row.endsOn) + 1,
 						row.contactName, row.contactPhone))
 				.toList();

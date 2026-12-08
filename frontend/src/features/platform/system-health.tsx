@@ -45,6 +45,46 @@ function WorkerStatus({ worker }: { worker: Health["worker"] }) {
   );
 }
 
+const gigabytes = (bytes: number) => `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+
+function ServerStatus({ health }: { health: Health }) {
+  const { server, requests, pools } = health;
+  const waiting = pools.reduce((sum, pool) => sum + pool.waiting, 0);
+  const isDiskLow = server.diskTotalBytes > 0 && server.diskFreeBytes / server.diskTotalBytes < 0.1;
+  return (
+    <>
+      <h2 className="mt-5">Máy chủ API</h2>
+      <div className="mt-3 grid gap-3 md:grid-cols-4">
+        <Card className="p-4">
+          <h3 className="text-sm text-muted">Phiên bản</h3>
+          <p className="mt-2 font-semibold break-all">{server.appVersion}</p>
+          <p className="text-sm text-muted">Chạy từ {formatDateTime(server.startedAt)}</p>
+        </Card>
+        <Card className="p-4">
+          <h3 className="text-sm text-muted">Request từ lúc chạy</h3>
+          <p className="mt-2 text-2xl font-semibold">{requests.total}</p>
+          <p className="text-sm text-muted">{requests.serverErrors} lỗi máy chủ · {requests.clientErrors} bị từ chối</p>
+          <p className="text-sm text-muted">95% trả lời trong {requests.p95Millis ?? 0} ms · {requests.slow} chậm quá 1 giây</p>
+        </Card>
+        <Card className="p-4">
+          <h3 className="text-sm text-muted">Bộ nhớ và đĩa</h3>
+          <p className="mt-2 text-sm">RAM của ứng dụng {gigabytes(server.memoryUsedBytes)} / {gigabytes(server.memoryMaxBytes)}</p>
+          <p className={`text-sm ${isDiskLow ? "text-danger font-semibold" : ""}`}>Đĩa còn {gigabytes(server.diskFreeBytes)} / {gigabytes(server.diskTotalBytes)}</p>
+        </Card>
+        <Card className="p-4">
+          <h3 className="text-sm text-muted">Kết nối database</h3>
+          {pools.map((pool) => <p key={pool.name} className="mt-1 text-sm">{pool.name}: {pool.active} đang dùng / {pool.max}</p>)}
+          {waiting ? <p className="text-sm font-semibold text-danger">{waiting} yêu cầu đang chờ kết nối</p> : null}
+        </Card>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-4 text-sm">
+        <Link className={`ui-link ${health.openErrors ? "font-semibold text-danger" : ""}`} href="/platform/errors">{health.openErrors} loại lỗi đang mở</Link>
+        <Link className="ui-link" href="/platform/backup">{health.lastBackupAt ? `Sao lưu thành công gần nhất ${formatDateTime(health.lastBackupAt)}` : "Chưa có bản sao lưu thành công nào"}</Link>
+      </div>
+    </>
+  );
+}
+
 export function SystemHealth() {
   const canView = usePlatformPermission(PLATFORM_TENANT_READ);
   const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
@@ -107,6 +147,8 @@ export function SystemHealth() {
           <Card className="p-4"><h2 className="text-sm text-muted">Trung tâm tạo lỗi</h2><p className={`mt-2 text-2xl font-semibold ${health.jobs.failed ? "text-danger" : ""}`}>{health.jobs.failed}</p></Card>
         </div>
       ) : null}
+
+      {health ? <ServerStatus health={health} /> : null}
 
       {jobs ? (
         <>

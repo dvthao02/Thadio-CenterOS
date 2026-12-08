@@ -91,11 +91,21 @@ Script: kiểm SHA-256 → khôi phục vào database tạm `classos_restore_che
 ## 7. Giám sát (hiện có / chưa có)
 
 - Có: trang System Health (worker còn sống không, việc tạo database) và trang Database (phiên bản từng trung tâm) trong Admin Portal; `/actuator/health` (public, dùng cho kiểm tra sống), log kèm `traceId` trong lỗi Problem Details, bảng `platform.audit_events` / `audit_events` từng tenant.
-- Chưa có: thu thập metric, cảnh báo tự động (trang System Health phải mở ra mới thấy), dashboard giám sát, gom log tập trung, cảnh báo dung lượng đĩa/DB. Đề xuất tối thiểu khi lên server: uptime check ngoài + cảnh báo đầy đĩa + cảnh báo `backup.ps1` thất bại.
+- Developer Console (`/platform/errors`): lỗi ERROR của API, worker và lỗi giao diện, gom nhóm, tìm theo traceId, nút Copy Error Report (ADR-024). Giữ 50 lần gần nhất mỗi nhóm.
+- Mỗi request `/api/` có một dòng log truy cập kèm `traceId`, `userId`, `tenantId`; 5xx và chậm trên 1 giây ghi WARN. Profile `prod` ghi log JSON (ECS).
+- Phiên bản ứng dụng trong báo cáo lỗi lấy từ `classos.app-version`, nếu không có thì phiên bản và giờ build.
+- System Health có thêm bộ nhớ, đĩa, số request/lỗi/p95 (từ lúc khởi động, một tiến trình) và pool kết nối.
+- Chưa có: lưu metric theo thời gian, cảnh báo tự động (phải mở trang mới thấy), gom log tập trung, cảnh báo dung lượng đĩa/DB. Đề xuất tối thiểu khi lên server: uptime check ngoài + cảnh báo đầy đĩa + cảnh báo `backup.ps1` thất bại.
+
+### Quay lại bản trước
+
+1. Sao lưu và khôi phục thử (mục 3, 4) **trước** khi migrate.
+2. Migration chỉ tiến, không có script lùi. Hai migration V021, V022 chỉ thêm bảng, cột và quyền nên jar cũ vẫn chạy được với schema mới: dừng API/worker, chạy lại jar của commit trước.
+3. Chỉ khôi phục database khi dữ liệu đã hỏng; khôi phục làm mất mọi ghi nhận sau thời điểm sao lưu.
 
 ## 8. Xử lý sự cố (khung tối thiểu)
 
-1. **Xác định:** triệu chứng, thời điểm, tenant bị ảnh hưởng, `traceId`.
+1. **Xác định:** triệu chứng, thời điểm, tenant bị ảnh hưởng, `traceId` (tra trong Developer Console).
 2. **Khoanh vùng:** nếu nghi lộ dữ liệu giữa tenant → tạm đặt tenant liên quan `SUSPENDED`, giữ log/audit, **không** xóa dữ liệu.
 3. **Khắc phục:** theo mục 4–6.
 4. **Thông báo:** chủ tổ chức bị ảnh hưởng; nếu liên quan dữ liệu cá nhân cần rà nghĩa vụ thông báo theo pháp luật hiện hành (cần tư vấn pháp lý, chưa có quy trình được duyệt).

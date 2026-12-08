@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 public final class PlanSettingsRequests {
 
@@ -17,6 +18,12 @@ public final class PlanSettingsRequests {
 
 	/** {@code studentLimit} null = không giới hạn. {@code version} lấy từ lần đọc trước. */
 	public record UpdatePlan(@Min(1) @Max(1_000_000) Integer studentLimit, @NotNull @PositiveOrZero @Digits(integer = 14, fraction = 0) BigDecimal monthlyPrice,
+			@NotNull Integer version) {
+	}
+
+	/** Tài khoản ngân hàng của ClassOS để nhận phí thuê bao. */
+	public record UpdateBankAccount(@NotNull @Pattern(regexp = "[0-9]{6}") String bankBin, @Size(max = 60) String bankName,
+			@NotNull @Pattern(regexp = "[0-9A-Za-z]{4,19}") String accountNumber, @NotBlank @Size(max = 100) String accountName,
 			@NotNull Integer version) {
 	}
 

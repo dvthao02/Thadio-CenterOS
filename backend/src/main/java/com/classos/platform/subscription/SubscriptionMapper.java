@@ -26,6 +26,10 @@ public interface SubscriptionMapper {
 	int updateSettings(@Param("trialDays") int trialDays, @Param("trialPlanCode") String trialPlanCode, @Param("expiringDays") int expiringDays,
 			@Param("version") int version);
 
+	/** Trả 0 khi {@code version} đã cũ. */
+	int updateBankAccount(@Param("bankBin") String bankBin, @Param("bankName") String bankName, @Param("bankAccount") String bankAccount,
+			@Param("bankAccountName") String bankAccountName, @Param("version") int version);
+
 	/** Thuê bao đang sống (TRIAL hoặc ACTIVE, kể cả đã quá ngày hết hạn) của tổ chức. */
 	Optional<Subscription> findLive(@Param("tenantId") UUID tenantId);
 
@@ -42,6 +46,10 @@ public interface SubscriptionMapper {
 			@Param("expiringUntil") LocalDate expiringUntil, @Param("limit") int limit, @Param("offset") long offset);
 
 	long countOverview(@Param("filter") String filter, @Param("today") LocalDate today, @Param("expiringUntil") LocalDate expiringUntil);
+
+	/** Một tổ chức chưa lưu trữ; {@code filter} để null. */
+	java.util.Optional<SubscriptionOverviewRow> overviewOne(@Param("tenantId") UUID tenantId, @Param("filter") String filter,
+			@Param("today") LocalDate today, @Param("expiringUntil") LocalDate expiringUntil);
 
 	/** Lịch sử các thuê bao của tổ chức, mới nhất trước. */
 	List<Subscription> history(@Param("tenantId") UUID tenantId);

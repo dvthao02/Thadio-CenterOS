@@ -5,6 +5,12 @@ export interface SystemHealth {
   /** null khi worker chưa từng chạy. */
   worker: { startedAt: string; lastSeenAt: string; isAlive: boolean } | null;
   jobs: { pending: number; running: number; failed: number };
+  /** Tiến trình API đang trả lời. */
+  server: { appVersion: string; startedAt: string; memoryUsedBytes: number; memoryMaxBytes: number; diskFreeBytes: number; diskTotalBytes: number };
+  requests: { total: number; clientErrors: number; serverErrors: number; slow: number; p95Millis: number | null };
+  pools: { name: string; active: number; idle: number; max: number; waiting: number }[];
+  openErrors: number;
+  lastBackupAt: string | null;
 }
 
 export type ProvisionJobStatus = "PENDING" | "RUNNING" | "SUCCEEDED" | "FAILED";

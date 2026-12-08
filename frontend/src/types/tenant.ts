@@ -20,6 +20,7 @@ export interface SubscriptionOverviewItem {
   tenantName: string;
   slug: string;
   tenantStatus: TenantStatus;
+  planCode: string | null;
   planName: string | null;
   state: SubscriptionState;
   endsOn: string | null;
@@ -41,6 +42,22 @@ export interface PlatformSettings {
   trialPlanCode: string;
   expiringDays: number;
   version: number;
+  /** Tài khoản nhận phí thuê bao ClassOS; null khi chưa khai. */
+  bankBin?: string | null;
+  bankName?: string | null;
+  bankAccount?: string | null;
+  bankAccountName?: string | null;
+}
+
+/** Mật khẩu (và mã xác thực hai lớp nếu đã bật) nhập lại cho việc trao quyền. */
+export interface IdentityConfirmation {
+  password: string;
+  mfaCode?: string;
+}
+
+export interface PasswordLink {
+  token: string;
+  expiresAt: string;
 }
 
 export interface SubscriptionRecord {

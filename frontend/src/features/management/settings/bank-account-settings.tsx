@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useState } from "react";
 
+import { POPULAR_BANKS } from "@/lib/banks";
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -15,11 +16,6 @@ import { getSelectedTenantId } from "@/lib/selected-organization";
 import { getBankAccount, saveBankAccount } from "@/services/settings-service";
 
 // Danh sách tiện dụng cho pilot; cần đối chiếu danh sách NAPAS chính thức trước khi phát hành.
-export const POPULAR_BANKS = [
-  { bin: "970415", name: "VietinBank" }, { bin: "970436", name: "Vietcombank" }, { bin: "970422", name: "MB" },
-  { bin: "970407", name: "Techcombank" }, { bin: "970418", name: "BIDV" }, { bin: "970405", name: "Agribank" },
-] as const;
-
 export function BankAccountSettings() {
   const { membership } = useSelectedMembership(); const canSave = membership?.permissions.includes("settings.manage") ?? false;
   const [tenantId, setTenantId] = useState(""); const [bankBin, setBankBin] = useState(""); const [bankName, setBankName] = useState(""); const [accountNumber, setAccountNumber] = useState(""); const [accountName, setAccountName] = useState(""); const [error, setError] = useState<unknown>(); const [message, setMessage] = useState(""); const [isLoading, setIsLoading] = useState(true);

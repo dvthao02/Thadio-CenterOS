@@ -10,6 +10,7 @@ public class SubscriptionOverviewRow {
 	public String tenantName;
 	public String slug;
 	public String tenantStatus;
+	public String planCode;
 	public String planName;
 	public String state;
 	public LocalDate endsOn;

@@ -43,7 +43,7 @@ class RbacMatrixIT {
 					"tuition.read", "tuition.manage", "tuition.finalize", "payment.read", "payment.record", "report.read"),
 			"GUARDIAN", Set.of("parent.read"),
 			"PLATFORM_ADMIN", Set.of("platform.tenant.read", "platform.tenant.manage", "platform.user.manage", "platform.audit.read",
-					"platform.billing.manage", "platform.settings.manage", "platform.backup.manage", "platform.support.manage"));
+					"platform.billing.manage", "platform.settings.manage", "platform.backup.manage", "platform.support.manage", "platform.diagnostics.manage"));
 
 	private static final Map<String, String> EXPECTED_DATA_SCOPE = Map.of(
 			"OWNER", "ORGANIZATION",

@@ -92,7 +92,7 @@ public class UserService {
 	}
 
 	/**
-	 * Cấp role PLATFORM_ADMIN cho một tài khoản (chỉ gọi từ dòng lệnh có cờ cho phép rõ ràng, không có API công khai).
+	 * Cấp role PLATFORM_ADMIN cho một tài khoản: từ dòng lệnh có cờ cho phép, hoặc từ màn quản trị sau khi người cấp xác nhận lại mật khẩu.
 	 * Ghi audit; cấp lần hai là no-op và không ghi audit thừa.
 	 */
 	@Transactional(transactionManager = "platformTransactionManager")
@@ -104,6 +104,16 @@ public class UserService {
 			auditService.record(AuditAction.PLATFORM_ADMIN_GRANTED, userId, null, null, "PLATFORM_ADMIN", null);
 		}
 		return granted;
+	}
+
+	/** Gỡ mọi role platform. Người gọi chịu trách nhiệm giữ lại ít nhất một quản trị. */
+	@Transactional(transactionManager = "platformTransactionManager")
+	public boolean revokePlatformAdmin(UUID userId) {
+		boolean revoked = userMapper.deletePlatformRoles(userId) > 0;
+		if (revoked) {
+			auditService.record(AuditAction.PLATFORM_ADMIN_REVOKED, userId, null, "PLATFORM_ADMIN", null, null);
+		}
+		return revoked;
 	}
 
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")

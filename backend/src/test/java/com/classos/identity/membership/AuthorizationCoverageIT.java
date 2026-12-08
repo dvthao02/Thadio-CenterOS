@@ -75,7 +75,8 @@ class AuthorizationCoverageIT extends AbstractIntegrationTest {
 						violations.add("Handler phải public để được kiểm quyền: " + where);
 					}
 				}
-				else if (!pattern.startsWith(AUTH_PREFIX)) {
+				// Báo lỗi giao diện: ai đã đăng nhập cũng gọi được, không đọc được gì.
+				else if (!pattern.startsWith(AUTH_PREFIX) && !pattern.equals("/api/v1/client-errors")) {
 					violations.add("Đường dẫn không thuộc nhóm nào (/auth, /tenants/{tenantId}, /platform): " + where);
 				}
 			}

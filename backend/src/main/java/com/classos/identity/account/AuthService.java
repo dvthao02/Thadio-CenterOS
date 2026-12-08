@@ -175,6 +175,30 @@ public class AuthService {
 		sessionService.revokeOthers(principal.userId(), principal.sessionId());
 	}
 
+	/**
+	 * Xác nhận lại danh tính trước thao tác nhạy cảm (trao quyền cho người khác): mật khẩu và, nếu đã bật, mã xác thực hai lớp.
+	 * Phiên bị đánh cắp không đủ để làm. Sai tính vào bộ đếm khóa như đăng nhập. Gọi NGOÀI transaction nghiệp vụ để bộ đếm không bị rollback.
+	 */
+	@Transactional(transactionManager = "platformTransactionManager", noRollbackFor = ApiException.class)
+	public void confirmIdentity(AuthenticatedUser principal, String password, String mfaCode) {
+		OffsetDateTime now = OffsetDateTime.now(clock);
+		Credential credential = credentialMapper.findByUserId(principal.userId())
+				.orElseThrow(() -> new ApiException(ErrorCode.UNAUTHENTICATED, "Vui lòng đăng nhập."));
+		if (credential.getLockedUntil() != null && credential.getLockedUntil().isAfter(now)) {
+			matches(password, dummyHash);
+			throw wrongCurrentPassword();
+		}
+		if (!matches(password, credential.getPasswordHash())) {
+			countFailure(principal.userId(), now);
+			throw wrongCurrentPassword();
+		}
+		if (mfaService.isEnabled(principal.userId()) && !mfaService.verify(principal.userId(), mfaCode)) {
+			countFailure(principal.userId(), now);
+			// 400 chứ không phải 401: phiên vẫn hợp lệ, chỉ thao tác này bị từ chối.
+			throw new ApiException(ErrorCode.REQUEST_REJECTED, "Mã xác thực hai lớp không đúng hoặc còn thiếu.");
+		}
+	}
+
 	public void logout(AuthenticatedUser principal) {
 		sessionService.revoke(principal.sessionId());
 	}

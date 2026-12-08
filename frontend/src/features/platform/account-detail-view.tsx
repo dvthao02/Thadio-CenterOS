@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
@@ -11,11 +11,12 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
-import { getAccount, runAccountAction } from "@/services/account-service";
+import { getAccount, removePlatformAdmin, runAccountAction } from "@/services/account-service";
 import type { AccountAction, AccountDetail } from "@/types/account";
 import { PLATFORM_USER_MANAGE } from "@/types/auth";
 import type { ReasonCode } from "@/types/tenant";
 
+import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "./identity-fields";
 import { OwnerPasswordLink } from "./owner-password-link";
 import { usePlatformPermission } from "./platform-access";
 
@@ -31,6 +32,43 @@ const ACTIONS: Record<AccountAction, { label: string; confirm: string; done: str
   "revoke-sessions": { label: "Đăng xuất mọi thiết bị", confirm: "Mọi phiên đang mở bị thu hồi. Mật khẩu không đổi.", done: "Đã đăng xuất mọi thiết bị." },
   "mfa/reset": { label: "Gỡ xác thực hai lớp", confirm: "Chỉ làm khi người này mất thiết bị và mã khôi phục, và bạn đã xác minh đúng là họ.", done: "Đã gỡ xác thực hai lớp." },
 };
+
+/** Gỡ quyền quản trị của người khác: nhập lại mật khẩu; máy chủ luôn giữ ít nhất một quản trị. */
+function RemoveAdmin({ userId, name, onRemoved }: { userId: string; name: string; onRemoved: (account: AccountDetail) => void }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState(EMPTY_CONFIRMATION);
+  const [error, setError] = useState<unknown>();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(undefined);
+    setIsSubmitting(true);
+    try {
+      onRemoved(await removePlatformAdmin(userId, toConfirmation(confirmation)));
+    } catch (failure) {
+      setError(failure);
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <Card className="mt-3 p-4">
+      <h2>Quyền quản trị</h2>
+      {isOpen ? (
+        <form onSubmit={submit}>
+          <Alert className="mt-2" tone="warning">{name} bị đăng xuất ngay và không vào được Admin Portal nữa.</Alert>
+          <IdentityFields id="remove-admin" value={confirmation} onChange={setConfirmation} disabled={isSubmitting} />
+          {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
+          <div className="mt-3 flex gap-2">
+            <Button type="submit" variant="danger" disabled={isSubmitting}>{isSubmitting ? "Đang gỡ…" : "Xác nhận gỡ"}</Button>
+            <Button variant="secondary" disabled={isSubmitting} onClick={() => setIsOpen(false)}>Hủy</Button>
+          </div>
+        </form>
+      ) : <Button className="mt-2" variant="danger" onClick={() => setIsOpen(true)}>Gỡ quyền quản trị</Button>}
+    </Card>
+  );
+}
 
 export function AccountDetailView({ id }: { id: string }) {
   const canManage = usePlatformPermission(PLATFORM_USER_MANAGE);
@@ -113,6 +151,8 @@ export function AccountDetailView({ id }: { id: string }) {
           ) : <p className="mt-3 text-sm text-muted">Không thuộc trung tâm nào.</p>}
         </Card>
       </div>
+
+      {account.hasPlatformRole && !account.isCurrentUser ? <RemoveAdmin userId={account.id} name={account.displayName} onRemoved={(next) => { setAccount(next); setMessage("Đã gỡ quyền quản trị."); }} /> : null}
 
       <Card className="mt-3 p-4">
         <h2>Hỗ trợ tài khoản</h2>

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.diagnostics.ErrorMapper">
+
+	<insert id="insertGroup">
+		INSERT INTO platform.error_events (fingerprint, source, severity, error_type, app_version, first_seen_at, last_seen_at)
+		VALUES (#{error.fingerprint}, #{error.source}, #{error.severity}, #{error.errorType}, #{error.appVersion}, #{error.occurredAt}, #{error.occurredAt})
+		ON CONFLICT (fingerprint) DO NOTHING
+	</insert>
+
+	<update id="touchGroup">
+		UPDATE platform.error_events
+		SET severity = #{error.severity}, message = #{error.message,jdbcType=VARCHAR}, location = #{error.location,jdbcType=VARCHAR},
+		    stack_trace = #{error.stackTrace,jdbcType=VARCHAR}, app_version = #{error.appVersion}, occurrences = occurrences + 1,
+		    last_seen_at = #{error.occurredAt},
+		    status = CASE WHEN status = 'RESOLVED' THEN 'OPEN' ELSE status END
+		WHERE fingerprint = #{error.fingerprint}
+	</update>
+
+	<select id="findIdByFingerprint" resultType="java.util.UUID">
+		SELECT id FROM platform.error_events WHERE fingerprint = #{fingerprint}
+	</select>
+
+	<insert id="insertOccurrence">
+		INSERT INTO platform.error_occurrences (event_id, occurred_at, trace_id, request_method, request_path, user_id, tenant_id, app_version)
+		VALUES (#{eventId}, #{error.occurredAt}, #{error.traceId,jdbcType=VARCHAR}, #{error.requestMethod,jdbcType=VARCHAR},
+		        #{error.requestPath,jdbcType=VARCHAR}, #{error.userId,jdbcType=OTHER}, #{error.tenantId,jdbcType=OTHER}, #{error.appVersion})
+	</insert>
+
+	<delete id="pruneOccurrences">
+		DELETE FROM platform.error_occurrences
+		WHERE event_id = #{eventId} AND id NOT IN (
+			SELECT id FROM platform.error_occurrences WHERE event_id = #{eventId} ORDER BY occurred_at DESC, id DESC LIMIT #{keep})
+	</delete>
+
+	<select id="countOpenFrom" resultType="long">
+		SELECT count(*) FROM platform.error_events WHERE source = #{source} AND status = 'OPEN'
+	</select>
+
+	<sql id="eventSelect">
+		SELECT e.id, e.source, e.severity, e.error_type, e.message, e.location, e.app_version, e.occurrences, e.first_seen_at, e.last_seen_at,
+		       e.status, e.status_changed_at, u.display_name AS status_changed_by_name
+		FROM platform.error_events e
+		LEFT JOIN platform.users u ON u.id = e.status_changed_by
+	</sql>
+
+	<sql id="listWhere">
+		<where>
+			<if test="status != null">AND e.status = #{status}</if>
+			<if test="source != null">AND e.source = #{source}</if>
+			<if test="traceId != null">AND EXISTS (SELECT 1 FROM platform.error_occurrences o WHERE o.event_id = e.id AND o.trace_id = #{traceId})</if>
+			<if test="text != null">
+				AND (e.error_type ILIKE #{text} OR e.message ILIKE #{text} OR e.location ILIKE #{text}
+				     OR EXISTS (SELECT 1 FROM platform.error_occurrences o WHERE o.event_id = e.id AND o.request_path ILIKE #{text}))
+			</if>
+		</where>
+	</sql>
+
+	<select id="list" resultType="com.classos.platform.diagnostics.ErrorEvent">
+		<include refid="eventSelect"/>
+		<include refid="listWhere"/>
+		ORDER BY e.last_seen_at DESC, e.id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*) FROM platform.error_events e
+		<include refid="listWhere"/>
+	</select>
+
+	<select id="findById" resultType="com.classos.platform.diagnostics.ErrorEvent">
+		SELECT e.id, e.source, e.severity, e.error_type, e.message, e.location, e.stack_trace, e.app_version, e.occurrences, e.first_seen_at,
+		       e.last_seen_at, e.status, e.status_changed_at, u.display_name AS status_changed_by_name
+		FROM platform.error_events e
+		LEFT JOIN platform.users u ON u.id = e.status_changed_by
+		WHERE e.id = #{id}
+	</select>
+
+	<select id="occurrences" resultType="com.classos.platform.diagnostics.ErrorOccurrence">
+		SELECT o.occurred_at, o.trace_id, o.request_method, o.request_path, o.user_id, o.tenant_id, t.name AS tenant_name, o.app_version
+		FROM platform.error_occurrences o
+		LEFT JOIN platform.tenants t ON t.id = o.tenant_id
+		WHERE o.event_id = #{eventId}
+		ORDER BY o.occurred_at DESC, o.id DESC
+		LIMIT #{limit}
+	</select>
+
+	<update id="updateStatus">
+		UPDATE platform.error_events SET status = #{status}, status_changed_by = #{changedBy}, status_changed_at = #{changedAt}
+		WHERE id = #{id}
+	</update>
+
+	<select id="countOpen" resultType="long">
+		SELECT count(*) FROM platform.error_events WHERE status = 'OPEN'
+	</select>
+
+</mapper>

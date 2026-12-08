@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { useGuardedUser } from "@/components/current-user-context";
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -12,15 +13,33 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
-import { listAccounts } from "@/services/account-service";
+import { listAccounts, runAccountAction } from "@/services/account-service";
 import type { AccountListItem, AccountStatus } from "@/types/account";
 import type { PageResponse } from "@/types/api";
 import { PLATFORM_USER_MANAGE } from "@/types/auth";
+import type { ReasonCode } from "@/types/tenant";
 
+import { NewAccountForm } from "./new-account-form";
 import { usePlatformPermission } from "./platform-access";
+import { ReasonConfirm } from "./reason-confirm";
+
+const ROW_ACTIONS = {
+  disable: { label: "Khóa", effect: "Người này bị đăng xuất ngay và không đăng nhập được cho tới khi mở lại." },
+  enable: { label: "Mở khóa", effect: "Người này đăng nhập lại được bằng mật khẩu cũ." },
+  "revoke-sessions": { label: "Đăng xuất", effect: "Mọi phiên đang mở bị thu hồi. Mật khẩu không đổi." },
+} as const;
+
+const ACCOUNT_REASONS: { value: ReasonCode; label: string }[] = [
+  { value: "REQUESTED_BY_OWNER", label: "Theo yêu cầu của chủ tài khoản" },
+  { value: "POLICY_VIOLATION", label: "Vi phạm chính sách" },
+  { value: "OTHER", label: "Lý do khác (ví dụ nghi bị lộ)" },
+];
 
 export function AccountList() {
   const canView = usePlatformPermission(PLATFORM_USER_MANAGE);
+  const currentUser = useGuardedUser();
+  const [creating, setCreating] = useState<"user" | "admin">();
+  const [acting, setActing] = useState<{ account: AccountListItem; action: keyof typeof ROW_ACTIONS }>();
   const [status, setStatus] = useState<AccountStatus | "">("");
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
@@ -52,7 +71,18 @@ export function AccountList() {
 
   return (
     <div>
-      <PageHeader title="Tài khoản" meta={result ? `${result.totalItems} tài khoản` : undefined} />
+      <PageHeader
+        title="Tài khoản"
+        meta={result ? `${result.totalItems} tài khoản` : undefined}
+        actions={(
+          <div className="flex gap-2">
+            <Button size="sm" onClick={() => setCreating(creating === "user" ? undefined : "user")}>Tạo tài khoản</Button>
+            <Button size="sm" variant="secondary" onClick={() => setCreating(creating === "admin" ? undefined : "admin")}>Thêm quản trị</Button>
+          </div>
+        )}
+      />
+
+      {creating ? <NewAccountForm key={creating} isAdmin={creating === "admin"} onDone={() => void load()} /> : null}
 
       <Card className="grid gap-3 p-3 md:grid-cols-[1fr_auto]">
         <form
@@ -79,6 +109,22 @@ export function AccountList() {
         </div>
       </Card>
 
+      {acting ? (
+        <ReasonConfirm
+          key={`${acting.account.id}-${acting.action}`}
+          title={`${ROW_ACTIONS[acting.action].label}: ${acting.account.displayName}`}
+          reasons={ACCOUNT_REASONS}
+          onCancel={() => setActing(undefined)}
+          onConfirm={async (reason) => {
+            await runAccountAction(acting.account.id, acting.action, reason);
+            setActing(undefined);
+            await load();
+          }}
+        >
+          {ROW_ACTIONS[acting.action].effect}
+        </ReasonConfirm>
+      ) : null}
+
       <div className="mt-5" aria-live="polite">
         {isLoading ? <Spinner label="Đang tải danh sách tài khoản" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
@@ -90,7 +136,7 @@ export function AccountList() {
           <div className="ui-table-wrap mt-3">
             <table className="ui-table">
               <thead>
-                <tr><th>Người dùng</th><th>Trạng thái</th><th>Trung tâm</th><th>Đăng nhập gần nhất</th></tr>
+                <tr><th>Người dùng</th><th>Trạng thái</th><th>Trung tâm</th><th>Đăng nhập gần nhất</th><th>Thao tác</th></tr>
               </thead>
               <tbody>
                 {result.items.map((account) => (
@@ -105,6 +151,15 @@ export function AccountList() {
                     </td>
                     <td>{account.tenantCount}</td>
                     <td>{account.lastSignInAt ? formatDateTime(account.lastSignInAt) : "Chưa từng"}</td>
+                    <td>
+                      {account.id === currentUser?.id ? <span className="text-sm text-muted">Bạn</span> : (
+                        <div className="flex flex-wrap gap-1">
+                          {(account.status === "ACTIVE" ? ["disable", "revoke-sessions"] as const : ["enable"] as const).map((action) => (
+                            <Button key={action} variant="ghost" size="sm" onClick={() => setActing({ account, action })}>{ROW_ACTIONS[action].label}</Button>
+                          ))}
+                        </div>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

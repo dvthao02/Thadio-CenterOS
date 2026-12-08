@@ -2,6 +2,12 @@ spring:
   application:
     name: classos-backend
 
+# Mỗi dòng log kèm mã truy vết, người dùng và tổ chức (chỉ ID) khi có.
+# Ghi ra file: đặt biến môi trường LOGGING_FILE_NAME (Spring Boot tự xoay vòng file).
+logging:
+  pattern:
+    correlation: "[%X{traceId:-} u=%X{userId:-} t=%X{tenantId:-}] "
+
 classos:
   db:
     # Pool runtime của schema platform, dùng role classos_platform (không có DDL).

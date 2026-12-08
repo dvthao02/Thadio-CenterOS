@@ -3,6 +3,8 @@ import type { PageResponse } from "@/types/api";
 import type {
   ChangeSubscriptionRequest,
   CreateTenantRequest,
+  IdentityConfirmation,
+  PasswordLink,
   PlatformSettings,
   ReasonCode,
   SubscriptionFilter,
@@ -79,6 +81,18 @@ export function updateSubscriptionPlan(code: string, request: { studentLimit: nu
 
 export function getPlatformSettings(): Promise<PlatformSettings> {
   return apiRequest("/api/v1/platform/settings");
+}
+
+export function updateBankAccount(request: { bankBin: string; bankName: string | null; accountNumber: string; accountName: string; version: number }): Promise<PlatformSettings> {
+  return apiRequest("/api/v1/platform/settings/bank-account", { method: "PUT", body: request });
+}
+
+export function addTenantOwner(tenantId: string, request: { identifier: string; displayName?: string; confirmation: IdentityConfirmation }): Promise<{ tenant: TenantDetail; passwordLink: PasswordLink | null }> {
+  return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/owners`, { method: "POST", body: request });
+}
+
+export function removeTenantOwner(tenantId: string, userId: string, confirmation: IdentityConfirmation): Promise<TenantDetail> {
+  return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/owners/${encodeURIComponent(userId)}/remove`, { method: "POST", body: { confirmation } });
 }
 
 export function updatePlatformSettings(request: PlatformSettings): Promise<PlatformSettings> {

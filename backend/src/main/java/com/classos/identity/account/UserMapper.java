@@ -21,6 +21,8 @@ public interface UserMapper {
 	/** Gán role platform; đã có thì không làm gì, trả 0. */
 	int insertPlatformRole(@Param("userId") UUID userId, @Param("roleCode") String roleCode);
 
+	int deletePlatformRoles(@Param("userId") UUID userId);
+
 	/** So-sánh-và-đặt trạng thái; trả 0 nếu hiện tại không phải {@code expected}. */
 	int updateStatus(@Param("id") UUID id, @Param("expected") UserStatus expected, @Param("target") UserStatus target,
 			@Param("updatedAt") java.time.OffsetDateTime updatedAt);

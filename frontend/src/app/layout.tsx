@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 
+import { ClientErrorReporter } from "@/components/client-error-reporter";
 import { PlatformMfaRedirect } from "@/components/platform-mfa-redirect";
 
 import "./globals.css";
@@ -20,6 +21,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="vi" className={inter.variable}>
       <body>
+        <ClientErrorReporter />
         <PlatformMfaRedirect />
         {children}
       </body>

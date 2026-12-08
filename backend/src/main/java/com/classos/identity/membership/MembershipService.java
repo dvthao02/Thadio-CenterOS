@@ -128,6 +128,44 @@ public class MembershipService {
 		log.info("Thu hồi membership: tenantId={} userId={}", tenantId, userId);
 	}
 
+	/** Thêm role OWNER, giữ nguyên các role khác; chưa là thành viên thì cấp mới. Đã là OWNER thì 409. */
+	@Transactional(transactionManager = "platformTransactionManager")
+	public void addOwner(UUID tenantId, UUID userId) {
+		membershipMapper.lockByTenant(tenantId);
+		Optional<Membership> existing = membershipMapper.findByTenantAndUser(tenantId, userId)
+				.filter(membership -> membership.getStatus() == MembershipStatus.ACTIVE);
+		if (existing.isEmpty()) {
+			grant(tenantId, userId, Set.of(TenantRole.OWNER));
+			return;
+		}
+		Set<TenantRole> roles = rolesOf(existing.get());
+		if (!roles.add(TenantRole.OWNER)) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Người này đã là chủ của tổ chức.");
+		}
+		replaceRoles(tenantId, userId, roles);
+	}
+
+	/** Bỏ role OWNER; không còn role nào thì thu hồi membership. Không bao giờ bỏ chủ cuối cùng. */
+	@Transactional(transactionManager = "platformTransactionManager")
+	public void removeOwner(UUID tenantId, UUID userId) {
+		membershipMapper.lockByTenant(tenantId);
+		Set<TenantRole> roles = rolesOf(activeMembership(tenantId, userId));
+		if (!roles.remove(TenantRole.OWNER)) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Người này không phải chủ của tổ chức.");
+		}
+		if (roles.isEmpty()) {
+			revoke(tenantId, userId);
+		}
+		else {
+			replaceRoles(tenantId, userId, roles);
+		}
+	}
+
+	private Set<TenantRole> rolesOf(Membership membership) {
+		return membershipMapper.findRoleCodes(membership.getId()).stream().map(TenantRole::valueOf)
+				.collect(java.util.stream.Collectors.toCollection(() -> java.util.EnumSet.noneOf(TenantRole.class)));
+	}
+
 	/** Một thành viên của tổ chức (để Management Portal quản lý nhân sự). */
 	public record Member(UUID userId, String displayName, String email, String phone, MembershipStatus status, List<TenantRole> roles) {
 	}

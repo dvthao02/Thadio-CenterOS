@@ -45,7 +45,8 @@ public enum Permission {
 	PLATFORM_BILLING_MANAGE("platform.billing.manage"),
 	PLATFORM_SETTINGS_MANAGE("platform.settings.manage"),
 	PLATFORM_BACKUP_MANAGE("platform.backup.manage"),
-	PLATFORM_SUPPORT_MANAGE("platform.support.manage");
+	PLATFORM_SUPPORT_MANAGE("platform.support.manage"),
+	PLATFORM_DIAGNOSTICS_MANAGE("platform.diagnostics.manage");
 
 	private static final Map<String, Permission> BY_CODE = Arrays.stream(values())
 			.collect(Collectors.toUnmodifiableMap(Permission::code, Function.identity()));

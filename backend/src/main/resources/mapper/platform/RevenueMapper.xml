@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ đọc, chỉ dùng #{...}. -->
+<mapper namespace="com.classos.platform.subscription.RevenueMapper">
+
+	<select id="byMonth" resultType="com.classos.platform.subscription.RevenueRow">
+		SELECT to_char(s.received_on, 'YYYY-MM') AS key, sum(s.amount) AS amount, count(*) AS payments
+		FROM platform.saas_payments s
+		WHERE s.status = 'RECORDED' AND s.received_on &gt;= #{from} AND s.received_on &lt; #{to}
+		GROUP BY to_char(s.received_on, 'YYYY-MM')
+	</select>
+
+	<select id="byPlan" resultType="com.classos.platform.subscription.RevenueRow">
+		SELECT p.code AS key, p.name, sum(s.amount) AS amount, count(*) AS payments
+		FROM platform.saas_payments s
+		JOIN platform.plans p ON p.code = s.plan_code
+		WHERE s.status = 'RECORDED' AND s.received_on &gt;= #{from} AND s.received_on &lt; #{to}
+		GROUP BY p.code, p.name
+		ORDER BY sum(s.amount) DESC, p.code
+	</select>
+
+</mapper>

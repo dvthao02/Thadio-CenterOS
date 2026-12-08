@@ -1,5 +1,12 @@
 # Môi trường thật: chạy với SPRING_PROFILES_ACTIVE=prod. Cần CLASSOS_SECURITY_MFA_SECRET_KEY (base64 của 32 byte),
 # thiếu thì ứng dụng không khởi động. Xem docs/OPS_RUNBOOK.md.
+# Log có cấu trúc (JSON theo ECS) để máy đọc được; các trường traceId, userId, tenantId đi kèm.
+logging:
+  structured:
+    format:
+      console: ecs
+      file: ecs
+
 classos:
   security:
     cookie-secure: true

@@ -50,6 +50,7 @@ const ACTIONS: Record<string, string> = {
   "user.password_link_issued": "Cấp link đặt mật khẩu",
   "user.password_reset_by_link": "Đặt mật khẩu bằng link",
   "platform_admin.granted": "Cấp quyền quản trị",
+  "platform_admin.revoked": "Gỡ quyền quản trị",
   "user.login_succeeded": "Đăng nhập",
   "user.login_failed": "Đăng nhập sai",
   "user.login_locked": "Khóa tạm do sai nhiều lần",

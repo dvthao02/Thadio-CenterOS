@@ -23,7 +23,7 @@ describe("SystemHealth", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.usePlatformPermission.mockReturnValue(true);
-    mocks.getSystemHealth.mockResolvedValue({ worker: { startedAt: "2030-01-01T00:00:00Z", lastSeenAt: "2030-01-01T00:05:00Z", isAlive: false }, jobs: { pending: 0, running: 0, failed: 1 } });
+    mocks.getSystemHealth.mockResolvedValue({ worker: { startedAt: "2030-01-01T00:00:00Z", lastSeenAt: "2030-01-01T00:05:00Z", isAlive: false }, jobs: { pending: 0, running: 0, failed: 1 }, server: { appVersion: "1.0", startedAt: "2030-01-01T00:00:00Z", memoryUsedBytes: 1, memoryMaxBytes: 2, diskFreeBytes: 1, diskTotalBytes: 100 }, requests: { total: 7, clientErrors: 1, serverErrors: 2, slow: 0, p95Millis: 30 }, pools: [{ name: "classos-platform", active: 1, idle: 1, max: 10, waiting: 0 }], openErrors: 3, lastBackupAt: null });
     mocks.listProvisionJobs.mockResolvedValue({ items: [job], page: 0, size: 20, totalItems: 1 });
     mocks.retryProvision.mockResolvedValue({});
   });
@@ -34,6 +34,8 @@ describe("SystemHealth", () => {
 
     expect(await screen.findByText("Không phản hồi")).toBeInTheDocument();
     expect(screen.getByText("Migration tenant thất bại")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "3 loại lỗi đang mở" })).toHaveAttribute("href", "/platform/errors");
+    expect(screen.getByRole("link", { name: "Chưa có bản sao lưu thành công nào" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Thử lại" }));
 
     expect(mocks.retryProvision).toHaveBeenCalledWith("t-1");

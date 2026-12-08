@@ -33,6 +33,12 @@ public class PlanSettingsController {
 		return service.settings();
 	}
 
+	@PutMapping("/settings/bank-account")
+	@RequirePlatformPermission(Permission.PLATFORM_SETTINGS_MANAGE)
+	public SettingsResponse updateBankAccount(@Valid @RequestBody PlanSettingsRequests.UpdateBankAccount request) {
+		return service.updateBankAccount(request);
+	}
+
 	@PutMapping("/settings")
 	@RequirePlatformPermission(Permission.PLATFORM_SETTINGS_MANAGE)
 	public SettingsResponse updateSettings(@Valid @RequestBody PlanSettingsRequests.UpdateSettings request) {

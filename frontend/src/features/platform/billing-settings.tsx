@@ -9,8 +9,9 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
+import { POPULAR_BANKS } from "@/lib/banks";
 import { formatVndAmount, isIntegerVndAmount } from "@/lib/utils";
-import { getPlatformSettings, listSubscriptionPlans, updatePlatformSettings, updateSubscriptionPlan } from "@/services/tenant-service";
+import { getPlatformSettings, listSubscriptionPlans, updateBankAccount, updatePlatformSettings, updateSubscriptionPlan } from "@/services/tenant-service";
 import { PLATFORM_SETTINGS_MANAGE } from "@/types/auth";
 import type { PlatformSettings, SubscriptionPlan } from "@/types/tenant";
 
@@ -59,6 +60,7 @@ export function BillingSettings() {
             </div>
           </Card>
           <TrialForm key={settings.version} settings={settings} plans={plans} onSaved={setSettings} />
+          <BankForm key={`bank-${settings.version}`} settings={settings} onSaved={setSettings} />
         </>
       ) : null}
     </div>
@@ -162,6 +164,56 @@ function TrialForm({ settings, plans, onSaved }: { settings: PlatformSettings; p
         </div>
         {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
         <div className="mt-3"><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu cài đặt"}</Button></div>
+      </form>
+    </Card>
+  );
+}
+
+function BankForm({ settings, onSaved }: { settings: PlatformSettings; onSaved: (settings: PlatformSettings) => void }) {
+  const [bankBin, setBankBin] = useState(settings.bankBin ?? "");
+  const [accountNumber, setAccountNumber] = useState(settings.bankAccount ?? "");
+  const [accountName, setAccountName] = useState(settings.bankAccountName ?? "");
+  const [error, setError] = useState<unknown>();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError(undefined);
+    setIsSubmitting(true);
+    try {
+      const bankName = POPULAR_BANKS.find((bank) => bank.bin === bankBin)?.name ?? settings.bankName ?? null;
+      onSaved(await updateBankAccount({ bankBin, bankName, accountNumber: accountNumber.trim(), accountName: accountName.trim(), version: settings.version }));
+    } catch (failure) {
+      setError(failure);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <Card className="mt-3 p-4">
+      <form onSubmit={submit} aria-label="Tài khoản nhận phí">
+        <h2>Tài khoản nhận phí thuê bao</h2>
+        <p className="mt-1 text-sm text-muted">Dùng cho tin nhắc phí và mã VietQR. Hãy tự quét thử một mã trước khi gửi cho khách.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <div>
+            <label htmlFor="platform-bank" className="mb-1 block text-sm font-semibold">Ngân hàng</label>
+            <select id="platform-bank" required className="w-full" value={bankBin} onChange={(event) => setBankBin(event.target.value)} disabled={isSubmitting}>
+              <option value="">Chọn ngân hàng</option>
+              {POPULAR_BANKS.map((bank) => <option key={bank.bin} value={bank.bin}>{bank.name} ({bank.bin})</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="platform-account" className="mb-1 block text-sm font-semibold">Số tài khoản</label>
+            <Input id="platform-account" required minLength={4} maxLength={19} pattern="[A-Za-z0-9]+" value={accountNumber} onChange={(event) => setAccountNumber(event.target.value)} disabled={isSubmitting} />
+          </div>
+          <div>
+            <label htmlFor="platform-account-name" className="mb-1 block text-sm font-semibold">Tên chủ tài khoản</label>
+            <Input id="platform-account-name" required maxLength={100} value={accountName} onChange={(event) => setAccountName(event.target.value)} disabled={isSubmitting} />
+          </div>
+        </div>
+        {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
+        <div className="mt-3"><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu tài khoản"}</Button></div>
       </form>
     </Card>
   );

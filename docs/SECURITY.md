@@ -36,6 +36,8 @@
 - **Phiên cũ không bị thu hồi khi bật MFA** (xem ADR-021).
 - **Chuỗi cung ứng:** Maven còn tra hai kho Flyway trả 401 (chưa chặn); chưa quét dependency tự động (chưa có CI); `zxing` mới thêm cần PO xác nhận.
 - **Mã QR/VietQR chưa quét thử bằng app ngân hàng thật.**
+- **Quản trị platform tự thêm được chủ cho một trung tâm** (ADR-025) và qua đó đọc dữ liệu học viên. Bù: xác nhận lại mật khẩu, audit; chưa có thông báo cho chủ cũ.
+- **Dữ liệu lỗi kỹ thuật có thể lọt thông tin cá nhân** dù đã che theo mẫu (ADR-024). Chỉ quyền `platform.diagnostics.manage` xem được; đọc lại trước khi dán Error Report ra ngoài.
 
 ## 3. Cần làm trước pilot/production (xem OPS_RUNBOOK §9)
 

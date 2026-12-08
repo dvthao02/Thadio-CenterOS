@@ -139,3 +139,17 @@ Bốn mục 8–11 được Product Owner chọn phương án ngày 2026-12-08.
 - Bốn quyền không cho tích: `membership.manage`, `settings.manage`, `data.export`, `parent.read`. Còn 21 quyền tích được; tích quyền ghi tự kèm quyền xem.
 - Chỉ OWNER tạo, sửa, gán; mỗi thay đổi có audit; hiệu lực ngay ở request kế tiếp; chỉ xóa vai không còn ai dùng.
 - Kiểm thử bắt buộc: không gán chéo trung tâm, không tự nâng quyền, bốn quyền khóa bị từ chối ở API, vai hệ thống không đổi.
+
+## 9. Nghiệp vụ trên Admin Portal và nền tảng kỹ thuật (2026-12-08)
+
+Product Owner nhận xét Admin Portal "chỉ hiển thị", chọn cả bốn gói và yêu cầu nền tảng kỹ thuật.
+
+| Việc | Nội dung |
+|---|---|
+| Thu phí, chăm hạn | Dashboard nêu việc cần xử lý và trung tâm hết hạn; ghi thu, gia hạn dùng thử, soạn tin nhắc phí kèm VietQR |
+| Nút trên danh sách | Trung tâm (ghi thu, tạm khóa/mở), Đăng ký gói, Tài khoản (khóa, mở, đăng xuất) |
+| Quản lý người dùng | Tạo tài khoản, thêm/gỡ chủ và quản trị (ADR-025) |
+| Doanh thu | Theo tháng và theo gói, tải CSV, dẫn tới danh sách hết hạn |
+| Nền tảng kỹ thuật | Bắt lỗi tập trung, log có ngữ cảnh, Developer Console, System Health mở rộng (ADR-024) |
+
+Lỗi audit: AUD-035 giữ nguyên là **hạn mức mềm** đã ghi trong mã (hai yêu cầu đồng thời sát ngưỡng có thể vượt vài học viên). AUD-007, AUD-015 chưa đóng. Việc thêm quản trị trên web thay phần "cấp bằng lệnh" ở D3.

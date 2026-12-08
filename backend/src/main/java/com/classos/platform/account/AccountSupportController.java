@@ -45,6 +45,14 @@ public class AccountSupportController {
 		return service.list(status, query, page, size);
 	}
 
+	@PostMapping
+	@RequirePlatformPermission(Permission.PLATFORM_USER_MANAGE)
+	public ResponseEntity<CreatedAccount> create(@Valid @RequestBody AccountRequests.Create request,
+			@AuthenticationPrincipal AuthenticatedUser principal) {
+		return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
+				.body(service.create(request.identifier(), request.displayName(), principal.userId()));
+	}
+
 	@GetMapping("/{userId}")
 	@RequirePlatformPermission(Permission.PLATFORM_USER_MANAGE)
 	public AccountDetailResponse get(@PathVariable("userId") UUID userId, @AuthenticationPrincipal AuthenticatedUser principal) {

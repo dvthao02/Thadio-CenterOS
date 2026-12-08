@@ -60,6 +60,24 @@ public class PlanSettingsService {
 		return response(after);
 	}
 
+	@Transactional(transactionManager = "platformTransactionManager")
+	public SettingsResponse updateBankAccount(PlanSettingsRequests.UpdateBankAccount request) {
+		BillingSettings before = mapper.findSettings();
+		String bankName = request.bankName() == null || request.bankName().isBlank() ? null : request.bankName().strip();
+		if (mapper.updateBankAccount(request.bankBin(), bankName, request.accountNumber(), request.accountName().strip(), request.version()) == 0) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Cài đặt vừa được sửa ở nơi khác. Hãy tải lại rồi sửa tiếp.");
+		}
+		BillingSettings after = mapper.findSettings();
+		audit.record(AuditAction.BILLING_SETTINGS_UPDATED, auditId("billing-settings"), null, describeBank(before), describeBank(after), null);
+		return response(after);
+	}
+
+	/** Nhật ký chỉ giữ ngân hàng và bốn số cuối. */
+	private static String describeBank(BillingSettings settings) {
+		return settings.bankAccount == null ? "bank=none"
+				: "bank=" + settings.bankBin + ":****" + settings.bankAccount.substring(settings.bankAccount.length() - 4);
+	}
+
 	/** Nhật ký cần mã đối tượng kiểu UUID; gói và cài đặt không có nên dùng mã cố định suy ra từ tên. */
 	private static UUID auditId(String name) {
 		return UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
@@ -74,7 +92,8 @@ public class PlanSettingsService {
 	}
 
 	private static SettingsResponse response(BillingSettings settings) {
-		return new SettingsResponse(settings.trialDays, settings.trialPlanCode, settings.expiringDays, settings.version);
+		return new SettingsResponse(settings.trialDays, settings.trialPlanCode, settings.expiringDays, settings.version, settings.bankBin,
+				settings.bankName, settings.bankAccount, settings.bankAccountName);
 	}
 
 }

@@ -21,8 +21,16 @@
 	</update>
 
 	<select id="findSettings" resultType="com.classos.platform.subscription.BillingSettings">
-		SELECT trial_days, trial_plan_code, expiring_days, version FROM platform.billing_settings
+		SELECT trial_days, trial_plan_code, expiring_days, version, bank_bin, bank_name, bank_account, bank_account_name
+		FROM platform.billing_settings
 	</select>
+
+	<update id="updateBankAccount">
+		UPDATE platform.billing_settings
+		SET bank_bin = #{bankBin}, bank_name = #{bankName,jdbcType=VARCHAR}, bank_account = #{bankAccount}, bank_account_name = #{bankAccountName},
+		    version = version + 1, updated_at = now()
+		WHERE version = #{version}
+	</update>
 
 	<update id="updateSettings">
 		UPDATE platform.billing_settings
@@ -87,15 +95,25 @@
 		</choose>
 	</sql>
 
-	<select id="overview" resultType="com.classos.platform.subscription.SubscriptionOverviewRow">
-		SELECT t.id AS tenant_id, t.name AS tenant_name, t.slug, t.status AS tenant_status, p.name AS plan_name,
+	<sql id="overviewColumns">
+		t.id AS tenant_id, t.name AS tenant_name, t.slug, t.status AS tenant_status, s.plan_code, p.name AS plan_name,
 		       CASE WHEN s.id IS NULL THEN 'NONE' WHEN s.ends_on &lt; #{today} THEN 'EXPIRED' ELSE s.status END AS state,
 		       s.ends_on,
 		       CASE WHEN t.contact_phone IS NULL THEN owner.display_name ELSE t.contact_name END AS contact_name,
 		       coalesce(t.contact_phone, owner.phone_e164) AS contact_phone
+	</sql>
+
+	<select id="overview" resultType="com.classos.platform.subscription.SubscriptionOverviewRow">
+		SELECT <include refid="overviewColumns"/>
 		<include refid="overviewFrom"/>
 		ORDER BY s.ends_on ASC NULLS LAST, lower(t.name), t.id
 		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="overviewOne" resultType="com.classos.platform.subscription.SubscriptionOverviewRow">
+		SELECT <include refid="overviewColumns"/>
+		<include refid="overviewFrom"/>
+		AND t.id = #{tenantId}
 	</select>
 
 	<select id="countOverview" resultType="long">
