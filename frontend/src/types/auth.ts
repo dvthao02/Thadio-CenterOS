@@ -36,3 +36,4 @@ export interface MfaConfirmation {
 export const PLATFORM_TENANT_READ = "platform.tenant.read";
 export const PLATFORM_TENANT_MANAGE = "platform.tenant.manage";
 export const PLATFORM_USER_MANAGE = "platform.user.manage";
+export const PLATFORM_AUDIT_READ = "platform.audit.read";

@@ -65,6 +65,7 @@ export function TenantDetailView({ id }: { id: string }) {
   return (
     <div>
       <PageHeader back={{ href: "/platform/tenants", label: "Danh sách tổ chức" }} title={tenant.name} meta={tenant.slug} actions={<Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge>} />
+      <Link className="ui-link mb-3 inline-block text-sm" href={`/platform/audit?tenantId=${tenant.id}`}>Xem nhật ký của tổ chức</Link>
       {error ? <div className="mt-5"><ErrorNotice error={error} /></div> : null}
 
       <div className="grid gap-3 lg:grid-cols-2">

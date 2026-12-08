@@ -116,6 +116,7 @@ export function AccountDetailView({ id }: { id: string }) {
 
       <Card className="mt-3 p-4">
         <h2>Hỗ trợ tài khoản</h2>
+        <Link className="ui-link mt-1 inline-block text-sm" href={`/platform/audit?userId=${account.id}`}>Xem nhật ký của tài khoản này</Link>
         {account.isCurrentUser ? (
           <p className="mt-2 text-sm text-muted">Đây là tài khoản của bạn. Đổi mật khẩu và xác thực hai lớp ở trang <Link className="ui-link" href="/account/security">Bảo mật tài khoản</Link>.</p>
         ) : (
