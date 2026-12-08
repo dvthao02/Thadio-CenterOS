@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
@@ -55,9 +56,11 @@ function RemoveAdmin({ userId, name, onRemoved }: { userId: string; name: string
   return (
     <Card className="mt-3 p-4">
       <h2>Quyền quản trị</h2>
+      <Button className="mt-2" variant="danger" onClick={() => setIsOpen(true)}>Gỡ quyền quản trị</Button>
       {isOpen ? (
+        <Dialog variant="center" title={`Gỡ quyền quản trị của ${name}`} onClose={() => setIsOpen(false)}>
         <form onSubmit={submit}>
-          <Alert className="mt-2" tone="warning">{name} bị đăng xuất ngay và không vào được Admin Portal nữa.</Alert>
+          <Alert tone="warning">{name} bị đăng xuất ngay và không vào được Admin Portal nữa.</Alert>
           <IdentityFields id="remove-admin" value={confirmation} onChange={setConfirmation} disabled={isSubmitting} />
           {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
           <div className="mt-3 flex gap-2">
@@ -65,7 +68,8 @@ function RemoveAdmin({ userId, name, onRemoved }: { userId: string; name: string
             <Button variant="secondary" disabled={isSubmitting} onClick={() => setIsOpen(false)}>Hủy</Button>
           </div>
         </form>
-      ) : <Button className="mt-2" variant="danger" onClick={() => setIsOpen(true)}>Gỡ quyền quản trị</Button>}
+        </Dialog>
+      ) : null}
     </Card>
   );
 }

@@ -16,7 +16,6 @@ import type { PageResponse } from "@/types/api";
 import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
 import type { SubscriptionFilter, SubscriptionOverviewItem } from "@/types/tenant";
 
-import { FeeReminderPanel } from "./fee-reminder-panel";
 import { usePlatformPermission } from "./platform-access";
 import { SubscriptionActions } from "./subscription-actions";
 import { SUBSCRIPTION_STATE_LABELS, subscriptionStateTone } from "./subscription-presenter";
@@ -25,7 +24,6 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
   const canView = usePlatformPermission(PLATFORM_TENANT_READ);
   const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
   const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
-  const [reminding, setReminding] = useState<string>();
   const [state, setState] = useState<SubscriptionFilter | "">(initialState);
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<PageResponse<SubscriptionOverviewItem>>();
@@ -76,7 +74,6 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
         </select>
       </Card>
 
-      {reminding ? <FeeReminderPanel key={reminding} tenantId={reminding} onClose={() => setReminding(undefined)} /> : null}
 
       <div className="mt-5" aria-live="polite">
         {isLoading ? <Spinner label="Đang tải đăng ký gói" /> : null}
@@ -108,7 +105,7 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
                       {item.contactName ? <span className="block">{item.contactName}</span> : null}
                       {item.contactPhone ? <a className="ui-link" href={`tel:${item.contactPhone.replace(/[^+0-9]/g, "")}`}>{item.contactPhone}</a> : <span className="text-muted">Chưa có số</span>}
                     </td>
-                    {canBill || canManage ? <td><SubscriptionActions item={item} onRemind={setReminding} onChanged={() => void load()} /></td> : null}
+                    {canBill || canManage ? <td><SubscriptionActions item={item} onChanged={() => void load()} /></td> : null}
                   </tr>
                 ))}
               </tbody>

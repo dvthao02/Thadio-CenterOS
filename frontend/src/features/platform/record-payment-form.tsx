@@ -21,7 +21,8 @@ import { CenterPicker, type Center } from "./center-picker";
 import { PAYMENT_METHOD_LABELS } from "./payment-list";
 import { usePlatformPermission } from "./platform-access";
 
-export function RecordPaymentForm({ tenantId }: { tenantId?: string }) {
+/** Có `onSaved` = đang nằm trong ngăn trượt: bỏ tiêu đề trang, cha lo thông báo và đóng. */
+export function RecordPaymentForm({ tenantId, onSaved }: { tenantId?: string; onSaved?: (payment: SaasPayment) => void }) {
   const canRecord = usePlatformPermission(PLATFORM_BILLING_MANAGE);
   const [center, setCenter] = useState<Center>();
   const [plans, setPlans] = useState<SubscriptionPlan[]>();
@@ -97,7 +98,8 @@ export function RecordPaymentForm({ tenantId }: { tenantId?: string }) {
         planCode, months: monthCount, amount: amount.trim(), method, receivedOn: receivedOn || undefined, note: note.trim() || undefined,
       });
       requestKey.current = "";
-      setSaved(payment);
+      if (onSaved) onSaved(payment);
+      else setSaved(payment);
     } catch (failure) {
       setError(failure);
     } finally {
@@ -121,7 +123,7 @@ export function RecordPaymentForm({ tenantId }: { tenantId?: string }) {
 
   return (
     <div>
-      <PageHeader title="Ghi thu" back={{ href: "/platform/payments", label: "Thanh toán" }} />
+      {onSaved ? null : <PageHeader title="Ghi thu" back={{ href: "/platform/payments", label: "Thanh toán" }} />}
 
       {!center && !tenantId ? <CenterPicker onPick={setCenter} /> : null}
 

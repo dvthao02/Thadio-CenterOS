@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useGuardedUser } from "@/components/current-user-context";
 import { ErrorNotice } from "@/components/error-notice";
+import { Dialog } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
+import { useToast } from "@/components/ui/toast";
 import { listAccounts, runAccountAction } from "@/services/account-service";
 import type { AccountListItem, AccountStatus } from "@/types/account";
 import type { PageResponse } from "@/types/api";
@@ -38,6 +40,7 @@ const ACCOUNT_REASONS: { value: ReasonCode; label: string }[] = [
 export function AccountList() {
   const canView = usePlatformPermission(PLATFORM_USER_MANAGE);
   const currentUser = useGuardedUser();
+  const notify = useToast();
   const [creating, setCreating] = useState<"user" | "admin">();
   const [acting, setActing] = useState<{ account: AccountListItem; action: keyof typeof ROW_ACTIONS }>();
   const [status, setStatus] = useState<AccountStatus | "">("");
@@ -76,13 +79,17 @@ export function AccountList() {
         meta={result ? `${result.totalItems} tài khoản` : undefined}
         actions={(
           <div className="flex gap-2">
-            <Button size="sm" onClick={() => setCreating(creating === "user" ? undefined : "user")}>Tạo tài khoản</Button>
-            <Button size="sm" variant="secondary" onClick={() => setCreating(creating === "admin" ? undefined : "admin")}>Thêm quản trị</Button>
+            <Button size="sm" onClick={() => setCreating("user")}>Tạo tài khoản</Button>
+            <Button size="sm" variant="secondary" onClick={() => setCreating("admin")}>Thêm quản trị</Button>
           </div>
         )}
       />
 
-      {creating ? <NewAccountForm key={creating} isAdmin={creating === "admin"} onDone={() => void load()} /> : null}
+      {creating ? (
+        <Dialog title={creating === "admin" ? "Thêm quản trị" : "Tạo tài khoản"} onClose={() => setCreating(undefined)}>
+          <NewAccountForm key={creating} isAdmin={creating === "admin"} onDone={() => void load()} />
+        </Dialog>
+      ) : null}
 
       <Card className="grid gap-3 p-3 md:grid-cols-[1fr_auto]">
         <form
@@ -117,6 +124,7 @@ export function AccountList() {
           onCancel={() => setActing(undefined)}
           onConfirm={async (reason) => {
             await runAccountAction(acting.account.id, acting.action, reason);
+            notify(`${ROW_ACTIONS[acting.action].label} ${acting.account.displayName}: đã xong.`);
             setActing(undefined);
             await load();
           }}

@@ -7,7 +7,9 @@ import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
 import { addTenantOwner, removeTenantOwner } from "@/services/tenant-service";
 import { PLATFORM_TENANT_MANAGE, PLATFORM_USER_MANAGE } from "@/types/auth";
 import type { PasswordLink, TenantDetail, TenantOwner } from "@/types/tenant";
@@ -24,6 +26,7 @@ export function OwnerManager({ tenant, onChanged }: { tenant: TenantDetail; onCh
   const [isAdding, setIsAdding] = useState(false);
   const [removing, setRemoving] = useState<TenantOwner>();
   const [added, setAdded] = useState<PasswordLink>();
+  const notify = useToast();
 
   return (
     <Card className="p-4">
@@ -36,16 +39,23 @@ export function OwnerManager({ tenant, onChanged }: { tenant: TenantDetail; onCh
             <span className="break-all text-xs text-muted">{owner.userId}</span>
             {owner.hasSignedIn === false ? <p className="mt-1 text-sm text-warning">Chưa đăng nhập lần nào. Tạo link đặt mật khẩu và gửi cho chủ.</p> : null}
             {canSupportAccounts ? <OwnerPasswordLink userId={owner.userId} name={owner.displayName} /> : null}
-            {canManage && tenant.owners.length > 1 ? <Button className="mt-1" variant="ghost" size="sm" onClick={() => { setIsAdding(false); setRemoving(owner); }}>Gỡ quyền chủ</Button> : null}
+            {canManage && tenant.owners.length > 1 ? <Button className="mt-1" variant="ghost" size="sm" onClick={() => { setRemoving(owner); }}>Gỡ quyền chủ</Button> : null}
           </li>
         ))}
       </ul>
       {tenant.owners.length === 0 ? <p className="mt-3 text-sm text-muted">Chưa có chủ đang hoạt động.</p> : null}
       {added ? <OneTimeLink link={added} name="chủ mới" /> : null}
-      {removing ? <RemoveOwner key={removing.userId} tenantId={tenant.id} owner={removing} onCancel={() => setRemoving(undefined)} onDone={(next) => { setRemoving(undefined); onChanged(next); }} /> : null}
+      {canManage ? <Button className="mt-3" variant="secondary" size="sm" onClick={() => { setAdded(undefined); setIsAdding(true); }}>Thêm chủ</Button> : null}
+      {removing ? (
+        <Dialog variant="center" title={`Gỡ quyền chủ của ${removing.displayName}`} onClose={() => setRemoving(undefined)}>
+          <RemoveOwner key={removing.userId} tenantId={tenant.id} owner={removing} onCancel={() => setRemoving(undefined)} onDone={(next) => { setRemoving(undefined); notify("Đã gỡ quyền chủ."); onChanged(next); }} />
+        </Dialog>
+      ) : null}
       {isAdding ? (
-        <AddOwner tenantId={tenant.id} onCancel={() => setIsAdding(false)} onDone={(next, link) => { setIsAdding(false); setAdded(link ?? undefined); onChanged(next); }} />
-      ) : canManage ? <Button className="mt-3" variant="secondary" size="sm" onClick={() => { setRemoving(undefined); setAdded(undefined); setIsAdding(true); }}>Thêm chủ</Button> : null}
+        <Dialog title="Thêm chủ" onClose={() => setIsAdding(false)}>
+          <AddOwner tenantId={tenant.id} onCancel={() => setIsAdding(false)} onDone={(next, link) => { setIsAdding(false); setAdded(link ?? undefined); notify("Đã thêm chủ."); onChanged(next); }} />
+        </Dialog>
+      ) : null}
     </Card>
   );
 }
@@ -71,7 +81,7 @@ function AddOwner({ tenantId, onDone, onCancel }: { tenantId: string; onDone: (t
   }
 
   return (
-    <form onSubmit={submit} className="mt-3 border-t border-line pt-3" aria-label="Thêm chủ">
+    <form onSubmit={submit} aria-label="Thêm chủ">
       <Alert tone="warning">Chủ xem và sửa được toàn bộ dữ liệu của trung tâm, kể cả học viên. Chỉ thêm khi trung tâm yêu cầu.</Alert>
       <label htmlFor="owner-identifier" className="mt-3 mb-1 block text-sm font-semibold">Email hoặc số điện thoại</label>
       <Input id="owner-identifier" required maxLength={254} value={identifier} onChange={(event) => setIdentifier(event.target.value)} disabled={isSubmitting} />
@@ -105,7 +115,7 @@ function RemoveOwner({ tenantId, owner, onDone, onCancel }: { tenantId: string; 
   }
 
   return (
-    <form onSubmit={submit} className="mt-3 border-t border-line pt-3" aria-label={`Gỡ quyền chủ của ${owner.displayName}`}>
+    <form onSubmit={submit} aria-label={`Gỡ quyền chủ của ${owner.displayName}`}>
       <Alert tone="warning">{owner.displayName} không còn quyền chủ. Vai trò khác trong trung tâm (nếu có) giữ nguyên.</Alert>
       <IdentityFields id="remove-owner" value={confirmation} onChange={setConfirmation} disabled={isSubmitting} />
       {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}

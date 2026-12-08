@@ -1,43 +1,49 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
-import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { changeTenantStatus, getTenant, retryProvision } from "@/services/tenant-service";
-import { PLATFORM_TENANT_MANAGE } from "@/types/auth";
-import type { ReasonCode, TenantDetail } from "@/types/tenant";
+import { Tabs, type TabItem } from "@/components/ui/tabs";
+import { getTenant } from "@/services/tenant-service";
+import { PLATFORM_AUDIT_READ, PLATFORM_BILLING_MANAGE, PLATFORM_SUPPORT_MANAGE, PLATFORM_TENANT_MANAGE } from "@/types/auth";
+import type { TenantDetail } from "@/types/tenant";
 
+import { AuditLog } from "./audit-log";
+import { BillingDialog, type BillingTask } from "./billing-dialogs";
+import { CareNotes } from "./care-notes";
 import { OwnerManager } from "./owner-manager";
+import { PaymentList } from "./payment-list";
 import { usePlatformPermission } from "./platform-access";
 import { SubscriptionPanel } from "./subscription-panel";
+import { TENANT_TABS, type TenantTab } from "./tenant-tabs";
 import { TenantProfileCard } from "./tenant-profile-card";
 import { PROVISION_ERROR_LABELS, statusTone, TENANT_STATUS_LABELS } from "./tenant-presenter";
+import { TenantStatusActions } from "./tenant-status-actions";
+import { TenantSupportCases } from "./tenant-support-cases";
+import { UsageCard } from "./usage-card";
 
-const reasons: Array<{ value: ReasonCode; label: string }> = [
-  { value: "REQUESTED_BY_OWNER", label: "Theo yêu cầu của chủ trung tâm" },
-  { value: "NON_PAYMENT", label: "Chưa thanh toán dịch vụ" },
-  { value: "POLICY_VIOLATION", label: "Vi phạm chính sách" },
-  { value: "OTHER", label: "Lý do khác" },
-];
-
-export function TenantDetailView({ id }: { id: string }) {
+/** Hồ sơ một trung tâm: mọi thứ liên quan nằm ở một chỗ, chia theo tab. */
+export function TenantDetailView({ id, initialTab = "overview" }: { id: string; initialTab?: TenantTab }) {
   const [tenant, setTenant] = useState<TenantDetail>();
-  const [reason, setReason] = useState<ReasonCode>("OTHER");
+  const [tab, setTab] = useState<TenantTab>(initialTab);
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
-  const [pendingAction, setPendingAction] = useState<string>();
+  const [task, setTask] = useState<BillingTask>();
+  // Đổi số này để các khối thuê bao và khoản thu tải lại sau khi ghi thu.
+  const [billingRevision, setBillingRevision] = useState(0);
   const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
+  const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
+  const canCare = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
+  const canAudit = usePlatformPermission(PLATFORM_AUDIT_READ);
 
   const load = useCallback(async () => {
     setIsLoading(true);
-    try { setTenant(await getTenant(id)); } catch (reasonValue) { setError(reasonValue); } finally { setIsLoading(false); }
+    try { setTenant(await getTenant(id)); } catch (failure) { setError(failure); } finally { setIsLoading(false); }
   }, [id]);
 
   useEffect(() => {
@@ -46,38 +52,72 @@ export function TenantDetailView({ id }: { id: string }) {
     return () => clearTimeout(timer);
   }, [load]);
 
-  async function runAction(action: "suspend" | "reactivate" | "archive" | "retry-provision") {
-    setPendingAction(action);
-    setError(undefined);
-    try {
-      setTenant(action === "retry-provision" ? await retryProvision(id) : await changeTenantStatus(id, action, reason));
-    } catch (reasonValue) {
-      setError(reasonValue);
-    } finally {
-      setPendingAction(undefined);
-    }
+  function selectTab(next: TenantTab) {
+    setTab(next);
+    // Giữ tab khi tải lại trang hoặc gửi đường dẫn, không thêm mục vào lịch sử trình duyệt.
+    window.history.replaceState(window.history.state, "", next === "overview" ? window.location.pathname : `?tab=${next}`);
   }
 
   if (isLoading) return <Spinner label="Đang tải chi tiết trung tâm" />;
   if (!tenant) return error ? <ErrorNotice error={error} /> : null;
 
+  const allowed: Record<TenantTab, boolean> = { overview: true, billing: true, people: true, care: canCare, audit: canAudit };
+  const tabs: TabItem<TenantTab>[] = TENANT_TABS.filter((item) => allowed[item.id]);
+  const active = allowed[tab] ? tab : "overview";
+
   return (
     <div>
       <PageHeader back={{ href: "/platform/tenants", label: "Danh sách trung tâm" }} title={tenant.name} meta={tenant.slug} actions={<Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge>} />
-      <Link className="ui-link mb-3 inline-block text-sm" href={`/platform/audit?tenantId=${tenant.id}`}>Xem nhật ký của trung tâm</Link>
-      {error ? <div className="mt-5"><ErrorNotice error={error} /></div> : null}
+      <Tabs label="Hồ sơ trung tâm" items={tabs} active={active} onChange={selectTab} />
+      {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
 
-      <div className="grid gap-3 lg:grid-cols-2">
-        <TenantProfileCard tenant={tenant} canEdit={canManage && tenant.status !== "ARCHIVED"} onSaved={setTenant} />
-        <OwnerManager tenant={tenant} onChanged={setTenant} />
-        <Card className="p-4 lg:col-span-2"><h2>Provisioning</h2>{tenant.provisioning ? <dl className="mt-4 grid gap-4 sm:grid-cols-3"><div><dt className="text-sm text-muted">Trạng thái job</dt><dd className="mt-1 font-semibold">{tenant.provisioning.status}</dd></div><div><dt className="text-sm text-muted">Số lần nhận job</dt><dd className="mt-1 font-semibold">{tenant.provisioning.attempts}</dd></div><div><dt className="text-sm text-muted">Lỗi</dt><dd className={`mt-1 font-semibold ${tenant.provisioning.errorCode ? "text-danger" : ""}`}>{tenant.provisioning.errorCode ? PROVISION_ERROR_LABELS[tenant.provisioning.errorCode] : "Không có"}</dd></div></dl> : <p className="mt-3 text-sm text-muted">Chưa có job provisioning.</p>}</Card>
+      <div className="mt-3 grid gap-3" role="tabpanel" aria-label={tabs.find((item) => item.id === active)?.label}>
+        {active === "overview" ? (
+          <>
+            <UsageCard tenantId={tenant.id} />
+            <div className="grid gap-3 lg:grid-cols-2">
+              <TenantProfileCard tenant={tenant} canEdit={canManage && tenant.status !== "ARCHIVED"} onSaved={setTenant} />
+              <Card className="p-4">
+                <h2>Provisioning</h2>
+                {tenant.provisioning ? (
+                  <dl className="mt-4 grid gap-4 sm:grid-cols-3">
+                    <div><dt className="text-sm text-muted">Trạng thái job</dt><dd className="mt-1 font-semibold">{tenant.provisioning.status}</dd></div>
+                    <div><dt className="text-sm text-muted">Số lần nhận job</dt><dd className="mt-1 font-semibold">{tenant.provisioning.attempts}</dd></div>
+                    <div><dt className="text-sm text-muted">Lỗi</dt><dd className={`mt-1 font-semibold ${tenant.provisioning.errorCode ? "text-danger" : ""}`}>{tenant.provisioning.errorCode ? PROVISION_ERROR_LABELS[tenant.provisioning.errorCode] : "Không có"}</dd></div>
+                  </dl>
+                ) : <p className="mt-3 text-sm text-muted">Chưa có job provisioning.</p>}
+              </Card>
+            </div>
+            {canManage ? <TenantStatusActions tenant={tenant} onChanged={setTenant} /> : null}
+          </>
+        ) : null}
+
+        {active === "billing" ? (
+          <>
+            {canBill && tenant.status !== "ARCHIVED" ? (
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => setTask("pay")}>Ghi thu và gia hạn</Button>
+                <Button variant="secondary" onClick={() => setTask("remind")}>Nhắc phí</Button>
+              </div>
+            ) : null}
+            <SubscriptionPanel key={`subscription-${billingRevision}`} tenantId={tenant.id} canManage={canManage} />
+            {canBill ? <PaymentList key={`payments-${billingRevision}`} tenantId={tenant.id} embedded /> : null}
+          </>
+        ) : null}
+
+        {active === "people" ? <OwnerManager tenant={tenant} onChanged={setTenant} /> : null}
+
+        {active === "care" ? (
+          <div className="grid items-start gap-3 lg:grid-cols-2">
+            <CareNotes tenantId={tenant.id} />
+            <TenantSupportCases tenantId={tenant.id} tenantName={tenant.name} />
+          </div>
+        ) : null}
+
+        {active === "audit" ? <AuditLog tenantId={tenant.id} embedded /> : null}
       </div>
 
-      <SubscriptionPanel tenantId={tenant.id} canManage={canManage} />
-
-      {canManage ? (
-        <Card className="mt-3 p-4"><h2>Thao tác quản trị</h2><p className="mt-1 text-sm text-muted">Mọi thay đổi trạng thái được backend kiểm quyền và ghi audit.</p><label htmlFor="reason" className="mt-4 block text-sm font-semibold">Lý do</label><select id="reason" className="mt-1 w-full sm:max-w-md" value={reason} onChange={(e) => setReason(e.target.value as ReasonCode)}>{reasons.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select><div className="mt-4 flex flex-wrap gap-3">{tenant.status === "ACTIVE" ? <Button disabled={!!pendingAction} onClick={() => void runAction("suspend")}>Tạm khóa</Button> : null}{tenant.status === "SUSPENDED" ? <Button disabled={!!pendingAction} onClick={() => void runAction("reactivate")}>Kích hoạt lại</Button> : null}{["ACTIVE", "SUSPENDED", "FAILED"].includes(tenant.status) ? <Button variant="danger" disabled={!!pendingAction} onClick={() => void runAction("archive")}>Lưu trữ</Button> : null}{tenant.status === "FAILED" ? <Button variant="secondary" disabled={!!pendingAction} onClick={() => void runAction("retry-provision")}>Thử lại provisioning</Button> : null}</div>{pendingAction ? <Alert className="mt-4">Đang xử lý thao tác…</Alert> : null}</Card>
-      ) : null}
+      {task ? <BillingDialog task={task} tenantId={tenant.id} tenantName={tenant.name} onClose={() => setTask(undefined)} onPaid={() => setBillingRevision((value) => value + 1)} /> : null}
     </div>
   );
 }

@@ -100,7 +100,7 @@ Script: kiểm SHA-256 → khôi phục vào database tạm `classos_restore_che
 ### Quay lại bản trước
 
 1. Sao lưu và khôi phục thử (mục 3, 4) **trước** khi migrate.
-2. Migration chỉ tiến, không có script lùi. Hai migration V021, V022 chỉ thêm bảng, cột và quyền nên jar cũ vẫn chạy được với schema mới: dừng API/worker, chạy lại jar của commit trước.
+2. Migration chỉ tiến, không có script lùi. Các migration V021–V023 chỉ thêm bảng, cột và quyền nên jar cũ vẫn chạy được với schema mới: dừng API/worker, chạy lại jar của commit trước.
 3. Chỉ khôi phục database khi dữ liệu đã hỏng; khôi phục làm mất mọi ghi nhận sau thời điểm sao lưu.
 
 ## 8. Xử lý sự cố (khung tối thiểu)

@@ -153,3 +153,18 @@ Product Owner nhận xét Admin Portal "chỉ hiển thị", chọn cả bốn g
 | Nền tảng kỹ thuật | Bắt lỗi tập trung, log có ngữ cảnh, Developer Console, System Health mở rộng (ADR-024) |
 
 Lỗi audit: AUD-035 giữ nguyên là **hạn mức mềm** đã ghi trong mã (hai yêu cầu đồng thời sát ngưỡng có thể vượt vài học viên). AUD-007, AUD-015 chưa đóng. Việc thêm quản trị trên web thay phần "cấp bằng lệnh" ở D3.
+
+## 10. Đợt 1 giao diện và hồ sơ trung tâm (2026-12-08, Product Owner duyệt)
+
+| Việc | Nội dung |
+|---|---|
+| Ngăn trượt | Xem nhanh trung tâm, ghi thu, nhắc phí, tạo tài khoản, thêm chủ, ghi yêu cầu hỗ trợ |
+| Hộp xác nhận | Tạm khóa/mở/lưu trữ, khóa tài khoản, gỡ chủ, gỡ quản trị, hủy khoản thu |
+| Thông báo góc màn hình | Báo việc đã xong |
+| Hồ sơ trung tâm theo tab | Tổng quan, Gói và thu phí, Người dùng, Chăm sóc, Nhật ký |
+| Chăm sóc khách | Ghi chú, hẹn gọi lại; việc đến hẹn hiện trên Dashboard (platform `V023`) |
+| Mức dùng | Học viên so với hạn mức, số người có quyền vào, lần đăng nhập gần nhất (ADR-026) |
+
+Đợt 2 (phiếu thu in, CSV, thông báo tới trung tâm, quản lý gói, tìm nhanh) và đợt 3 (nhiều vai quản trị, tự đăng ký, email) **chưa duyệt**.
+
+Còn lại: "Ngừng thuê bao", "đổi gói" và "thêm ngày thử" vẫn dùng hộp hỏi của trình duyệt; bảng trung tâm trên điện thoại chưa có "Xem nhanh".

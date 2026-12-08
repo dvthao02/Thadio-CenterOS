@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
@@ -18,10 +17,7 @@ import {
   getTenantSubscription,
   listSubscriptionPlans,
 } from "@/services/tenant-service";
-import { PLATFORM_BILLING_MANAGE } from "@/types/auth";
 import type { SubscriptionPlan, TenantSubscriptionDetail } from "@/types/tenant";
-
-import { usePlatformPermission } from "./platform-access";
 
 import {
   calculateSubscriptionDaysLeft,
@@ -50,7 +46,6 @@ function SubscriptionError({ error }: { error: unknown }) {
 }
 
 export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; canManage: boolean }) {
-  const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
   const [detail, setDetail] = useState<TenantSubscriptionDetail>();
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [planCode, setPlanCode] = useState("");
@@ -159,7 +154,6 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
         <div><h2>Thuê bao</h2><p className="mt-1 text-sm text-muted">Giá và hạn mức dưới đây là thông tin tham khảo do hệ thống cấu hình.</p></div>
         <Badge tone={subscriptionStateTone(detail.effective.state)}>{SUBSCRIPTION_STATE_LABELS[detail.effective.state]}</Badge>
       </div>
-      {canBill ? <p className="mt-2 text-sm"><Link className="ui-link" href={`/platform/payments/new?tenant=${tenantId}`}>Ghi thu và gia hạn</Link> · <Link className="ui-link" href={`/platform/payments?tenant=${tenantId}`}>Các khoản đã thu</Link></p> : null}
       <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div><dt className="text-sm text-muted">Gói hiện tại</dt><dd className="mt-1 font-semibold">{detail.effective.planName}</dd></div>
         <div><dt className="text-sm text-muted">Ngày hết hạn</dt><dd className="mt-1 font-semibold">{detail.effective.endsOn ? formatDate(detail.effective.endsOn) : "Không hết hạn"}</dd></div>

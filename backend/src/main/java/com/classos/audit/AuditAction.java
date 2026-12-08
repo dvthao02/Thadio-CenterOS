@@ -37,7 +37,9 @@ public enum AuditAction {
 	BILLING_SETTINGS_UPDATED("billing_settings.updated", "billing_settings"),
 	BACKUP_REQUESTED("backup.requested", "backup"),
 	SUPPORT_CASE_CREATED("support_case.created", "support_case"),
-	SUPPORT_CASE_STATUS_CHANGED("support_case.status_changed", "support_case");
+	SUPPORT_CASE_STATUS_CHANGED("support_case.status_changed", "support_case"),
+	CARE_NOTE_CREATED("care_note.created", "care_note"),
+	CARE_FOLLOW_UP_DONE("care_note.follow_up_done", "care_note");
 
 	private final String code;
 	private final String targetType;

@@ -111,9 +111,9 @@ export function SupportList() {
   );
 }
 
-function NewSupportCase() {
+export function NewSupportCase({ center: fixedCenter }: { center?: Center }) {
   const router = useRouter();
-  const [center, setCenter] = useState<Center>();
+  const [center, setCenter] = useState<Center | undefined>(fixedCenter);
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<unknown>();
@@ -139,7 +139,7 @@ function NewSupportCase() {
     <Card className="p-4">
       <form onSubmit={submit}>
         <h2 className="font-semibold">{center.name}</h2>
-        <Button variant="ghost" size="sm" onClick={() => setCenter(undefined)}>Chọn trung tâm khác</Button>
+        {fixedCenter ? null : <Button variant="ghost" size="sm" onClick={() => setCenter(undefined)}>Chọn trung tâm khác</Button>}
         <label htmlFor="support-title" className="mt-3 mb-1 block text-sm font-semibold">Yêu cầu</label>
         <Input id="support-title" required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} disabled={isSubmitting} />
         <label htmlFor="support-note" className="mt-3 mb-1 block text-sm font-semibold">Ghi chú thêm (không bắt buộc)</label>

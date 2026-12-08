@@ -1,5 +1,6 @@
 import { PortalGuard } from "@/components/portal-guard";
 import { PortalShell } from "@/components/portal-shell";
+import { ToastProvider } from "@/components/ui/toast";
 import { PlatformAccessGate } from "@/features/platform/platform-access";
 
 export default function PlatformLayout({ children }: { children: React.ReactNode }) {
@@ -28,7 +29,7 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
             { href: "/platform/settings", label: "Cài đặt", icon: "gear", group: "Hệ thống" },
           ]}
         >
-          {children}
+          <ToastProvider>{children}</ToastProvider>
         </PortalShell>
       </PlatformAccessGate>
     </PortalGuard>

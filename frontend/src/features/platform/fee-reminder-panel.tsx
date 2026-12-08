@@ -5,13 +5,12 @@ import { useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { getFeeReminder } from "@/services/billing-service";
 import type { FeeReminder } from "@/types/billing";
 
 /** Soạn sẵn tin nhắc phí để chép gửi qua Zalo. Không gửi và không ghi nhận gì. */
-export function FeeReminderPanel({ tenantId, onClose }: { tenantId: string; onClose: () => void }) {
+export function FeeReminderPanel({ tenantId }: { tenantId: string }) {
   const [months, setMonths] = useState(1);
   const [reminder, setReminder] = useState<FeeReminder>();
   const [error, setError] = useState<unknown>();
@@ -35,13 +34,8 @@ export function FeeReminderPanel({ tenantId, onClose }: { tenantId: string; onCl
   }
 
   return (
-    <Card className="mt-3 p-4">
-      <section aria-label="Tin nhắc phí">
-        <div className="flex items-start justify-between gap-3">
-          <h2>Nhắc phí{reminder ? `: ${reminder.tenantName}` : ""}</h2>
-          <Button variant="ghost" size="sm" onClick={onClose}>Đóng</Button>
-        </div>
-        <label htmlFor="reminder-months" className="mt-2 block text-sm font-semibold">Số tháng</label>
+    <section aria-label="Tin nhắc phí">
+        <label htmlFor="reminder-months" className="block text-sm font-semibold">Số tháng</label>
         <select id="reminder-months" className="mt-1 w-40" value={months} onChange={(event) => setMonths(Number(event.target.value))}>
           {[1, 3, 6, 12].map((value) => <option key={value} value={value}>{value} tháng</option>)}
         </select>
@@ -64,7 +58,6 @@ export function FeeReminderPanel({ tenantId, onClose }: { tenantId: string; onCl
             ) : <p className="max-w-48 text-sm text-muted">Chưa có mã QR: khai tài khoản nhận tiền ở <Link className="ui-link" href="/platform/settings">Cài đặt</Link>.</p>}
           </div>
         ) : null}
-      </section>
-    </Card>
+    </section>
   );
 }

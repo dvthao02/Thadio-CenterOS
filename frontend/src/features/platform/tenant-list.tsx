@@ -11,15 +11,18 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { useToast } from "@/components/ui/toast";
 import { formatDate, formatDateTime } from "@/lib/utils";
 import { changeTenantStatus, listTenants } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
 import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_MANAGE } from "@/types/auth";
 import { TENANT_STATUSES, type ReasonCode, type TenantListItem, type TenantSort, type TenantStatus } from "@/types/tenant";
 
+import { BillingDialog } from "./billing-dialogs";
 import { usePlatformPermission } from "./platform-access";
 import { ReasonConfirm } from "./reason-confirm";
 import { statusTone, TENANT_STATUS_LABELS } from "./tenant-presenter";
+import { TenantQuickView } from "./tenant-quick-view";
 
 function ownerLabel(tenant: TenantListItem): string {
   if (!tenant.ownerName) return "—";
@@ -44,6 +47,9 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
   const [status, setStatus] = useState<TenantStatus | "">(initialStatus);
   const [sort, setSort] = useState<TenantSort>("NEWEST");
   const [changing, setChanging] = useState<TenantListItem>();
+  const [viewing, setViewing] = useState<TenantListItem>();
+  const [paying, setPaying] = useState<TenantListItem>();
+  const notify = useToast();
   const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
@@ -128,6 +134,7 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
           onCancel={() => setChanging(undefined)}
           onConfirm={async (reason) => {
             await changeTenantStatus(changing.id, changing.status === "ACTIVE" ? "suspend" : "reactivate", reason);
+            notify(changing.status === "ACTIVE" ? `Đã tạm khóa ${changing.name}.` : `Đã mở lại ${changing.name}.`);
             setChanging(undefined);
             await load();
           }}
@@ -135,6 +142,9 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
           {changing.status === "ACTIVE" ? "Mọi người của trung tâm mất quyền truy cập ngay. Dữ liệu giữ nguyên." : "Người của trung tâm đăng nhập và làm việc lại được."}
         </ReasonConfirm>
       ) : null}
+
+      {viewing ? <TenantQuickView tenant={viewing} plan={planLabel(viewing)} owner={ownerLabel(viewing)} onClose={() => setViewing(undefined)} onChanged={() => { setViewing(undefined); void load(); }} /> : null}
+      {paying ? <BillingDialog task="pay" tenantId={paying.id} tenantName={paying.name} onClose={() => setPaying(undefined)} onPaid={() => void load()} /> : null}
 
       <div className="mt-5" aria-live="polite">
         {isLoading ? <Spinner label="Đang tải danh sách trung tâm" /> : null}
@@ -159,8 +169,9 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
                     <td>{formatDateTime(tenant.updatedAt)}</td>
                     <td className="ui-num">
                       <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Button variant="ghost" size="sm" onClick={() => setViewing(tenant)}>Xem nhanh</Button>
                         <Link className="ui-link" href={`/platform/tenants/${tenant.id}`}>Xem chi tiết</Link>
-                        {canBill && tenant.status !== "ARCHIVED" ? <Link className="ui-link" href={`/platform/payments/new?tenant=${tenant.id}`}>Ghi thu</Link> : null}
+                        {canBill && tenant.status !== "ARCHIVED" ? <Button variant="secondary" size="sm" onClick={() => setPaying(tenant)}>Ghi thu</Button> : null}
                         {canManage && (tenant.status === "ACTIVE" || tenant.status === "SUSPENDED") ? (
                           <Button variant="ghost" size="sm" onClick={() => setChanging(tenant)}>{tenant.status === "ACTIVE" ? "Tạm khóa" : "Mở lại"}</Button>
                         ) : null}

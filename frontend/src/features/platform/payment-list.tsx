@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
@@ -28,7 +29,8 @@ const VOID_REASONS: Record<PaymentVoidReason, string> = {
   OTHER: "Lý do khác",
 };
 
-export function PaymentList({ tenantId }: { tenantId?: string }) {
+/** `embedded` = nằm trong hồ sơ trung tâm: không có tiêu đề trang và liên kết "xem tất cả" riêng. */
+export function PaymentList({ tenantId, embedded = false }: { tenantId?: string; embedded?: boolean }) {
   const canView = usePlatformPermission(PLATFORM_BILLING_MANAGE);
   const [month, setMonth] = useState("");
   const [page, setPage] = useState(0);
@@ -85,26 +87,29 @@ export function PaymentList({ tenantId }: { tenantId?: string }) {
 
   return (
     <div>
-      <PageHeader
-        title="Thanh toán"
-        meta={result ? `${result.totalItems} khoản · còn hiệu lực ${formatVndAmount(result.totalAmount)}` : undefined}
-        actions={<Link className={buttonClass("primary", "sm")} href={newHref}>Ghi thu</Link>}
-      />
+      {embedded ? (
+        <h2 className="mb-2">Các khoản đã thu{result ? ` · còn hiệu lực ${formatVndAmount(result.totalAmount)}` : ""}</h2>
+      ) : (
+        <PageHeader
+          title="Thanh toán"
+          meta={result ? `${result.totalItems} khoản · còn hiệu lực ${formatVndAmount(result.totalAmount)}` : undefined}
+          actions={<Link className={buttonClass("primary", "sm")} href={newHref}>Ghi thu</Link>}
+        />
+      )}
 
       <Card className="p-3">
         <label htmlFor="payment-month" className="block text-sm font-semibold">Tháng nhận tiền</label>
         <Input id="payment-month" type="month" className="mt-1 md:w-72" value={month} onChange={(event) => { setMonth(event.target.value); setPage(0); }} />
         <p className="mt-1 text-xs text-muted">Để trống để xem tất cả. Đây là tiền thuê bao ClassOS, không phải học phí của trung tâm.</p>
-        {tenantId ? <p className="mt-1 text-sm">Đang xem một trung tâm. <Link className="ui-link" href="/platform/payments">Xem tất cả</Link></p> : null}
+        {tenantId && !embedded ? <p className="mt-1 text-sm">Đang xem một trung tâm. <Link className="ui-link" href="/platform/payments">Xem tất cả</Link></p> : null}
       </Card>
 
       {notice ? <Alert className="mt-3" tone={notice.tone}>{notice.text}</Alert> : null}
 
       {voiding ? (
-        <Card className="mt-3 p-4">
+        <Dialog variant="center" title={`Hủy khoản thu ${formatVndAmount(voiding.amount)} của ${voiding.tenantName}`} onClose={() => setVoiding(undefined)}>
           <form onSubmit={confirmVoid}>
-            <h2 className="font-semibold">Hủy khoản thu {formatVndAmount(voiding.amount)} của {voiding.tenantName}</h2>
-            <p className="mt-1 text-sm text-muted">Khoản thu vẫn nằm trong danh sách với trạng thái đã hủy. Gói trở về như trước nếu chưa bị đổi sau đó.</p>
+            <p className="text-sm text-muted">Khoản thu vẫn nằm trong danh sách với trạng thái đã hủy. Gói trở về như trước nếu chưa bị đổi sau đó.</p>
             <label htmlFor="void-reason" className="mt-3 block text-sm font-semibold">Lý do</label>
             <select id="void-reason" className="mt-1 w-full md:w-72" value={reason} onChange={(event) => setReason(event.target.value as PaymentVoidReason)} disabled={isSubmitting}>
               {Object.entries(VOID_REASONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -112,10 +117,10 @@ export function PaymentList({ tenantId }: { tenantId?: string }) {
             {voidError ? <div className="mt-3"><ErrorNotice error={voidError} /></div> : null}
             <div className="mt-3 flex flex-wrap gap-3">
               <Button type="submit" variant="danger" disabled={isSubmitting}>{isSubmitting ? "Đang hủy…" : "Xác nhận hủy"}</Button>
-              <Button variant="secondary" disabled={isSubmitting} onClick={() => setVoiding(undefined)}>Đóng</Button>
+              <Button variant="secondary" disabled={isSubmitting} onClick={() => setVoiding(undefined)}>Giữ lại</Button>
             </div>
           </form>
-        </Card>
+        </Dialog>
       ) : null}
 
       <div className="mt-5" aria-live="polite">

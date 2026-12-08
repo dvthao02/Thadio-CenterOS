@@ -219,3 +219,13 @@ Hạn mức học viên: thêm học viên (`POST /students`), khôi phục họ
 `POST /api/v1/client-errors` (mọi tài khoản đã đăng nhập, cần CSRF): `{type?, message, stack?, path?, traceId?}` → 204; quá 10 lần/phút bị bỏ qua.
 
 Danh sách thuê bao nay trả thêm `planCode`; `/settings` trả thêm bốn trường ngân hàng; `/system/health` trả thêm `server`, `requests`, `pools`, `openErrors`, `lastBackupAt`.
+
+## Hồ sơ trung tâm và chăm sóc khách (2026-12-08, tiền tố `/api/v1/platform`)
+
+| Method | Đường dẫn | Quyền | Ghi chú |
+|---|---|---|---|
+| GET | `/tenants/{id}/usage` | `platform.tenant.read` | `{activeStudents|null, studentLimit|null, planName, activeMembers, lastSignInAt|null}`; chỉ con số. `activeStudents` null khi trung tâm không hoạt động hoặc không đọc được |
+| GET | `/tenants/{id}/care-notes` | `platform.support.manage` | 100 ghi chú mới nhất |
+| POST | `/tenants/{id}/care-notes` | `platform.support.manage` | `{body, followUpOn?}` → 201. Ngày hẹn từ hôm nay, trong 2 năm |
+| GET | `/care-notes/due` | `platform.support.manage` | `{items[≤20], total}`: lịch hẹn đã đến ngày, chưa làm, trừ trung tâm đã lưu trữ |
+| POST | `/care-notes/{noteId}/done` | `platform.support.manage` | 409 nếu không có lịch hẹn đang chờ. Nội dung ghi chú không sửa, không xóa được |

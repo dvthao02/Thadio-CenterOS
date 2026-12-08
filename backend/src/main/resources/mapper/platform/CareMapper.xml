@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.care.CareMapper">
+
+	<select id="insert" resultType="java.util.UUID" flushCache="true" useCache="false">
+		INSERT INTO platform.care_notes (tenant_id, body, follow_up_on, created_by)
+		VALUES (#{tenantId}, #{body}, #{followUpOn}, #{createdBy}) RETURNING id
+	</select>
+
+	<sql id="noteSelect">
+		SELECT n.id, n.tenant_id, t.name AS tenant_name, t.contact_name, t.contact_phone, n.body, n.follow_up_on, n.done_at,
+			u.display_name AS created_by_name, n.created_at
+		FROM platform.care_notes n
+		JOIN platform.tenants t ON t.id = n.tenant_id
+		LEFT JOIN platform.users u ON u.id = n.created_by
+	</sql>
+
+	<sql id="dueWhere">
+		n.follow_up_on &lt;= #{today} AND n.done_at IS NULL AND t.status &lt;&gt; 'ARCHIVED'
+	</sql>
+
+	<select id="findById" resultType="com.classos.platform.care.CareNote">
+		<include refid="noteSelect"/>
+		WHERE n.id = #{id}
+	</select>
+
+	<select id="byTenant" resultType="com.classos.platform.care.CareNote">
+		<include refid="noteSelect"/>
+		WHERE n.tenant_id = #{tenantId}
+		ORDER BY n.created_at DESC, n.id DESC
+		LIMIT #{limit}
+	</select>
+
+	<select id="due" resultType="com.classos.platform.care.CareNote">
+		<include refid="noteSelect"/>
+		WHERE <include refid="dueWhere"/>
+		ORDER BY n.follow_up_on, n.created_at
+		LIMIT #{limit}
+	</select>
+
+	<select id="countDue" resultType="long">
+		SELECT count(*) FROM platform.care_notes n JOIN platform.tenants t ON t.id = n.tenant_id
+		WHERE <include refid="dueWhere"/>
+	</select>
+
+	<update id="markDone">
+		UPDATE platform.care_notes SET done_at = now(), done_by = #{doneBy}
+		WHERE id = #{id} AND follow_up_on IS NOT NULL AND done_at IS NULL
+	</update>
+
+	<select id="countActiveMembers" resultType="long">
+		SELECT count(*) FROM platform.memberships m WHERE m.tenant_id = #{tenantId} AND m.status = 'ACTIVE'
+	</select>
+
+	<select id="lastMemberSignIn" resultType="java.time.OffsetDateTime">
+		SELECT max(s.created_at) FROM platform.sessions s
+		JOIN platform.memberships m ON m.user_id = s.user_id AND m.status = 'ACTIVE'
+		WHERE m.tenant_id = #{tenantId}
+	</select>
+
+</mapper>

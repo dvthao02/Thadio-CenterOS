@@ -90,3 +90,30 @@
   .ui-list small { display: block; color: var(--ui-muted); }
   @media (max-width: 1100px) { .ui-dashboard { grid-template-columns: minmax(0, 1fr); } }
 }
+
+@layer components {
+  /* Ngăn trượt và hộp xác nhận */
+  .ui-dialog { border: 1px solid var(--ui-border-strong); background: var(--ui-background); color: var(--ui-text); padding: 0; }
+  .ui-dialog::backdrop { background: rgb(15 23 20 / 0.45); }
+  .ui-dialog--side { position: fixed; inset: 0 0 0 auto; width: min(560px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; border-width: 0 0 0 1px; }
+  .ui-dialog--side[open] { animation: ui-slide-in 0.18s ease-out; }
+  .ui-dialog--center { width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); margin: auto; border-radius: var(--ui-radius-card); }
+  .ui-dialog[open] { display: flex; flex-direction: column; }
+  .ui-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--ui-border); background: var(--ui-card); padding: 10px 16px; }
+  .ui-dialog__body { overflow-y: auto; padding: 16px; }
+  @keyframes ui-slide-in { from { transform: translateX(24px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ui-dialog--side[open] { animation: none; } }
+
+  /* Thông báo góc màn hình */
+  .ui-toasts { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: grid; gap: 8px; max-width: min(420px, calc(100vw - 32px)); }
+  .ui-toast { border: 1px solid var(--ui-success-border); border-radius: var(--ui-radius-card); background: var(--ui-success-bg); color: var(--ui-success-text); padding: 10px 14px; font-size: var(--ui-text-sm); box-shadow: 0 6px 20px rgb(0 0 0 / 0.12); }
+
+  /* Tab */
+  .ui-tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--ui-border); }
+  .ui-tab { flex: 0 0 auto; border-bottom: 2px solid transparent; padding: 8px 12px; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: 500; cursor: pointer; }
+  .ui-tab[aria-selected="true"] { border-bottom-color: var(--ui-primary); color: var(--ui-text); }
+
+  /* Thanh mức dùng so với hạn mức */
+  .ui-meter { height: 8px; overflow: hidden; border-radius: 999px; background: var(--ui-primary-soft); }
+  .ui-meter > span { display: block; height: 100%; background: var(--ui-primary); }
+}

@@ -36,6 +36,8 @@ const ACTIONS: Record<string, string> = {
   "backup.requested": "Yêu cầu sao lưu",
   "support_case.created": "Ghi yêu cầu hỗ trợ",
   "support_case.status_changed": "Đổi trạng thái hỗ trợ",
+  "care_note.created": "Ghi chú chăm sóc",
+  "care_note.follow_up_done": "Làm xong lịch hẹn",
   "membership.granted": "Cấp quyền vào trung tâm",
   "membership.roles_changed": "Đổi vai trò",
   "membership.revoked": "Thu hồi quyền vào trung tâm",
@@ -79,7 +81,7 @@ function detail(entry: AuditEntry): string {
   return [change, entry.reason ? (REASONS[entry.reason] ?? entry.reason) : ""].filter(Boolean).join(" · ");
 }
 
-export function AuditLog({ userId, tenantId }: { userId?: string; tenantId?: string }) {
+export function AuditLog({ userId, tenantId, embedded = false }: { userId?: string; tenantId?: string; embedded?: boolean }) {
   const canView = usePlatformPermission(PLATFORM_AUDIT_READ);
   // Mở từ một tài khoản thì cần cả đăng nhập; còn lại ưu tiên thao tác quản trị để đăng nhập không che mất.
   const [category, setCategory] = useState<AuditCategory | "">(userId || tenantId ? "" : "CHANGES");
@@ -116,9 +118,9 @@ export function AuditLog({ userId, tenantId }: { userId?: string; tenantId?: str
 
   return (
     <div>
-      <PageHeader title="Audit Logs" meta={result ? `${result.totalItems} sự kiện` : undefined} />
+      {embedded ? null : <PageHeader title="Audit Logs" meta={result ? `${result.totalItems} sự kiện` : undefined} />}
 
-      {userId || tenantId ? (
+      {!embedded && (userId || tenantId) ? (
         <Alert className="mb-3">
           Đang lọc theo một {userId ? "tài khoản" : "trung tâm"}. <Link className="ui-link" href="/platform/audit">Xem tất cả</Link>
         </Alert>
