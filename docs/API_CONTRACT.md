@@ -22,6 +22,7 @@ Cập nhật theo từng task backend. Nguồn chân lý là mã backend + test 
 | GET | `/memberships` | `[{tenantId, slug, roles[], permissions[]}]` các tổ chức ACTIVE của tôi |
 | POST | `/change-password` | `{currentPassword, newPassword}` → 204. Sai mật khẩu hiện tại → 400 (tính vào bộ đếm khóa tạm như đăng nhập sai); mật khẩu mới yếu hoặc trùng mật khẩu cũ → 400; thành công thu hồi MỌI phiên khác, giữ phiên hiện tại, có audit `user.password_changed` |
 | GET | `/platform-access` | `{permissions: ["platform.tenant.read", ...]}`; rỗng nếu không phải quản trị platform |
+| POST | `/password-link` | **Công khai** (vẫn cần CSRF, tính vào giới hạn theo IP). `{token, newPassword}` → 204: đặt mật khẩu mới, thu hồi MỌI phiên, xóa khóa tạm. Link sai, đã dùng, hết hạn hoặc bị thay → 410 `PASSWORD_LINK_INVALID`; mật khẩu yếu → 400 và link vẫn dùng được. Không tắt MFA. Audit `user.password_reset_by_link` |
 
 ## Xác thực hai lớp TOTP (TASK-026, `/api/v1/auth/mfa`, cần đăng nhập + CSRF)
 Dùng ứng dụng xác thực chuẩn (Google/Microsoft Authenticator, Authy…): SHA-1, 6 số, bước 30 giây, chấp nhận lệch ±30 giây. Mỗi mã chỉ dùng một lần.
@@ -36,6 +37,8 @@ Bắt buộc với quản trị platform: khi máy chủ cấu hình `classos.se
 
 ## Admin Portal (`/api/v1/platform/tenants`) — cần quyền platform
 `GET` (lọc `status`, phân trang), `POST`, `GET /{id}`, `POST /{id}/retry-provision`, `POST /{id}/suspend|reactivate|archive` (body `{reason}` mã cố định). Xem `TenantAdminController`/`TenantAdminIT`.
+
+**Link đặt mật khẩu (PA-02):** `POST /api/v1/platform/users/{userId}/password-link`, quyền `platform.user.manage` → 201 `{token, expiresAt}`, `Cache-Control: no-store`. Token chỉ trả đúng lần này (DB lưu SHA-256), dùng một lần, mặc định 24 giờ (`classos.security.password-link-lifetime`); cấp link mới thu hồi link cũ; tự đổi mật khẩu cũng thu hồi link. Tài khoản không tồn tại/không hoạt động → 404; tài khoản có quyền platform → 409. Audit `user.password_link_issued`. Frontend ghép link `https://center.<miền>/activate#token=…` (token sau `#` nên không gửi lên máy chủ web).
 
 ## Management Portal (`/api/v1/tenants/{tenantId}/...`)
 Role → quyền: OWNER mọi quyền; MANAGER vận hành (không chốt hóa đơn/thu tiền); ACCOUNTANT xem học viên/lớp + tài chính; TEACHER điểm danh, xem chi nhánh (KHÔNG xem danh bạ giáo viên; chỉ thấy học viên/người giám hộ thuộc lớp được phân công — hiện chưa có lớp nên danh sách rỗng).

@@ -1,0 +1,92 @@
+# Platform Admin — Giai đoạn 0: hiện trạng và kế hoạch
+
+2026-12-08 · Trạng thái: **PA-01 và PA-02 đã viết và kiểm (chưa commit; database dev đã lên platform V012, backend dev chạy bản mới)**; PA-03 trở đi chờ duyệt · Phần hiện trạng xét tại nhánh `feature/TASK-013-frontend`, commit `34adca3`
+
+## 1. Hiện trạng
+
+- Giao diện: 4 trang (trang chủ chỉ có một đường dẫn, danh sách tổ chức, tạo, chi tiết kèm thuê bao).
+- API: 11 endpoint dưới `/api/v1/platform` (tổ chức 7, gói và thuê bao 4).
+- Quyền: một vai `PLATFORM_ADMIN` với hai quyền `platform.tenant.read` và `platform.tenant.manage`. Cấp quản trị chỉ bằng lệnh (ADR-015, cố ý).
+- Dữ liệu: `tenants`, `users`, `sessions`, `credentials`, `user_mfa`, `plans`, `subscriptions`, `provision_jobs`, `audit_events`. Không có bảng tiền thuê bao.
+- Vận hành: worker tạo schema chạy riêng; migration tổ chức chạy bằng lệnh; sao lưu bằng script chạy tay.
+
+**Mốc kiểm tra:** chạy ngày 2026-12-08 trên đúng mã của commit này (các commit sau chỉ gói lại và sửa tài liệu, không chạy lại): backend 211 unit + 371 integration, frontend lint, typecheck, 75 test, build — đều đạt. Giao diện Platform chỉ có test cho phần thuê bao. Không có bộ E2E.
+
+## 2. Phân loại chức năng
+
+KEEP giữ nguyên · FIX sửa · COMPLETE làm cho đủ · IMPLEMENT làm mới · DEFER để sau
+
+| Chức năng | Loại | Ghi chú |
+|---|---|---|
+| Tạm khóa, mở lại, lưu trữ, lý do, audit | KEEP | Có test đồng thời |
+| Tạo schema, thử lại an toàn | KEEP | |
+| Đổi, hủy thuê bao trong chi tiết | FIX | Ghi nhầm là KEEP lúc đầu: `/auth/me` không trả quyền platform nên giao diện ẩn mọi nút ghi (tạo tổ chức, tạm khóa, thuê bao) kể cả với quản trị. Đã sửa trong PA-01 |
+| Vô hiệu tài khoản có hiệu lực ngay | KEEP | Đăng nhập và phiên đã lọc `status = ACTIVE`, nhưng chưa có gì đặt `DISABLED` |
+| Cổng vào `/platform` | FIX | Giao diện chỉ kiểm tra đã đăng nhập; người không có quyền vẫn thấy khung trang (API vẫn chặn) |
+| MFA cho quản trị | FIX | `require-platform-mfa` mặc định tắt |
+| Danh sách tổ chức | COMPLETE | Chỉ lọc trạng thái; thiếu tìm, sắp xếp, chủ, gói |
+| Chi tiết tổ chức | COMPLETE | Thiếu tab, phiên bản dữ liệu, lịch sử; chưa sửa được tên |
+| Đưa khách mới vào | IMPLEMENT | Chủ phải có sẵn tài khoản tạo bằng lệnh |
+| Tài khoản: tìm, đặt lại, khóa, thu hồi phiên, gỡ MFA | IMPLEMENT | |
+| Xem nhật ký | IMPLEMENT | Đã ghi, đã có quyền đọc ở DB, chưa có API |
+| Dashboard | IMPLEMENT | |
+| Danh sách thuê bao sắp hết hạn | IMPLEMENT | |
+| Job tạo schema, phiên bản migration | IMPLEMENT (đợt vận hành) | |
+| Tạo, sửa gói | DEFER | 4 gói cố định đủ cho giai đoạn đầu |
+| Tiền thuê bao, MRR, ARR | DEFER | Không có dữ liệu để tính |
+| Nhiều vai quản trị platform | DEFER | |
+| Security Center, Settings, Backup, System Health trên màn hình | DEFER | Làm hạ tầng thật trước |
+
+Mục DEFER **không** xuất hiện trên menu.
+
+## 3. Kiểm lại các lỗi audit liên quan
+
+| Lỗi | Kết quả kiểm trên mã hiện tại |
+|---|---|
+| AUD-007 vòng đời tài khoản | Còn. Nhân sự cũng chưa có màn đổi mật khẩu (chỉ Learning có) |
+| AUD-022 migration | Còn. Chỉ chạy cho tổ chức ACTIVE, không lưu phiên bản; hôm nay một tổ chức lỗi migration vẫn ACTIVE |
+| AUD-023 nhật ký | Còn. Không ghi đăng nhập, không có API đọc |
+| AUD-025 tạo chủ bằng lệnh | Còn |
+| AUD-030 phiên 30/90 ngày, không dọn | Còn |
+| AUD-035 đua hạn mức học viên | Còn khả năng (đếm rồi mới thêm, không khóa); chưa tái hiện |
+| AUD-009, 010, 011 hạ tầng | Còn. Chưa có remote, CI, Dockerfile, giám sát; sao lưu cùng máy |
+| AUD-015 giới hạn đăng nhập sau proxy | Có tùy chọn tin `X-Forwarded-For`; chưa kiểm lại hành vi |
+| AUD-016, 024, 032 | Thuộc phía trung tâm (`/manage`). Làm Platform **không** đóng được các lỗi này |
+
+## 4. Việc theo thứ tự (phạm vi đề xuất)
+
+| Mã | Việc | Phụ thuộc | Xong khi |
+|---|---|---|---|
+| PA-01 | Chặn cổng Platform theo quyền; bật bắt buộc MFA theo môi trường | — | Người không có quyền thấy trang "không có quyền"; quản trị chưa bật MFA bị chặn API |
+| PA-02 | Link kích hoạt / đặt lại mật khẩu dùng một lần; đổi mật khẩu cho mọi tài khoản | — | Link hết hạn, dùng một lần, thu hồi phiên cũ; token chỉ lưu dạng băm; không ghi log |
+| PA-03 | Thêm khách mới không cần lệnh; sửa tên và liên hệ; tìm và sắp xếp | PA-02 | Tạo → chủ đặt mật khẩu qua link → vào được tổ chức; gửi hai lần không tạo trùng |
+| PA-04 | Quản lý tài khoản: tìm, khóa, mở, thu hồi phiên, cấp lại link, gỡ MFA | PA-02 | Khóa có hiệu lực ngay; không tự khóa mình, không khóa quản trị cuối; có audit |
+| PA-05 | Nhật ký: API lọc, phân trang và màn xem; ghi thêm sự kiện đăng nhập | — | Không sửa, xóa được; không lộ mật khẩu, token |
+| PA-06 | Dashboard và danh sách thuê bao sắp hết hạn | PA-03 | Mỗi số có định nghĩa và truy vấn thật; trên 100 bản ghi vẫn đúng |
+| PA-07 | Job tạo schema, phiên bản migration, nhịp sống worker | — | Thấy được tổ chức lạc hậu hoặc lỗi; mở lại tổ chức phải kiểm phiên bản |
+
+Dữ liệu: migration platform mới (token kích hoạt; thêm quyền `UPDATE` cho tên tổ chức và trạng thái tài khoản; cột liên hệ). Không sửa migration đã chạy. Quyền mới (`platform.user.manage`, `platform.audit.read`) kéo theo cập nhật `RbacMatrixIT`.
+
+**Cách kiểm:** integration test trên PostgreSQL thật cho mọi API (gồm người ngoài và chủ tổ chức bị từ chối, yêu cầu đồng thời, trên 100 bản ghi); test component cho màn mới; `infra/ops/check.ps1` sau mỗi việc; kiểm trình duyệt thật bằng tay. Thêm bộ E2E tự động là dependency mới, cần duyệt riêng.
+
+## 5. Cần Product Owner quyết
+
+| # | Câu hỏi | Đề xuất |
+|---|---|---|
+| D1 | Phạm vi | PA-01 → PA-06, rồi PA-07. Không làm đủ 14 mục menu |
+| D2 | Đưa chủ trung tâm vào bằng gì | Link dùng một lần, người vận hành chép gửi qua Zalo (chưa có email/SMS) |
+| D3 | Vai quản trị platform | Giữ một vai, cấp bằng lệnh như ADR-015 |
+| D4 | Kho mã từ xa riêng | Nên có trước khi làm tiếp: mã hiện chỉ nằm trên một máy |
+
+[P1_CUSTOMERS.md](P1_CUSTOMERS.md) được thay bằng tài liệu này; khác biệt chính: dùng link kích hoạt thay cho mật khẩu tạm.
+
+## 6. Tiến độ
+
+| Mã | Trạng thái | Bằng chứng (2026-12-08) |
+|---|---|---|
+| PA-01 | Xong, chưa commit | Giao diện đọc quyền từ `/auth/platform-access`; profile `prod` ép cookie Secure + MFA quản trị (`ProdProfileTest`); `platform-access.test.tsx` |
+| PA-02 | Xong, chưa commit | Migration platform V012; `PasswordLinkApiIT` (7 test), `LoginRateLimitIT`; `activate-form.test.tsx`, `owner-password-link.test.tsx` |
+
+Kiểm tra thật: backend 212 unit + 378 integration, frontend lint, typecheck, 86 test, build đều đạt. Thử trình duyệt trên database tạm (đã xóa): quản trị tạo tổ chức → tạo link → chủ đặt mật khẩu → mật khẩu cũ bị từ chối, mật khẩu mới vào được; dùng lại link bị từ chối; chủ tổ chức mở `/platform` bị chặn. Chưa thử MFA quản trị trên trình duyệt với profile `prod`.
+
+Lỗi audit: AUD-007 **mới một phần** (đặt lại mật khẩu cho chủ tổ chức; nhân sự đổi được mật khẩu; tìm, khóa tài khoản, thu hồi phiên là PA-04). Màn hình mới chỉ cấp link cho chủ tổ chức. AUD-025 chưa đóng (PA-03).

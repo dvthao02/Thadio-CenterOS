@@ -16,6 +16,7 @@
 | `.env` | Không commit (đã `.gitignore`). `.env.example` chỉ chứa placeholder. |
 | Role DB | `classos_migration` (DDL, chỉ worker/migration), `classos_platform` (runtime metadata), `classos_tenant` (runtime tenant, không DDL). Không dùng superuser làm runtime. |
 | Cookie phiên | `Secure` mặc định bật; chỉ tắt ở local HTTP (`classos.security.cookie-secure=false`). |
+| Môi trường thật | Đặt `SPRING_PROFILES_ACTIVE=prod` và `CLASSOS_SECURITY_MFA_SECRET_KEY` (base64 32 byte). Profile này ép cookie Secure và bắt buộc MFA cho quản trị; thiếu khóa thì ứng dụng không khởi động. Quản trị đăng nhập lần đầu được đưa tới trang bật MFA. Không dùng profile này ở local HTTP. Biến môi trường cùng tên vẫn ghi đè được file profile: đừng đặt `CLASSOS_SECURITY_COOKIE_SECURE=false` trên máy thật. |
 | Xoay vòng | Đổi mật khẩu role bằng `ALTER ROLE ... PASSWORD`, cập nhật `.env`/secret store, khởi động lại API. Chưa có secret manager; cân nhắc khi lên server thật. |
 | Kho Maven | Maven in cảnh báo 401 khi tra hai kho Flyway (GitHub Packages, red-gate); build lấy mọi thứ từ Maven Central. Việc chặn các kho này (supply chain) chưa làm. |
 
@@ -59,6 +60,8 @@ Script: kiểm SHA-256 → khôi phục vào database tạm `classos_restore_che
 - **Tenant:** profile `migrate-tenants` chạy Flyway cho từng schema tenant ACTIVE. Trên môi trường dev, lệnh trả mã 1 vì có một tenant giả (`lop-co-hoa`) không có schema thật — đây là hành vi biết trước, không phải lỗi hồi quy.
 - **Trước khi chạy trên dữ liệu thật:** (1) `backup.ps1` + `restore-check.ps1`; (2) chạy thử trên bản khôi phục; (3) chạy một tenant canary; (4) giới hạn đồng thời; (5) ghi version/lỗi; (6) kiểm tra app tương thích schema cũ/mới. Nếu migration lỗi: tenant đó ở trạng thái lỗi, tenant khác không bị ảnh hưởng; sửa bằng migration mới, không sửa file đã apply.
 - Mỗi lần `clean verify` xóa `target/classes` → API đang chạy phải khởi động lại.
+
+- **PA-02:** cần `migrate-platform` (V012) trước khi chạy bản backend mới.
 
 ## 6. Provisioning tenant thất bại
 
