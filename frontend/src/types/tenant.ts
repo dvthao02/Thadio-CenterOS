@@ -70,9 +70,20 @@ export interface TenantSummary {
   updatedAt: string;
 }
 
+export interface TenantListItem extends TenantSummary {
+  ownerName: string | null;
+  ownerCount: number;
+  planName: string | null;
+  subscriptionState: "TRIAL" | "ACTIVE" | "EXPIRED" | null;
+  endsOn: string | null;
+}
+
+export type TenantSort = "NEWEST" | "OLDEST" | "NAME" | "RECENTLY_UPDATED";
+
 export interface TenantOwner {
   userId: string;
   displayName: string;
+  hasSignedIn: boolean;
 }
 
 export interface TenantProvisioning {
@@ -83,6 +94,10 @@ export interface TenantProvisioning {
 }
 
 export interface TenantDetail extends TenantSummary {
+  contactName: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+  version: number;
   owners: TenantOwner[];
   provisioning: TenantProvisioning | null;
 }
@@ -91,6 +106,16 @@ export interface CreateTenantRequest {
   slug: string;
   name: string;
   ownerIdentifier: string;
+  /** Chỉ cần khi chủ chưa có tài khoản. */
+  ownerDisplayName?: string;
+}
+
+export interface UpdateTenantRequest {
+  name: string;
+  contactName: string;
+  contactPhone: string;
+  contactEmail: string;
+  version: number;
 }
 
 export const TENANT_STATUSES: TenantStatus[] = [

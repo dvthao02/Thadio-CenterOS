@@ -6,22 +6,28 @@ import type {
   ReasonCode,
   SubscriptionPlan,
   TenantDetail,
+  TenantListItem,
+  TenantSort,
   TenantStatus,
   TenantSubscriptionDetail,
   TenantSubscriptionUsage,
-  TenantSummary,
+  UpdateTenantRequest,
 } from "@/types/tenant";
 
 export function listTenants(options: {
   status?: TenantStatus | "";
+  q?: string;
+  sort?: TenantSort;
   page?: number;
   size?: number;
-} = {}): Promise<PageResponse<TenantSummary>> {
+} = {}): Promise<PageResponse<TenantListItem>> {
   const search = new URLSearchParams({
     page: String(options.page ?? 0),
     size: String(options.size ?? 20),
   });
   if (options.status) search.set("status", options.status);
+  if (options.q) search.set("q", options.q);
+  if (options.sort) search.set("sort", options.sort);
   return apiRequest(`/api/v1/platform/tenants?${search.toString()}`);
 }
 
@@ -31,6 +37,10 @@ export function getTenant(id: string): Promise<TenantDetail> {
 
 export function createTenant(request: CreateTenantRequest): Promise<TenantDetail> {
   return apiRequest("/api/v1/platform/tenants", { method: "POST", body: request });
+}
+
+export function updateTenant(id: string, request: UpdateTenantRequest): Promise<TenantDetail> {
+  return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(id)}`, { method: "PATCH", body: request });
 }
 
 export function changeTenantStatus(

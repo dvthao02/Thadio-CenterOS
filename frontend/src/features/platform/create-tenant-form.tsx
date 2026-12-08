@@ -8,16 +8,26 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ApiError } from "@/lib/api-error";
 import { createTenant } from "@/services/tenant-service";
 import { PLATFORM_TENANT_MANAGE } from "@/types/auth";
 
 import { usePlatformPermission } from "./platform-access";
+
+// Lỗi 404 ở đây mang hướng dẫn cụ thể của máy chủ (cần nhập tên chủ), không dùng câu chung.
+function CreateError({ error }: { error: unknown }) {
+  if (error instanceof ApiError && error.code === "RESOURCE_NOT_FOUND" && error.problem?.detail) {
+    return <Alert tone="danger">{error.problem.detail}</Alert>;
+  }
+  return <ErrorNotice error={error} />;
+}
 
 export function CreateTenantForm() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [ownerIdentifier, setOwnerIdentifier] = useState("");
+  const [ownerDisplayName, setOwnerDisplayName] = useState("");
   const [error, setError] = useState<unknown>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
@@ -27,7 +37,12 @@ export function CreateTenantForm() {
     setIsSubmitting(true);
     setError(undefined);
     try {
-      const tenant = await createTenant({ name: name.trim(), slug: slug.trim(), ownerIdentifier: ownerIdentifier.trim() });
+      const tenant = await createTenant({
+        name: name.trim(),
+        slug: slug.trim(),
+        ownerIdentifier: ownerIdentifier.trim(),
+        ...(ownerDisplayName.trim() ? { ownerDisplayName: ownerDisplayName.trim() } : {}),
+      });
       router.replace(`/platform/tenants/${tenant.id}`);
     } catch (reason) {
       setError(reason);
@@ -42,8 +57,9 @@ export function CreateTenantForm() {
       <form className="space-y-5" onSubmit={handleSubmit}>
         <div><label htmlFor="name" className="mb-2 block text-sm font-semibold">Tên tổ chức</label><Input id="name" maxLength={100} required value={name} onChange={(e) => setName(e.target.value)} disabled={isSubmitting} /></div>
         <div><label htmlFor="slug" className="mb-2 block text-sm font-semibold">Đường dẫn</label><Input id="slug" maxLength={63} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} disabled={isSubmitting} /><p className="mt-1 text-xs text-muted">Chữ thường, số và dấu gạch ngang; ví dụ: lop-minh-anh.</p></div>
-        <div><label htmlFor="ownerIdentifier" className="mb-2 block text-sm font-semibold">Email hoặc số điện thoại của chủ</label><Input id="ownerIdentifier" maxLength={254} required value={ownerIdentifier} onChange={(e) => setOwnerIdentifier(e.target.value)} disabled={isSubmitting} /><p className="mt-1 text-xs text-muted">Tài khoản chủ phải tồn tại và đang hoạt động.</p></div>
-        {error ? <ErrorNotice error={error} /> : null}
+        <div><label htmlFor="ownerIdentifier" className="mb-2 block text-sm font-semibold">Email hoặc số điện thoại của chủ</label><Input id="ownerIdentifier" maxLength={254} required value={ownerIdentifier} onChange={(e) => setOwnerIdentifier(e.target.value)} disabled={isSubmitting} /></div>
+        <div><label htmlFor="ownerDisplayName" className="mb-2 block text-sm font-semibold">Tên chủ</label><Input id="ownerDisplayName" maxLength={100} value={ownerDisplayName} onChange={(e) => setOwnerDisplayName(e.target.value)} disabled={isSubmitting} /><p className="mt-1 text-xs text-muted">Cần khi chủ chưa có tài khoản: hệ thống tạo mới, sau đó bạn tạo link đặt mật khẩu ở trang chi tiết. Nếu đã có tài khoản thì giữ tên cũ.</p></div>
+        {error ? <CreateError error={error} /> : null}
         <div className="flex flex-wrap gap-3"><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang tạo…" : "Tạo tổ chức"}</Button><Button variant="secondary" onClick={() => router.back()} disabled={isSubmitting}>Hủy</Button></div>
       </form>
     </Card>
