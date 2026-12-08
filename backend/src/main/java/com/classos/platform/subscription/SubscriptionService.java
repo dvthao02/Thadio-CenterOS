@@ -7,7 +7,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -32,7 +31,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
- * Thuê bao ClassOS của từng tổ chức (M10): dùng thử 30 ngày khi đăng ký, kích hoạt/ngừng thủ công bởi quản trị platform.
+ * Thuê bao ClassOS của từng tổ chức (M10): dùng thử khi đăng ký (số ngày và gói lấy từ Cài đặt), kích hoạt/ngừng thủ công bởi quản trị platform.
  * "Hết hạn" là trạng thái SUY RA từ ngày (không cần job nền): tổ chức hết hạn hoặc bị ngừng về hạn mức gói miễn phí, KHÔNG mất dữ liệu (BR-011).
  */
 @Service
@@ -42,30 +41,23 @@ public class SubscriptionService implements TenantPlan {
 	static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 	static final String FREE = "FREE";
 	private static final int MAX_TRIAL_DAYS = 90;
-	/** "Sắp hết hạn": còn tối đa chừng này ngày, tính cả hôm nay (PO duyệt 2026-12-08). */
-	private static final int EXPIRING_DAYS = 14;
 	private static final int MAX_PAGE_SIZE = 100;
 
 	private final SubscriptionMapper mapper;
 	private final TenantMapper tenants;
 	private final AuditService audit;
 	private final Clock clock;
-	private final int trialDays;
-	private final String trialPlan;
 
-	SubscriptionService(SubscriptionMapper mapper, TenantMapper tenants, AuditService audit, Clock clock,
-			@Value("${classos.subscription.trial-days:30}") int trialDays, @Value("${classos.subscription.trial-plan:CENTER}") String trialPlan) {
+	SubscriptionService(SubscriptionMapper mapper, TenantMapper tenants, AuditService audit, Clock clock) {
 		this.mapper = mapper;
 		this.tenants = tenants;
 		this.audit = audit;
 		this.clock = clock;
-		this.trialDays = trialDays;
-		this.trialPlan = trialPlan;
 	}
 
 	@Transactional(transactionManager = "platformTransactionManager", readOnly = true)
 	public List<PlanResponse> plans() {
-		return mapper.listPlans().stream().map(p -> new PlanResponse(p.code, p.name, p.studentLimit, p.monthlyPrice.toPlainString())).toList();
+		return mapper.listPlans().stream().map(SubscriptionService::planResponse).toList();
 	}
 
 	@Transactional(transactionManager = "platformTransactionManager", readOnly = true)
@@ -75,7 +67,7 @@ public class SubscriptionService implements TenantPlan {
 		}
 		String name = filter == null ? null : filter.name();
 		LocalDate today = today();
-		LocalDate expiringUntil = today.plusDays(EXPIRING_DAYS - 1);
+		LocalDate expiringUntil = expiringUntil(today);
 		return new PageResponse<>(items(name, today, size, (long) page * size), page, size, mapper.countOverview(name, today, expiringUntil));
 	}
 
@@ -83,7 +75,7 @@ public class SubscriptionService implements TenantPlan {
 	@Transactional(transactionManager = "platformTransactionManager", readOnly = true)
 	public long count(SubscriptionFilter filter) {
 		LocalDate today = today();
-		return mapper.countOverview(filter.name(), today, today.plusDays(EXPIRING_DAYS - 1));
+		return mapper.countOverview(filter.name(), today, expiringUntil(today));
 	}
 
 	/** Thuê bao còn hiệu lực, có ngày hết hạn, hết sớm nhất trước. */
@@ -93,7 +85,7 @@ public class SubscriptionService implements TenantPlan {
 	}
 
 	private List<SubscriptionOverviewItem> items(String filter, LocalDate today, int limit, long offset) {
-		return mapper.overview(filter, today, today.plusDays(EXPIRING_DAYS - 1), limit, offset).stream()
+		return mapper.overview(filter, today, expiringUntil(today), limit, offset).stream()
 				.map(row -> new SubscriptionOverviewItem(row.tenantId, row.tenantName, row.slug, row.tenantStatus, row.planName, row.state, row.endsOn,
 						row.endsOn == null || row.endsOn.isBefore(today) ? null : ChronoUnit.DAYS.between(today, row.endsOn) + 1,
 						row.contactName, row.contactPhone))
@@ -104,8 +96,10 @@ public class SubscriptionService implements TenantPlan {
 	@Transactional(transactionManager = "platformTransactionManager", propagation = Propagation.MANDATORY)
 	public void startTrial(UUID tenantId) {
 		LocalDate today = today();
-		UUID id = mapper.insert(tenantId, trialPlan, "TRIAL", today, today.plusDays(trialDays), "Dùng thử khi đăng ký", null);
-		audit.record(AuditAction.SUBSCRIPTION_CHANGED, id, tenantId, null, describe("TRIAL", trialPlan, today.plusDays(trialDays)), null);
+		BillingSettings settings = mapper.findSettings();
+		LocalDate endsOn = today.plusDays(settings.trialDays);
+		UUID id = mapper.insert(tenantId, settings.trialPlanCode, "TRIAL", today, endsOn, "Dùng thử khi đăng ký", null);
+		audit.record(AuditAction.SUBSCRIPTION_CHANGED, id, tenantId, null, describe("TRIAL", settings.trialPlanCode, endsOn), null);
 	}
 
 	@Transactional(transactionManager = "platformTransactionManager", readOnly = true)
@@ -171,6 +165,19 @@ public class SubscriptionService implements TenantPlan {
 
 	private Tenant requireTenant(UUID tenantId) {
 		return tenants.findById(tenantId).orElseThrow(() -> new ApiException(ErrorCode.TENANT_NOT_FOUND, "Không tìm thấy tổ chức."));
+	}
+
+	/** "Sắp hết hạn": còn tối đa chừng này ngày, tính cả hôm nay. */
+	public int expiringDays() {
+		return mapper.findSettings().expiringDays;
+	}
+
+	private LocalDate expiringUntil(LocalDate today) {
+		return today.plusDays(expiringDays() - 1);
+	}
+
+	static PlanResponse planResponse(Plan p) {
+		return new PlanResponse(p.code, p.name, p.studentLimit, p.monthlyPrice.toPlainString(), p.version);
 	}
 
 	private LocalDate today() {

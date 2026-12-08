@@ -61,7 +61,7 @@ export function Dashboard() {
           <div className="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Figure label="Đang dùng thử" value={data.subscriptions.trial} href="/platform/subscriptions?state=TRIAL" />
             <Figure label="Đang hoạt động" value={data.subscriptions.active} href="/platform/subscriptions?state=ACTIVE" />
-            <Figure label="Sắp hết hạn (≤ 14 ngày)" value={data.subscriptions.expiring} href="/platform/subscriptions?state=EXPIRING" />
+            <Figure label={`Sắp hết hạn (≤ ${data.subscriptions.expiringDays} ngày)`} value={data.subscriptions.expiring} href="/platform/subscriptions?state=EXPIRING" />
             <Figure label="Đã hết hạn" value={data.subscriptions.expired} href="/platform/subscriptions?state=EXPIRED" />
           </div>
 

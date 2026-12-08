@@ -33,6 +33,14 @@ export interface SubscriptionPlan {
   name: string;
   studentLimit: number | null;
   monthlyPrice: string;
+  version: number;
+}
+
+export interface PlatformSettings {
+  trialDays: number;
+  trialPlanCode: string;
+  expiringDays: number;
+  version: number;
 }
 
 export interface SubscriptionRecord {

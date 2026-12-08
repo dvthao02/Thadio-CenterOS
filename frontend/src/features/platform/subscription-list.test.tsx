@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { SubscriptionList } from "./subscription-list";
 
-const mocks = vi.hoisted(() => ({ listSubscriptions: vi.fn() }));
+const mocks = vi.hoisted(() => ({ listSubscriptions: vi.fn(), getPlatformSettings: vi.fn(async () => ({ expiringDays: 14 })) }));
 
 vi.mock("@/services/tenant-service", () => mocks);
 vi.mock("./platform-access", () => ({ usePlatformPermission: () => true }));

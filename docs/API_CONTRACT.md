@@ -171,7 +171,7 @@ Mã QR theo chuẩn VietQR (EMVCo/NAPAS 247): app ngân hàng nào quét cũng �
 Số tiền trong QR là số còn phải thu **tại lúc gọi** (đã trừ phiếu thu và tính cả điều chỉnh) nên không dùng ảnh QR cũ sau khi có thu thêm — luôn tải lại. Mã BIN thường gặp: 970415 VietinBank, 970436 Vietcombank, 970422 MB, 970407 Techcombank, 970418 BIDV, 970405 Agribank (frontend nên có danh sách chọn ngân hàng; cần đối chiếu danh sách BIN chính thức của NAPAS trước khi phát hành).
 
 ## Gói dịch vụ và thuê bao (TASK-025, backend)
-Mỗi tổ chức có tối đa MỘT thuê bao "sống" (`TRIAL` hoặc `ACTIVE`). Đăng ký tổ chức mới tự tạo `TRIAL` 30 ngày gói `CENTER` (cấu hình `classos.subscription.trial-days`, `classos.subscription.trial-plan`). Hết hạn là trạng thái SUY RA từ `endsOn` (ngày cuối còn hiệu lực, bao gồm): quá hạn hoặc bị ngừng thì tổ chức về hạn mức gói `FREE`; dữ liệu giữ nguyên, không khóa đăng nhập (BR-011). Thu tiền thuê bao làm thủ công ngoài hệ thống (BR-012), quản trị platform bấm kích hoạt. Giá/hạn mức trong `platform.plans` là SỐ THAM KHẢO chưa xác nhận (FREE 20 học viên, TEACHER 60, CENTER 300, ENTERPRISE không giới hạn).
+Mỗi tổ chức có tối đa MỘT thuê bao "sống" (`TRIAL` hoặc `ACTIVE`). Đăng ký tổ chức mới tự tạo `TRIAL`; số ngày và gói dùng thử sửa ở màn Cài đặt (mặc định 30 ngày, `CENTER`). Hết hạn là trạng thái SUY RA từ `endsOn` (ngày cuối còn hiệu lực, bao gồm): quá hạn hoặc bị ngừng thì tổ chức về hạn mức gói `FREE`; dữ liệu giữ nguyên, không khóa đăng nhập (BR-011). Tiền thuê bao thu ngoài hệ thống, không có cổng thanh toán (BR-012); quản trị ghi khoản đã nhận ở màn Thanh toán hoặc kích hoạt tay. Giá/hạn mức trong `platform.plans` là SỐ THAM KHẢO chưa xác nhận (FREE 20 học viên, TEACHER 60, CENTER 300, ENTERPRISE không giới hạn).
 | Method | Đường dẫn | Quyền | Ghi chú |
 |---|---|---|---|
 | GET | `/api/v1/platform/plans` | `platform.tenant.read` | `[{code, name, studentLimit|null, monthlyPrice (chuỗi đồng)}]` theo thứ tự gói |
@@ -180,3 +180,20 @@ Mỗi tổ chức có tối đa MỘT thuê bao "sống" (`TRIAL` hoặc `ACTIVE
 | POST | `/api/v1/platform/tenants/{id}/subscription/cancel` | `platform.tenant.manage` | Ngừng thuê bao sống (→ CANCELLED, về gói miễn phí); 409 nếu không có. Audit `subscription.cancelled` |
 | GET | `/api/v1/tenants/{tenantId}/subscription` | `student.create` (OWNER, MANAGER) | Gói của chính tổ chức: `{planCode, planName, state, endsOn, daysLeft|null, studentLimit|null, activeStudents}` để hiện banner "còn N ngày dùng thử"/"X/Y học viên" |
 Hạn mức học viên: thêm học viên (`POST /students`), khôi phục học viên lưu trữ, và nhập CSV (kiểm một lần cho cả lô trước khi ghi) trả **409 `PLAN_LIMIT_REACHED`** khi số học viên ACTIVE sau thao tác vượt `studentLimit` (nhập CSV bị chặn cả lô, không ghi gì; xem trước vẫn dùng được). Đây là hạn mức MỀM (hai yêu cầu đồng thời sát ngưỡng có thể vượt vài học viên), không phải ranh giới bảo mật. Frontend: hiện nút nâng cấp/liên hệ khi gặp mã này.
+
+## Thanh toán thuê bao, cài đặt gói, sao lưu, hỗ trợ (chỉ PLATFORM_ADMIN, tiền tố `/api/v1/platform`)
+
+| Method | Đường dẫn | Quyền | Ghi chú |
+|---|---|---|---|
+| GET | `/payments?tenantId=&month=yyyy-MM&page=&size=` | `platform.billing.manage` | `{items[], page, size, totalItems, totalAmount}`; `totalAmount` chỉ tính khoản còn hiệu lực. Số tiền là chuỗi số nguyên đồng |
+| GET | `/tenants/{id}/payments/preview?planCode=&months=` | `platform.billing.manage` | Ngày hết hạn mới, giá niêm yết, có giữ được ngày còn lại không |
+| POST | `/tenants/{id}/payments` | `platform.billing.manage` | Header `Idempotency-Key`. `{planCode, months 1-36, amount, method CASH|BANK_TRANSFER, receivedOn?, note?}`. Ghi khoản thu và gia hạn trong một transaction. 201 mới, 200 gửi lại, 409 khóa dùng cho nội dung khác hoặc trung tâm đã lưu trữ |
+| POST | `/payments/{id}/void` | `platform.billing.manage` | `{reason: WRONG_AMOUNT|WRONG_CENTER|DUPLICATE|REFUNDED|OTHER}` → `{payment, subscriptionRestored}`. Không xóa. 409 nếu đã hủy hoặc có khoản mới hơn nối tiếp lên nó |
+| GET | `/settings` | `platform.tenant.read` | `{trialDays, trialPlanCode, expiringDays, version}` |
+| PUT | `/settings` | `platform.settings.manage` | Dùng thử 1-90 ngày, gói có thu phí; mốc sắp hết hạn 1-60. 409 khi `version` cũ |
+| PUT | `/plans/{code}` | `platform.settings.manage` | `{studentLimit|null, monthlyPrice, version}`. Hạn mức áp dụng ngay; gói FREE giá phải bằng 0 |
+| GET | `/backups?page=&size=` | `platform.backup.manage` | Lịch sử, `lastSuccessAt`, `stale` (quá 24 giờ), `workerAlive`. Chỉ có tên tệp |
+| POST | `/backups` | `platform.backup.manage` | Ghi yêu cầu cho worker; 409 nếu đang có yêu cầu chờ/chạy. Không có endpoint tải hay khôi phục |
+| GET | `/support-cases?status=&tenantId=` và `/support-cases/{id}` | `platform.support.manage` | Việc chưa xong lên trước |
+| POST | `/support-cases`, `/support-cases/{id}/notes` | `platform.support.manage` | Ghi chú chỉ thêm |
+| PATCH | `/support-cases/{id}` | `platform.support.manage` | `{status: OPEN|IN_PROGRESS|DONE, version}` |

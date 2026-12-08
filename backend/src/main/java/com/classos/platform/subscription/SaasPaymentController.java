@@ -1,0 +1,69 @@
+package com.classos.platform.subscription;
+
+import java.util.UUID;
+
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.classos.identity.access.Permission;
+import com.classos.platform.subscription.SaasPaymentResponses.PaymentItem;
+import com.classos.platform.subscription.SaasPaymentResponses.PaymentPage;
+import com.classos.platform.subscription.SaasPaymentResponses.Preview;
+import com.classos.platform.subscription.SaasPaymentResponses.VoidResult;
+import com.classos.security.RequirePlatformPermission;
+
+import jakarta.validation.Valid;
+
+/** Thanh toán thuê bao ClassOS: chỉ PLATFORM_ADMIN có {@code platform.billing.manage}. Không liên quan học phí của trung tâm (BR-012). */
+@RestController
+@RequestMapping("/api/v1/platform")
+@Profile("!migrate-platform")
+public class SaasPaymentController {
+
+	private final SaasPaymentService service;
+
+	SaasPaymentController(SaasPaymentService service) {
+		this.service = service;
+	}
+
+	@GetMapping("/payments")
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	public PaymentPage list(@RequestParam(name = "tenantId", required = false) UUID tenantId,
+			@RequestParam(name = "month", required = false) String month,
+			@RequestParam(name = "page", defaultValue = "0") int page,
+			@RequestParam(name = "size", defaultValue = "20") int size) {
+		return service.list(tenantId, month, page, size);
+	}
+
+	@GetMapping("/tenants/{id}/payments/preview")
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	public Preview preview(@PathVariable("id") UUID id, @RequestParam("planCode") String planCode, @RequestParam("months") int months) {
+		return service.preview(id, planCode, months);
+	}
+
+	/** 201 khi ghi mới, 200 khi gửi lại cùng Idempotency-Key. */
+	@PostMapping("/tenants/{id}/payments")
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	public ResponseEntity<PaymentItem> record(@PathVariable("id") UUID id,
+			@RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
+			@Valid @RequestBody SaasPaymentRequests.Record request) {
+		SaasPaymentService.Recorded result = service.record(id, idempotencyKey, request);
+		return ResponseEntity.status(result.isNew() ? HttpStatus.CREATED : HttpStatus.OK).body(result.payment());
+	}
+
+	@PostMapping("/payments/{id}/void")
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	public VoidResult voidPayment(@PathVariable("id") UUID id, @Valid @RequestBody SaasPaymentRequests.Void request) {
+		return service.voidPayment(id, request.reason());
+	}
+
+}

@@ -10,5 +10,6 @@ public class Plan {
 	public Integer studentLimit;
 	public BigDecimal monthlyPrice;
 	public int sortOrder;
+	public int version;
 
 }

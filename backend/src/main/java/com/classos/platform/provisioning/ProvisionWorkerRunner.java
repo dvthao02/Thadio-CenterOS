@@ -2,6 +2,7 @@ package com.classos.platform.provisioning;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,15 +28,17 @@ class ProvisionWorkerRunner implements CommandLineRunner {
 	private final WorkerHeartbeatMapper heartbeats;
 	private final ProvisioningProperties properties;
 	private final Clock clock;
+	private final List<WorkerTask> tasks;
 	private volatile boolean running = true;
 
 	ProvisionWorkerRunner(TenantProvisioningService service, TenantMigrationService migrationService,
-			WorkerHeartbeatMapper heartbeats, ProvisioningProperties properties, Clock clock) {
+			WorkerHeartbeatMapper heartbeats, ProvisioningProperties properties, Clock clock, List<WorkerTask> tasks) {
 		this.service = service;
 		this.migrationService = migrationService;
 		this.heartbeats = heartbeats;
 		this.properties = properties;
 		this.clock = clock;
+		this.tasks = tasks;
 	}
 
 	@Override
@@ -46,10 +49,10 @@ class ProvisionWorkerRunner implements CommandLineRunner {
 		attempt("đọc phiên bản schema", migrationService::recordCurrentVersions);
 		int processed = 0;
 		while (running) {
-			attempt("ghi nhịp sống", () -> heartbeats.beat(WorkerHeartbeatMapper.PROVISION_WORKER, OffsetDateTime.now(clock)));
+			beat();
 			boolean worked;
 			try {
-				worked = service.processNext();
+				worked = service.processNext() || runTask();
 			}
 			catch (RuntimeException ex) {
 				// Mất kết nối DB hoặc lỗi hạ tầng: ở chế độ chạy mãi thì ghi log rồi thử lại sau; chạy một lần thì báo lỗi ra ngoài.
@@ -69,6 +72,14 @@ class ProvisionWorkerRunner implements CommandLineRunner {
 			Thread.sleep(properties.pollInterval().toMillis());
 		}
 		log.info("Worker tạo schema kết thúc, đã xử lý {} job", processed);
+	}
+
+	private void beat() {
+		attempt("ghi nhịp sống", () -> heartbeats.beat(WorkerHeartbeatMapper.PROVISION_WORKER, OffsetDateTime.now(clock)));
+	}
+
+	private boolean runTask() {
+		return tasks.stream().anyMatch(task -> task.runNext(this::beat));
 	}
 
 	private void attempt(String what, Runnable action) {

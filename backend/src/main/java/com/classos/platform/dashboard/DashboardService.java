@@ -30,7 +30,7 @@ class DashboardService {
 	DashboardResponse get() {
 		var counts = new DashboardResponse.SubscriptionCounts(subscriptions.count(SubscriptionFilter.TRIAL),
 				subscriptions.count(SubscriptionFilter.ACTIVE), subscriptions.count(SubscriptionFilter.EXPIRING),
-				subscriptions.count(SubscriptionFilter.EXPIRED));
+				subscriptions.count(SubscriptionFilter.EXPIRED), subscriptions.expiringDays());
 		return new DashboardResponse(mapper.countTenants(OffsetDateTime.now(clock).minusDays(30)), counts,
 				subscriptions.upcoming(UPCOMING_SIZE));
 	}

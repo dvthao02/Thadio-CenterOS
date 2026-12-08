@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.support.SupportMapper">
+
+	<select id="insertCase" resultType="java.util.UUID" flushCache="true" useCache="false">
+		INSERT INTO platform.support_cases (tenant_id, title, created_by) VALUES (#{tenantId}, #{title}, #{createdBy}) RETURNING id
+	</select>
+
+	<insert id="insertNote">
+		INSERT INTO platform.support_notes (case_id, body, created_by) VALUES (#{caseId}, #{body}, #{createdBy})
+	</insert>
+
+	<sql id="caseSelect">
+		SELECT c.id, c.tenant_id, t.name AS tenant_name, c.title, c.status, u.display_name AS created_by_name, c.created_at, c.updated_at, c.version
+		FROM platform.support_cases c
+		JOIN platform.tenants t ON t.id = c.tenant_id
+		LEFT JOIN platform.users u ON u.id = c.created_by
+	</sql>
+
+	<select id="findById" resultType="com.classos.platform.support.SupportCase">
+		<include refid="caseSelect"/>
+		WHERE c.id = #{id}
+	</select>
+
+	<sql id="listWhere">
+		<where>
+			<if test="status != null">AND c.status = #{status}</if>
+			<if test="tenantId != null">AND c.tenant_id = #{tenantId}</if>
+		</where>
+	</sql>
+
+	<select id="list" resultType="com.classos.platform.support.SupportCase">
+		<include refid="caseSelect"/>
+		<include refid="listWhere"/>
+		ORDER BY (c.status = 'DONE'), c.updated_at DESC, c.id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*) FROM platform.support_cases c
+		<include refid="listWhere"/>
+	</select>
+
+	<select id="notes" resultType="com.classos.platform.support.SupportNote">
+		SELECT n.id, n.body, u.display_name AS created_by_name, n.created_at
+		FROM platform.support_notes n
+		LEFT JOIN platform.users u ON u.id = n.created_by
+		WHERE n.case_id = #{caseId}
+		ORDER BY n.created_at, n.id
+	</select>
+
+	<update id="updateStatus">
+		UPDATE platform.support_cases SET status = #{status}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND version = #{version}
+	</update>
+
+	<update id="touch">
+		UPDATE platform.support_cases SET updated_at = now() WHERE id = #{id}
+	</update>
+
+</mapper>

@@ -42,4 +42,11 @@ $hash = (Get-FileHash $dump -Algorithm SHA256).Hash
 "$hash  $(Split-Path $dump -Leaf)" | Out-File -Encoding ascii "$dump.sha256"
 Write-Host ("Đã sao lưu: {0} ({1:N0} byte), SHA-256 {2}" -f $dump, (Get-Item $dump).Length, $hash)
 Write-Host "Role (không có mật khẩu): $globals"
+
+# Ghi vào lịch sử để màn Backup của Admin Portal thấy. Database chưa có bảng này (chưa tới migration V019) thì bỏ qua.
+$psql = @('exec', '-e', "PGPASSWORD=$($cfg['CLASSOS_DB_SUPERUSER_PASSWORD'])", $Container, 'psql', '-U', $cfg['CLASSOS_DB_SUPERUSER'], '-d', $cfg['CLASSOS_DB_NAME'], '-v', 'ON_ERROR_STOP=1', '-At', '-c')
+if ((docker @psql "SELECT to_regclass('platform.backup_runs') IS NOT NULL") -eq 't') {
+    docker @psql "INSERT INTO platform.backup_runs (source, status, started_at, finished_at, file_name, size_bytes, sha256) VALUES ('SCRIPT', 'SUCCEEDED', now(), now(), '$(Split-Path $dump -Leaf)', $((Get-Item $dump).Length), '$hash')" | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'Sao lưu xong nhưng không ghi được vào lịch sử trên Admin Portal.' }
+}
 Write-Host 'Bước tiếp theo BẮT BUỘC: chạy infra\ops\restore-check.ps1 để chứng minh bản sao lưu khôi phục được (OPS-001).'

@@ -16,6 +16,16 @@ public interface SubscriptionMapper {
 
 	Optional<Plan> findPlan(@Param("code") String code);
 
+	/** Trả 0 khi {@code version} đã cũ. */
+	int updatePlan(@Param("code") String code, @Param("studentLimit") Integer studentLimit, @Param("monthlyPrice") java.math.BigDecimal monthlyPrice,
+			@Param("version") int version);
+
+	BillingSettings findSettings();
+
+	/** Trả 0 khi {@code version} đã cũ. */
+	int updateSettings(@Param("trialDays") int trialDays, @Param("trialPlanCode") String trialPlanCode, @Param("expiringDays") int expiringDays,
+			@Param("version") int version);
+
 	/** Thuê bao đang sống (TRIAL hoặc ACTIVE, kể cả đã quá ngày hết hạn) của tổ chức. */
 	Optional<Subscription> findLive(@Param("tenantId") UUID tenantId);
 

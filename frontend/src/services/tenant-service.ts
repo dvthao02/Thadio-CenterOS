@@ -3,6 +3,7 @@ import type { PageResponse } from "@/types/api";
 import type {
   ChangeSubscriptionRequest,
   CreateTenantRequest,
+  PlatformSettings,
   ReasonCode,
   SubscriptionFilter,
   SubscriptionOverviewItem,
@@ -70,6 +71,18 @@ export function listSubscriptions(options: { state?: SubscriptionFilter | ""; pa
 
 export function listSubscriptionPlans(): Promise<SubscriptionPlan[]> {
   return apiRequest("/api/v1/platform/plans");
+}
+
+export function updateSubscriptionPlan(code: string, request: { studentLimit: number | null; monthlyPrice: string; version: number }): Promise<SubscriptionPlan> {
+  return apiRequest(`/api/v1/platform/plans/${encodeURIComponent(code)}`, { method: "PUT", body: request });
+}
+
+export function getPlatformSettings(): Promise<PlatformSettings> {
+  return apiRequest("/api/v1/platform/settings");
+}
+
+export function updatePlatformSettings(request: PlatformSettings): Promise<PlatformSettings> {
+  return apiRequest("/api/v1/platform/settings", { method: "PUT", body: request });
 }
 
 export function getTenantSubscription(id: string): Promise<TenantSubscriptionDetail> {

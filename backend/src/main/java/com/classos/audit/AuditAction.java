@@ -29,7 +29,14 @@ public enum AuditAction {
 	MFA_ENABLED("user.mfa_enabled", "user"),
 	MFA_DISABLED("user.mfa_disabled", "user"),
 	SUBSCRIPTION_CHANGED("subscription.changed", "subscription"),
-	SUBSCRIPTION_CANCELLED("subscription.cancelled", "subscription");
+	SUBSCRIPTION_CANCELLED("subscription.cancelled", "subscription"),
+	SAAS_PAYMENT_RECORDED("saas_payment.recorded", "saas_payment"),
+	SAAS_PAYMENT_VOIDED("saas_payment.voided", "saas_payment"),
+	PLAN_UPDATED("plan.updated", "plan"),
+	BILLING_SETTINGS_UPDATED("billing_settings.updated", "billing_settings"),
+	BACKUP_REQUESTED("backup.requested", "backup"),
+	SUPPORT_CASE_CREATED("support_case.created", "support_case"),
+	SUPPORT_CASE_STATUS_CHANGED("support_case.status_changed", "support_case");
 
 	private final String code;
 	private final String targetType;

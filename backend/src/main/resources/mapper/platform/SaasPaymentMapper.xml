@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.subscription.SaasPaymentMapper">
+
+	<select id="lockTenant" resultType="string">
+		SELECT pg_advisory_xact_lock(hashtextextended(CAST(#{tenantId} AS text), 17))
+	</select>
+
+	<select id="insert" resultType="java.util.UUID">
+		INSERT INTO platform.saas_payments (tenant_id, plan_code, months, amount, method, received_on, note,
+		                                    subscription_id, previous_subscription_id, previous_status, idempotency_key, recorded_by)
+		VALUES (#{payment.tenantId}, #{payment.planCode}, #{payment.months}, #{payment.amount}, #{payment.method}, #{payment.receivedOn}, #{payment.note},
+		        #{payment.subscriptionId}, #{payment.previousSubscriptionId}, #{payment.previousStatus}, #{idempotencyKey}, #{recordedBy})
+		RETURNING id
+	</select>
+
+	<sql id="paymentSelect">
+		SELECT x.id, x.tenant_id, t.name AS tenant_name, x.plan_code, p.name AS plan_name, x.months, x.amount, x.method, x.received_on, x.note,
+		       x.subscription_id, s.ends_on AS subscription_ends_on, x.previous_subscription_id, x.previous_status,
+		       x.status, x.void_reason, x.voided_at, u.display_name AS recorded_by_name, x.recorded_at
+		FROM platform.saas_payments x
+		JOIN platform.tenants t ON t.id = x.tenant_id
+		JOIN platform.plans p ON p.code = x.plan_code
+		JOIN platform.subscriptions s ON s.id = x.subscription_id
+		LEFT JOIN platform.users u ON u.id = x.recorded_by
+	</sql>
+
+	<select id="findById" resultType="com.classos.platform.subscription.SaasPayment">
+		<include refid="paymentSelect"/>
+		WHERE x.id = #{id}
+	</select>
+
+	<select id="findByIdempotencyKey" resultType="com.classos.platform.subscription.SaasPayment">
+		<include refid="paymentSelect"/>
+		WHERE x.idempotency_key = #{idempotencyKey}
+	</select>
+
+	<update id="markVoided">
+		UPDATE platform.saas_payments SET status = 'VOIDED', void_reason = #{reason}, voided_by = #{voidedBy}, voided_at = now()
+		WHERE id = #{id} AND status = 'RECORDED'
+	</update>
+
+	<select id="existsRecordedAfter" resultType="boolean">
+		SELECT EXISTS (SELECT 1 FROM platform.saas_payments WHERE previous_subscription_id = #{subscriptionId} AND status = 'RECORDED')
+	</select>
+
+	<sql id="listWhere">
+		<where>
+			<if test="tenantId != null">AND x.tenant_id = #{tenantId}</if>
+			<if test="from != null">AND x.received_on &gt;= #{from}</if>
+			<if test="to != null">AND x.received_on &lt; #{to}</if>
+		</where>
+	</sql>
+
+	<select id="list" resultType="com.classos.platform.subscription.SaasPayment">
+		<include refid="paymentSelect"/>
+		<include refid="listWhere"/>
+		ORDER BY x.recorded_at DESC, x.id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*) FROM platform.saas_payments x
+		<include refid="listWhere"/>
+	</select>
+
+	<select id="total" resultType="java.math.BigDecimal">
+		SELECT coalesce(sum(x.amount) FILTER (WHERE x.status = 'RECORDED'), 0) FROM platform.saas_payments x
+		<include refid="listWhere"/>
+	</select>
+
+	<update id="reopenSubscription">
+		UPDATE platform.subscriptions SET status = #{status}, updated_at = now()
+		WHERE id = #{id} AND status IN ('ENDED', 'CANCELLED')
+	</update>
+
+</mapper>

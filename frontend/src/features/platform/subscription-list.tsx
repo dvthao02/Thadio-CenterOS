@@ -11,9 +11,9 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDate } from "@/lib/utils";
-import { listSubscriptions } from "@/services/tenant-service";
+import { getPlatformSettings, listSubscriptions } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_TENANT_READ } from "@/types/auth";
+import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
 import type { SubscriptionFilter, SubscriptionOverviewItem } from "@/types/tenant";
 
 import { usePlatformPermission } from "./platform-access";
@@ -21,11 +21,19 @@ import { SUBSCRIPTION_STATE_LABELS, subscriptionStateTone } from "./subscription
 
 export function SubscriptionList({ initialState = "" }: { initialState?: SubscriptionFilter | "" }) {
   const canView = usePlatformPermission(PLATFORM_TENANT_READ);
+  const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
   const [state, setState] = useState<SubscriptionFilter | "">(initialState);
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<PageResponse<SubscriptionOverviewItem>>();
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
+  const [expiringDays, setExpiringDays] = useState<number>();
+
+  useEffect(() => {
+    if (!canView) return;
+    // Chỉ để ghi nhãn bộ lọc; lỗi thì để nhãn không kèm số ngày.
+    getPlatformSettings().then((settings) => setExpiringDays(settings.expiringDays)).catch(() => undefined);
+  }, [canView]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -56,7 +64,7 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
         <label htmlFor="subscription-filter" className="block text-sm font-semibold">Tình trạng</label>
         <select id="subscription-filter" className="mt-1 w-full md:w-72" value={state} onChange={(event) => { setState(event.target.value as SubscriptionFilter | ""); setPage(0); }}>
           <option value="">Tất cả</option>
-          <option value="EXPIRING">Sắp hết hạn (còn 14 ngày trở xuống)</option>
+          <option value="EXPIRING">{expiringDays ? `Sắp hết hạn (còn ${expiringDays} ngày trở xuống)` : "Sắp hết hạn"}</option>
           <option value="EXPIRED">Đã hết hạn</option>
           <option value="TRIAL">Đang dùng thử</option>
           <option value="ACTIVE">Đang hoạt động</option>
@@ -75,7 +83,7 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
           <div className="ui-table-wrap mt-3">
             <table className="ui-table">
               <thead>
-                <tr><th>Trung tâm</th><th>Gói</th><th>Tình trạng</th><th>Hết hạn</th><th>Liên hệ</th></tr>
+                <tr><th>Trung tâm</th><th>Gói</th><th>Tình trạng</th><th>Hết hạn</th><th>Liên hệ</th>{canBill ? <th>Thu tiền</th> : null}</tr>
               </thead>
               <tbody>
                 {result.items.map((item) => (
@@ -94,6 +102,7 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
                       {item.contactName ? <span className="block">{item.contactName}</span> : null}
                       {item.contactPhone ? <a className="ui-link" href={`tel:${item.contactPhone.replace(/[^+0-9]/g, "")}`}>{item.contactPhone}</a> : <span className="text-muted">Chưa có số</span>}
                     </td>
+                    {canBill ? <td><Link className="ui-link" href={`/platform/payments/new?tenant=${item.tenantId}`}>Ghi thu</Link></td> : null}
                   </tr>
                 ))}
               </tbody>

@@ -8,12 +8,27 @@
 	</sql>
 
 	<select id="listPlans" resultType="com.classos.platform.subscription.Plan">
-		SELECT code, name, student_limit, monthly_price, sort_order FROM platform.plans ORDER BY sort_order, code
+		SELECT code, name, student_limit, monthly_price, sort_order, version FROM platform.plans ORDER BY sort_order, code
 	</select>
 
 	<select id="findPlan" resultType="com.classos.platform.subscription.Plan">
-		SELECT code, name, student_limit, monthly_price, sort_order FROM platform.plans WHERE code = #{code}
+		SELECT code, name, student_limit, monthly_price, sort_order, version FROM platform.plans WHERE code = #{code}
 	</select>
+
+	<update id="updatePlan">
+		UPDATE platform.plans SET student_limit = #{studentLimit,jdbcType=INTEGER}, monthly_price = #{monthlyPrice}, version = version + 1
+		WHERE code = #{code} AND version = #{version}
+	</update>
+
+	<select id="findSettings" resultType="com.classos.platform.subscription.BillingSettings">
+		SELECT trial_days, trial_plan_code, expiring_days, version FROM platform.billing_settings
+	</select>
+
+	<update id="updateSettings">
+		UPDATE platform.billing_settings
+		SET trial_days = #{trialDays}, trial_plan_code = #{trialPlanCode}, expiring_days = #{expiringDays}, version = version + 1, updated_at = now()
+		WHERE version = #{version}
+	</update>
 
 	<select id="findLive" resultType="com.classos.platform.subscription.Subscription">
 		SELECT <include refid="subscriptionColumns"/>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.backup.BackupMapper">
+
+	<select id="request" resultType="java.util.UUID" flushCache="true" useCache="false">
+		INSERT INTO platform.backup_runs (source, status, requested_by)
+		VALUES ('WEB', 'REQUESTED', #{requestedBy})
+		ON CONFLICT DO NOTHING
+		RETURNING id
+	</select>
+
+	<sql id="runSelect">
+		SELECT r.id, r.source, r.status, u.display_name AS requested_by_name, r.requested_at, r.started_at, r.finished_at,
+		       r.file_name, r.size_bytes, r.error_code, r.restore_checked_at
+		FROM platform.backup_runs r
+		LEFT JOIN platform.users u ON u.id = r.requested_by
+	</sql>
+
+	<select id="list" resultType="com.classos.platform.backup.BackupRun">
+		<include refid="runSelect"/>
+		ORDER BY r.requested_at DESC, r.id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*) FROM platform.backup_runs
+	</select>
+
+	<select id="findById" resultType="com.classos.platform.backup.BackupRun">
+		<include refid="runSelect"/>
+		WHERE r.id = #{id}
+	</select>
+
+	<select id="lastSuccessAt" resultType="java.time.OffsetDateTime">
+		SELECT max(finished_at) FROM platform.backup_runs WHERE status = 'SUCCEEDED'
+	</select>
+
+	<select id="claim" resultType="java.util.UUID" flushCache="true" useCache="false">
+		UPDATE platform.backup_runs SET status = 'RUNNING', started_at = #{now}
+		WHERE id = (SELECT id FROM platform.backup_runs WHERE status = 'REQUESTED' ORDER BY requested_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+		RETURNING id
+	</select>
+
+	<update id="succeed">
+		UPDATE platform.backup_runs
+		SET status = 'SUCCEEDED', file_name = #{fileName}, size_bytes = #{sizeBytes}, sha256 = #{sha256}, finished_at = #{now}
+		WHERE id = #{id} AND status = 'RUNNING'
+	</update>
+
+	<update id="fail">
+		UPDATE platform.backup_runs SET status = 'FAILED', error_code = #{errorCode}, finished_at = #{now}
+		WHERE id = #{id} AND status = 'RUNNING'
+	</update>
+
+	<update id="failInterrupted">
+		UPDATE platform.backup_runs SET status = 'FAILED', error_code = 'INTERRUPTED', finished_at = #{now}
+		WHERE status = 'RUNNING' AND started_at &lt; #{startedBefore}
+	</update>
+
+</mapper>

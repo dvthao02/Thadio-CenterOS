@@ -225,3 +225,10 @@ Reviewer đọc mã (không chạy test) và nêu 5 phát hiện; kết luận c
 - **Lỗi đã chứng minh bằng test:** người vừa TEACHER vừa ACCOUNTANT đọc và ghi được điểm danh của lớp không được giao, vì phạm vi toàn tổ chức của ACCOUNTANT được gộp với quyền `attendance.write` của TEACHER.
 - **Quyết định:** `dataScopes` của một request chỉ lấy từ các role cấp đúng quyền mà endpoint yêu cầu. Người một role không đổi gì.
 - **Giới hạn:** service kiểm thêm quyền thứ hai (`access.has(...)`) vẫn dùng phạm vi của quyền endpoint; hiện chỉ có nhập học viên (OWNER/MANAGER, đều toàn tổ chức).
+
+## ADR-023 — Sao lưu theo yêu cầu từ Admin Portal (2026-12-08)
+
+- Trạng thái: Product Owner chọn "có nút sao lưu trên web" (trợ lý đã đề xuất chỉ xem trạng thái).
+- **Quyết định:** API chỉ ghi yêu cầu vào `platform.backup_runs`; worker (tiến trình duy nhất giữ credential `classos_migration`) chạy `pg_dump`. Web không tải tệp, không khôi phục, không thấy đường dẫn.
+- **Lý do:** tệp chứa toàn bộ dữ liệu cá nhân của mọi trung tâm; một tài khoản quản trị bị chiếm không được kéo theo mất cả dữ liệu.
+- **Đánh đổi:** worker làm thêm việc; thiếu retention, mã hóa, bản sao ngoài máy; chỉ `backup.ps1` + `restore-check.ps1` mới chứng minh khôi phục được.

@@ -30,7 +30,7 @@ export function PlanList() {
     <div>
       <PageHeader title="Gói dịch vụ" meta={plans ? `${plans.length} gói` : undefined} />
       <Alert className="mb-3">
-        Giá là giá tham khảo, tiền thuê bao đang thu thủ công. Đổi gói cho từng trung tâm ở trang chi tiết trung tâm. Hết hạn hoặc ngừng thì trung tâm về gói Miễn phí, dữ liệu giữ nguyên.
+        Tiền thuê bao đang thu thủ công, ghi ở mục Thanh toán. Sửa giá và hạn mức ở mục Cài đặt. Hết hạn hoặc ngừng thì trung tâm về gói Miễn phí, dữ liệu giữ nguyên.
       </Alert>
       {error ? <ErrorNotice error={error} /> : null}
       {!plans && !error ? <Spinner label="Đang tải gói dịch vụ" /> : null}

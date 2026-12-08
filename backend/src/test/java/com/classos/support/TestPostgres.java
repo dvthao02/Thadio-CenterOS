@@ -49,6 +49,20 @@ public final class TestPostgres {
 		return CONTAINER.getJdbcUrl();
 	}
 
+	public static String containerId() {
+		return CONTAINER.getContainerId();
+	}
+
+	/** Mục lục của một tệp pg_dump dạng custom, đọc bằng pg_restore trong container: chứng minh tệp đọc được. */
+	public static String listDump(Path dump) throws Exception {
+		CONTAINER.copyFileToContainer(MountableFile.forHostPath(dump), "/tmp/listed.dump");
+		var result = CONTAINER.execInContainer("pg_restore", "--list", "/tmp/listed.dump");
+		if (result.getExitCode() != 0) {
+			throw new IllegalStateException(result.getStderr());
+		}
+		return result.getStdout();
+	}
+
 	public static Connection connect(String user, String password) throws SQLException {
 		return DriverManager.getConnection(CONTAINER.getJdbcUrl(), user, password);
 	}
@@ -110,6 +124,10 @@ public final class TestPostgres {
 			statement.executeUpdate("DELETE FROM platform.provision_jobs");
 			statement.executeUpdate("DELETE FROM platform.tenant_schema_states");
 			statement.executeUpdate("DELETE FROM platform.worker_heartbeats");
+			statement.executeUpdate("DELETE FROM platform.saas_payments");
+			statement.executeUpdate("DELETE FROM platform.backup_runs");
+			statement.executeUpdate("DELETE FROM platform.support_notes");
+			statement.executeUpdate("DELETE FROM platform.support_cases");
 			statement.executeUpdate("DELETE FROM platform.subscriptions");
 			// Membership tham chiếu tenant bằng khóa ngoại nên phải xóa trước.
 			statement.executeUpdate("DELETE FROM platform.membership_roles");

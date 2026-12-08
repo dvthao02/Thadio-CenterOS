@@ -21,6 +21,9 @@ const PATHS = {
   lock: "M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11",
   chevron: "m6 9 6 6 6-6",
   menu: "M4 6h16M4 12h16M4 18h16",
+  help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01",
+  archive: "M3 4h18v5H3zM5 9v11h14V9M10 13h4",
+  gear: "M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4",
   plus: "M12 5v14M5 12h14",
 } as const;
 

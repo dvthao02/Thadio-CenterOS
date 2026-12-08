@@ -12,7 +12,7 @@ describe("Dashboard", () => {
   it("mỗi số dẫn tới danh sách đã lọc theo đúng số đó", async () => {
     mocks.getPlatformDashboard.mockResolvedValue({
       tenants: { active: 4, provisioning: 0, failed: 1, suspended: 0, createdLast30Days: 2 },
-      subscriptions: { trial: 3, active: 1, expiring: 2, expired: 0 },
+      subscriptions: { trial: 3, active: 1, expiring: 2, expired: 0, expiringDays: 14 },
       upcoming: [],
     });
     render(<Dashboard />);

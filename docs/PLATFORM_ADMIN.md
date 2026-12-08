@@ -113,10 +113,10 @@ Mục chỉ lên menu khi đã dùng được.
 | 5 | Dashboard (cùng bước 4 là PA-06) | Xong, đã commit (2026-12-08: backend 212 unit + 397 integration, frontend 100 test, build đạt; bản dev đã build lại, số trên Dashboard khớp danh sách đã lọc) |
 | 6 | System Health và Database (PA-07) | Xong, đã commit (2026-12-08: backend 212 unit + 404 integration, frontend 103 test, build đạt; bản dev đã lên V016, xem hai màn trên trình duyệt; chưa thử nút Thử lại và việc chặn mở lại trên dữ liệu dev) |
 | 7 | Phân quyền: trình thiết kế trước khi code | Đợt 1 xong, đã commit (2026-12-08: backend 212 unit + 407 integration, frontend 104 test, build đạt; bản dev đã chạy, xem màn trên trình duyệt). Đợt 2 (vai tự tạo) để sau |
-| 8 | Thanh toán: ghi thu và gia hạn gói | |
-| 9 | Cài đặt: gói và dùng thử | |
-| 10 | Backup: có nút sao lưu trên web | |
-| 11 | Hỗ trợ: sổ hỗ trợ nội bộ | |
+| 8 | Thanh toán: ghi thu và gia hạn gói | Xong, đã commit (2026-12-08). Trên bản dev mới xem màn và xem trước, chưa ghi khoản thu nào |
+| 9 | Cài đặt: gói và dùng thử | Xong, đã commit (2026-12-08). Trên bản dev mới xem màn, chưa sửa giá trị nào |
+| 10 | Backup: có nút sao lưu trên web (ADR-023) | Xong, đã commit (2026-12-08). Bản dev: sao lưu từ web thành công và khôi phục thử đạt |
+| 11 | Hỗ trợ: sổ hỗ trợ nội bộ | Xong, đã commit (2026-12-08). Trên bản dev mới xem màn, chưa ghi yêu cầu nào |
 
 Bốn mục 8–11 được Product Owner chọn phương án ngày 2026-12-08.
 

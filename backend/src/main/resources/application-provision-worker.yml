@@ -13,6 +13,13 @@ classos:
     migration-password: ${CLASSOS_DB_MIGRATION_PASSWORD}
   provisioning:
     enabled: true
+  # Sao lưu theo yêu cầu từ Admin Portal. Thư mục để trống = yêu cầu bị báo "chưa cấu hình". Đặt NGOÀI repo.
+  backup:
+    directory: ${CLASSOS_BACKUP_DIR:}
+    # Mỗi đối số cách nhau dấu phẩy, ví dụ chạy trong container: docker,exec,-e,PGPASSWORD,classos-postgres,pg_dump
+    command: ${CLASSOS_BACKUP_COMMAND:pg_dump}
+    db-host: ${CLASSOS_BACKUP_DB_HOST:}
+    db-port: ${CLASSOS_BACKUP_DB_PORT:}
   tenancy:
     # Worker chỉ dùng pool platform (metadata) và kết nối DDL riêng; không mở pool tenant.
     enabled: false

@@ -28,6 +28,20 @@
 
 Tạo ba tệp: `classos-<thời gian>.dump` (pg_dump `-Fc` toàn database: schema `platform` + mọi schema `tn…`), `.globals.sql` (role, **không** mật khẩu), `.dump.sha256`. Khuyến nghị tối thiểu: chạy hằng ngày, giữ bản sao ở máy/ổ khác, mã hóa khi rời máy (ví dụ 7-Zip AES-256 hoặc BitLocker ổ lưu), xoay vòng bản cũ theo chính sách retention (chưa chốt).
 
+Script ghi mỗi lần chạy vào `platform.backup_runs` để màn Backup thấy (từ migration V019).
+
+### Sao lưu theo nút bấm trên Admin Portal
+
+API chỉ ghi yêu cầu; **worker** chạy `pg_dump` bằng role `classos_migration` rồi ghi tệp `classos-<thời gian>-web.dump` + `.sha256`. Cấu hình cho tiến trình worker:
+
+| Biến | Ý nghĩa |
+|---|---|
+| `CLASSOS_BACKUP_DIR` | Thư mục lưu, ngoài repo. Để trống: yêu cầu bị báo chưa cấu hình |
+| `CLASSOS_BACKUP_COMMAND` | Mặc định `pg_dump` (phải đúng phiên bản 18). Máy dev không cài: `docker,exec,-e,PGPASSWORD,classos-postgres,pg_dump` |
+| `CLASSOS_BACKUP_DB_HOST`, `_PORT` | Chỉ khi nơi chạy lệnh thấy database ở địa chỉ khác; với lệnh docker ở trên đặt `localhost`, `5432` |
+
+Khác `backup.ps1`: không kèm `.globals.sql` (role), không có khôi phục thử tự động, không xóa bản cũ, không mã hóa. Tệp chứa dữ liệu cá nhân: giới hạn quyền đọc thư mục. Worker chạy sao lưu xong mới nhận job tạo trung tâm tiếp theo.
+
 Chưa làm: lên lịch tự động (Task Scheduler/cron), mã hóa tự động, sao lưu liên tục (WAL/PITR), sao lưu tệp đính kèm (hiện hệ thống chưa lưu tệp).
 
 ## 4. Diễn tập khôi phục (OPS-001)
@@ -36,7 +50,7 @@ Chưa làm: lên lịch tự động (Task Scheduler/cron), mã hóa tự độn
 .\infra\ops\restore-check.ps1 -Dump D:\classos-backups\classos-<thời gian>.dump
 ```
 
-Script: kiểm SHA-256 → khôi phục vào database tạm `classos_restore_check` trong cùng container → so số dòng từng bảng của `platform` và mọi schema `tn[a-z0-9]{6}` với database gốc → in số tenant/schema/phiên bản Flyway → luôn xóa database tạm. Không đụng database gốc.
+Script: kiểm SHA-256 → khôi phục vào database tạm `classos_restore_check` trong cùng container → so số dòng từng bảng của `platform` và mọi schema `tn[a-z0-9]{6}` với database gốc → in số tenant/schema/phiên bản Flyway → luôn xóa database tạm. Database gốc chỉ bị ghi ngày khôi phục thử đạt vào `platform.backup_runs` (bảng này không đem so số dòng).
 
 **Bằng chứng đã có (máy phát triển, 2026-12-07):**
 - Lần chạy đúng: 78 bảng khớp số dòng, Flyway platform V009, database tạm đã bị xóa.

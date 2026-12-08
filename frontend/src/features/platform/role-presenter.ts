@@ -67,4 +67,8 @@ export const PLATFORM_PERMISSION_LABELS: Record<string, string> = {
   "platform.tenant.manage": "Tạo, khóa, mở trung tâm và đổi gói",
   "platform.user.manage": "Quản lý tài khoản người dùng",
   "platform.audit.read": "Xem nhật ký",
+  "platform.billing.manage": "Xem, ghi và hủy thanh toán thuê bao",
+  "platform.settings.manage": "Sửa giá, hạn mức gói và dùng thử",
+  "platform.backup.manage": "Xem lịch sử và yêu cầu sao lưu",
+  "platform.support.manage": "Ghi và xử lý sổ hỗ trợ",
 };
