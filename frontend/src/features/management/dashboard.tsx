@@ -3,102 +3,185 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { ErrorNotice } from "@/components/error-notice";
+import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { MonthlyBars } from "@/components/ui/monthly-bars";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { useSelectedMembership } from "@/hooks/use-selected-membership";
-import { getSelectedTenantId } from "@/lib/selected-organization";
-import { formatVndAmount, toLocalDateInput } from "@/lib/utils";
+import { formatDate, formatTimeRange, formatVndAmount, toLocalDateInput } from "@/lib/utils";
 import { listClasses, listSessions } from "@/services/class-service";
-import { getReceivables } from "@/services/finance-service";
+import { getReceivables, listInvoices } from "@/services/finance-service";
+import { getCollectionsReport } from "@/services/report-service";
 import { listStudents } from "@/services/student-service";
-import type { ClassSession } from "@/types/management";
+import type { ClassSession, CollectionsReport, ReceivablesReport } from "@/types/management";
+import type { Membership } from "@/types/auth";
 
-interface Metric { label: string; value: string; href: string; }
+const CHART_MONTHS = 6;
+/** Lịch cho xem tối đa 93 ngày một lần; buổi chưa chốt cũ hơn khoảng này vẫn thấy ở danh sách lớp. */
+const PENDING_LOOKBACK_DAYS = 92;
+const SESSION_STATUS = { COMPLETED: "Đã chốt", CANCELLED: "Đã hủy", SCHEDULED: "Chờ điểm danh" } as const;
 
-const QUICK_ACTIONS: Array<{ href: string; label: string; icon: IconName; permission: string }> = [
-  { href: "/manage/students/new", label: "Thêm học viên", icon: "plus", permission: "student.create" },
-  { href: "/manage/classes", label: "Tạo lớp", icon: "book", permission: "class.manage" },
-  { href: "/manage/invoices", label: "Lập hóa đơn", icon: "invoice", permission: "tuition.manage" },
-  { href: "/manage/payments", label: "Ghi nhận thu tiền", icon: "wallet", permission: "payment.record" },
-];
+interface Overview {
+  students?: number;
+  classes?: number;
+  today?: ClassSession[];
+  pending?: { total: number; items: ClassSession[] };
+  drafts?: number;
+  receivables?: ReceivablesReport;
+  collections?: CollectionsReport;
+  months: string[];
+}
+
+function daysAgo(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return toLocalDateInput(date);
+}
+
+function recentMonths(): string[] {
+  const now = new Date();
+  return Array.from({ length: CHART_MONTHS }, (_, index) => toLocalDateInput(new Date(now.getFullYear(), now.getMonth() - (CHART_MONTHS - 1 - index), 1)).slice(0, 7));
+}
+
+/** Chỉ gọi những gì vai hiện tại được phép; phần không được phép không xuất hiện trên màn hình. */
+async function loadOverview(membership: Membership, onError: (reason: unknown) => void): Promise<Overview> {
+  const tenantId = membership.tenantId;
+  const can = (permission: string) => membership.permissions.includes(permission);
+  const when = <T,>(permission: string, load: () => Promise<T>): Promise<T | undefined> =>
+    can(permission) ? load().catch((reason: unknown) => { onError(reason); return undefined; }) : Promise.resolve(undefined);
+  const months = recentMonths();
+  const today = toLocalDateInput(new Date());
+  const [students, classes, todaySessions, pending, drafts, receivables, collections] = await Promise.all([
+    when("student.read", () => listStudents(tenantId, { status: "ACTIVE", size: 1 })),
+    when("class.read", () => listClasses(tenantId, { status: "ACTIVE", size: 1 })),
+    when("class.read", () => listSessions(tenantId, today, today)),
+    when("attendance.write", () => listSessions(tenantId, daysAgo(PENDING_LOOKBACK_DAYS), daysAgo(1), "SCHEDULED")),
+    when("tuition.finalize", () => listInvoices(tenantId, { status: "DRAFT" })),
+    when("report.read", () => getReceivables(tenantId, { size: 5 })),
+    when("report.read", () => getCollectionsReport(tenantId, `${months[0]}-01`, today)),
+  ]);
+  return {
+    students: students?.totalItems,
+    classes: classes?.totalItems,
+    today: todaySessions?.items,
+    pending: pending ? { total: pending.totalItems, items: pending.items } : undefined,
+    drafts: drafts?.totalItems,
+    receivables,
+    collections,
+    months,
+  };
+}
+
+const attendanceHref = (session: ClassSession) => `/manage/classes/${session.classId}/sessions/${session.id}/attendance`;
 
 export function Dashboard() {
-  const { membership } = useSelectedMembership();
-  const [metrics, setMetrics] = useState<Metric[]>([]);
-  const [sessions, setSessions] = useState<ClassSession[]>();
-  const [isLoading, setIsLoading] = useState(true);
+  const { membership, isLoading: isMembershipLoading } = useSelectedMembership();
+  const [overview, setOverview] = useState<Overview>();
+  const [error, setError] = useState<unknown>();
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const tenantId = getSelectedTenantId();
-      if (!tenantId) { setIsLoading(false); return; }
-      const today = toLocalDateInput(new Date());
-      const tasks: Array<Promise<Metric | null>> = [
-        listStudents(tenantId, { status: "ACTIVE", page: 0, size: 1 }).then((value) => ({ label: "Học viên đang hoạt động", value: String(value.totalItems), href: "/manage/students" })),
-        listClasses(tenantId, { status: "ACTIVE", page: 0, size: 1 }).then((value) => ({ label: "Lớp đang hoạt động", value: String(value.totalItems), href: "/manage/classes" })),
-        listSessions(tenantId, today, today).then((value) => {
-          setSessions(value.items);
-          return { label: "Buổi học hôm nay", value: String(value.totalItems), href: "/manage/attendance" };
-        }),
-        getReceivables(tenantId, { page: 0 }).then((value) => ({ label: "Tổng còn phải thu", value: formatVndAmount(value.totals.outstandingTotal), href: "/manage/reports/receivables" })),
-      // Chỉ số không đọc được (thường do thiếu quyền) thì ẩn riêng ô đó.
-      ].map((task) => task.catch(() => null));
-      Promise.all(tasks)
-        .then((values) => setMetrics(values.filter((value): value is Metric => value !== null)))
-        .finally(() => setIsLoading(false));
-    }, 0);
-    return () => clearTimeout(timer);
-  }, []);
+    if (!membership) return;
+    let isCurrent = true;
+    loadOverview(membership, (reason) => { if (isCurrent) setError(reason); }).then((value) => { if (isCurrent) setOverview(value); });
+    return () => { isCurrent = false; };
+  }, [membership]);
 
-  const quickActions = QUICK_ACTIONS.filter((action) => membership?.permissions.includes(action.permission));
+  const can = (permission: string) => membership?.permissions.includes(permission) ?? false;
+
+  if (isMembershipLoading || (membership && !overview)) return <Spinner label="Đang tải tổng quan" />;
+  if (!overview) return null;
+
+  const { students, classes, today, pending, drafts, receivables, collections, months } = overview;
+  const collected = collections ? months.map((month) => ({ month, amount: collections.items.find((item) => item.month === month)?.totalAmount ?? "0" })) : undefined;
+  const debtors = receivables?.totals.studentCount ?? 0;
+
+  const tasks: Array<{ href: string; icon: IconName; title: string; note: string }> = [];
+  if (pending?.total) {
+    tasks.push({
+      href: attendanceHref(pending.items[0]), icon: "check", title: `${pending.total} buổi đã qua chưa chốt điểm danh`,
+      note: `Cũ nhất: ${pending.items[0].className}, ngày ${formatDate(pending.items[0].date)}. Chưa chốt thì buổi đó chưa được tính học phí.`,
+    });
+  }
+  if (drafts) tasks.push({ href: "/manage/invoices?status=DRAFT", icon: "invoice", title: `${drafts} hóa đơn nháp chờ phát hành`, note: "Phát hành xong mới ghi nhận được công nợ." });
+  if (debtors) tasks.push({ href: "/manage/reports/receivables", icon: "wallet", title: `${debtors} học viên còn nợ học phí`, note: "Mở công nợ để nhắc phí hoặc thu tiền." });
+  const showTasks = can("attendance.write") || can("tuition.finalize") || can("report.read");
 
   return (
     <div>
-      <PageHeader title="Bảng điều khiển" meta={membership ? membership.slug : undefined} />
-      {isLoading ? <Spinner label="Đang tải tổng quan" /> : (
-        <div className={quickActions.length ? "ui-dashboard" : "grid gap-3"}>
-          <div className="grid content-start gap-3">
-            <section className="ui-kpi-grid" aria-label="Chỉ số chính">
-              {metrics.map((metric) => (
-                <Link key={metric.label} href={metric.href} className="ui-kpi">
-                  <span>{metric.label}</span>
-                  <strong>{metric.value}</strong>
-                </Link>
-              ))}
-            </section>
-            {sessions ? (
-              <Card>
-                <div className="ui-card-header"><h2>Buổi học hôm nay</h2><Link className="ui-link" href="/manage/attendance">Điểm danh</Link></div>
-                {sessions.length === 0 ? <p className="px-4 py-3 text-muted">Hôm nay không có buổi học.</p> : (
-                  <div className="ui-list">
-                    {sessions.map((item) => (
-                      <Link key={item.id} href={`/manage/classes/${item.classId}/sessions/${item.id}/attendance`}>
-                        <Icon name="check" />
-                        <span>
-                          <strong className="font-medium">{item.className}</strong>
-                          <small>{item.startTime}–{item.endTime} · {item.status === "COMPLETED" ? "Đã chốt" : item.status === "CANCELLED" ? "Đã hủy" : "Chờ điểm danh"}</small>
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
-                )}
-              </Card>
-            ) : null}
-          </div>
-          {quickActions.length ? (
-            <aside className="content-start">
-              <Card>
-                <div className="ui-card-header"><h2>Tạo nhanh</h2></div>
+      <PageHeader
+        title="Tổng quan"
+        meta={membership?.slug}
+        actions={<>
+          {can("student.create") ? <Link className={buttonClass("secondary", "sm")} href="/manage/students/new">Thêm học viên</Link> : null}
+          {can("payment.record") ? <Link className={buttonClass("primary", "sm")} href="/manage/payments">Ghi nhận thu tiền</Link> : null}
+        </>}
+      />
+      {error ? <div className="mb-3"><ErrorNotice error={error} /></div> : null}
+
+      <section className="ui-kpi-grid" aria-label="Chỉ số chính">
+        {receivables ? <Link href="/manage/reports/receivables" className="ui-kpi"><span>Còn phải thu</span><strong className={debtors ? "text-danger" : undefined}>{formatVndAmount(receivables.totals.outstandingTotal)}</strong></Link> : null}
+        {collected ? <Link href="/manage/reports/collections" className="ui-kpi"><span>Đã thu tháng này</span><strong>{formatVndAmount(collected[collected.length - 1].amount)}</strong></Link> : null}
+        {students !== undefined ? <Link href="/manage/students" className="ui-kpi"><span>Học viên đang học</span><strong>{students}</strong></Link> : null}
+        {classes !== undefined ? <Link href="/manage/classes" className="ui-kpi"><span>Lớp đang hoạt động</span><strong>{classes}</strong></Link> : null}
+      </section>
+
+      <div className={`mt-3 ${receivables ? "ui-dashboard" : "grid gap-3"}`}>
+        <div className="grid content-start gap-3">
+          {showTasks ? (
+            <Card>
+              <div className="ui-card-header"><h2>Việc cần làm</h2></div>
+              {tasks.length ? (
                 <div className="ui-list">
-                  {quickActions.map((action) => <Link key={action.href} href={action.href}><Icon name={action.icon} /><span>{action.label}</span></Link>)}
+                  {tasks.map((task) => <Link key={task.title} href={task.href}><Icon name={task.icon} /><span><strong className="font-medium">{task.title}</strong><small>{task.note}</small></span></Link>)}
                 </div>
-              </Card>
-            </aside>
+              ) : <p className="px-4 py-3 text-sm text-muted">Không còn việc tồn đọng.</p>}
+            </Card>
+          ) : null}
+          {today ? (
+            <Card>
+              <div className="ui-card-header"><h2>Buổi học hôm nay</h2><span className="text-sm text-muted">{today.length} buổi</span></div>
+              {today.length === 0 ? (
+                <p className="px-4 py-3 text-sm text-muted">Hôm nay không có buổi học. {can("class.read") ? <Link className="ui-link" href="/manage/classes">Xem lịch các lớp</Link> : null}</p>
+              ) : (
+                <div className="ui-list">
+                  {today.map((session) => (
+                    <Link key={session.id} href={attendanceHref(session)}>
+                      <Icon name="check" />
+                      <span><strong className="font-medium">{session.className}</strong><small>{formatTimeRange(session.startTime, session.endTime)} · {SESSION_STATUS[session.status]}</small></span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </Card>
+          ) : null}
+          {collected ? (
+            <Card className="p-4">
+              <h2>Học phí đã thu {CHART_MONTHS} tháng</h2>
+              <MonthlyBars label="Biểu đồ học phí đã thu theo tháng" months={collected} emptyText="Chưa ghi nhận khoản thu nào. Biểu đồ sẽ hiện khi có phiếu thu đầu tiên." />
+            </Card>
           ) : null}
         </div>
-      )}
+        {receivables ? (
+          <aside className="content-start">
+            <Card>
+              <div className="ui-card-header"><h2>Nợ nhiều nhất</h2><Link className="ui-link" href="/manage/reports/receivables">Xem tất cả</Link></div>
+              {receivables.items.length ? (
+                <ul className="divide-y divide-line">
+                  {receivables.items.map((item) => (
+                    <li key={item.studentId} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                      <Link className="ui-link min-w-0 truncate" href={can("payment.record") ? `/manage/payments?studentId=${item.studentId}` : `/manage/students/${item.studentId}`}>{item.studentName}</Link>
+                      <span className="shrink-0 font-semibold">{formatVndAmount(item.outstandingTotal)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="px-4 py-3 text-sm text-muted">Không có học viên nào nợ.</p>}
+            </Card>
+          </aside>
+        ) : null}
+      </div>
     </div>
   );
 }

@@ -13,10 +13,11 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDate, formatDateTime, formatVndAmount } from "@/lib/utils";
-import { listSaasPayments, voidSaasPayment } from "@/services/payment-service";
+import { downloadPaymentsCsv, listSaasPayments, voidSaasPayment } from "@/services/payment-service";
 import { PLATFORM_BILLING_MANAGE } from "@/types/auth";
 import type { PaymentVoidReason, SaasPayment, SaasPaymentPage } from "@/types/payment";
 
+import { ExportButton } from "./export-button";
 import { usePlatformPermission } from "./platform-access";
 
 export const PAYMENT_METHOD_LABELS = { CASH: "Tiền mặt", BANK_TRANSFER: "Chuyển khoản" } as const;
@@ -93,7 +94,12 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
         <PageHeader
           title="Thanh toán"
           meta={result ? `${result.totalItems} khoản · còn hiệu lực ${formatVndAmount(result.totalAmount)}` : undefined}
-          actions={<Link className={buttonClass("primary", "sm")} href={newHref}>Ghi thu</Link>}
+          actions={(
+            <>
+              <ExportButton fileName={`thu-thue-bao${month ? `-${month}` : ""}.csv`} load={() => downloadPaymentsCsv({ tenantId, month })} />
+              <Link className={buttonClass("primary", "sm")} href={newHref}>Ghi thu</Link>
+            </>
+          )}
         />
       )}
 
@@ -152,6 +158,7 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
                     <td>{item.endsOn ? formatDate(item.endsOn) : "—"}</td>
                     <td>{item.recordedByName ?? "—"}<span className="block text-muted">{formatDateTime(item.recordedAt)}</span></td>
                     <td>
+                      <Link className="ui-link mr-3" href={`/platform/payments/${item.id}`} aria-label={`Phiếu thu ${item.code}`}>Phiếu thu</Link>
                       {item.status === "VOIDED" ? (
                         <><Badge tone="danger">Đã hủy</Badge><span className="block text-muted">{item.voidReason ? VOID_REASONS[item.voidReason] : ""}</span></>
                       ) : (

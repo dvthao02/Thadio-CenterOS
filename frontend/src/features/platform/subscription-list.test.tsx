@@ -7,6 +7,7 @@ import { SubscriptionList } from "./subscription-list";
 const mocks = vi.hoisted(() => ({ listSubscriptions: vi.fn(), getPlatformSettings: vi.fn(async () => ({ expiringDays: 14 })) }));
 
 vi.mock("@/services/tenant-service", () => mocks);
+vi.mock("@/services/dashboard-service", () => ({ getPlatformDashboard: async () => ({ subscriptions: { trial: 3, active: 1, expiring: 2, expired: 1, expiringDays: 14 } }) }));
 vi.mock("./platform-access", () => ({ usePlatformPermission: () => true }));
 
 describe("SubscriptionList", () => {
@@ -17,8 +18,9 @@ describe("SubscriptionList", () => {
       page: 0, size: 20, totalItems: 1,
     });
     render(<SubscriptionList />);
+    await screen.findByRole("tab", { name: "Sắp hết hạn (≤ 14 ngày) · 2" });
 
-    await user.selectOptions(screen.getByLabelText("Tình trạng"), "EXPIRING");
+    await user.click(screen.getByRole("tab", { name: "Sắp hết hạn (≤ 14 ngày) · 2" }));
 
     await waitFor(() => expect(mocks.listSubscriptions).toHaveBeenLastCalledWith({ state: "EXPIRING", page: 0, size: 20 }));
     expect(await screen.findByText("còn 5 ngày")).toBeInTheDocument();

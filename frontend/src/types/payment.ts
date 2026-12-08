@@ -3,6 +3,10 @@ export type PaymentVoidReason = "WRONG_AMOUNT" | "WRONG_CENTER" | "DUPLICATE" | 
 
 export interface SaasPayment {
   id: string;
+  /** Mã in trên phiếu thu. */
+  code: string;
+  /** Giá niêm yết lúc ghi; null với khoản ghi từ trước. */
+  listAmount: string | null;
   tenantId: string;
   tenantName: string;
   planName: string;
@@ -35,6 +39,7 @@ export interface SaasPaymentPreview {
   newEndsOn: string;
   suggestedAmount: string;
   keepsRemainingDays: boolean;
+  listAmount: string;
 }
 
 export interface RecordSaasPaymentRequest {

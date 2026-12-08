@@ -13,7 +13,7 @@ vi.mock("@/services/tenant-service", () => tenants);
 vi.mock("./platform-access", () => ({ usePlatformPermission: () => true }));
 
 const item = {
-  id: "p-1", tenantId: "t-1", tenantName: "Lớp mẫu", planName: "Giáo viên", months: 2, amount: "198000", method: "CASH",
+  id: "p-1", code: "PT-0000ABCD", listAmount: "198000", tenantId: "t-1", tenantName: "Lớp mẫu", planName: "Giáo viên", months: 2, amount: "198000", method: "CASH",
   receivedOn: "2030-01-10", note: null, endsOn: "2030-03-09", status: "RECORDED", voidReason: null, voidedAt: null,
   recordedByName: "Quản trị", recordedAt: "2030-01-10T03:00:00Z",
 };
@@ -41,21 +41,23 @@ describe("RecordPaymentForm", () => {
   it("chọn sẵn gói đang dùng, điền giá niêm yết, báo ngày hết hạn mới và gửi lại cùng một khóa khi lỗi", async () => {
     const user = userEvent.setup();
     tenants.listSubscriptionPlans.mockResolvedValue([
-      { code: "FREE", name: "Miễn phí", studentLimit: 20, monthlyPrice: "0" },
-      { code: "TEACHER", name: "Giáo viên", studentLimit: 60, monthlyPrice: "99000" },
-      { code: "CENTER", name: "Trung tâm", studentLimit: 300, monthlyPrice: "399000" },
+      { code: "FREE", name: "Miễn phí", studentLimit: 20, monthlyPrice: "0", isActive: true },
+      { code: "TEACHER", name: "Giáo viên", studentLimit: 60, monthlyPrice: "99000", isActive: true },
+      { code: "CENTER", name: "Trung tâm", studentLimit: 300, monthlyPrice: "399000", isActive: true },
+      { code: "OLD", name: "Gói cũ", studentLimit: 10, monthlyPrice: "50000", isActive: false },
     ]);
     tenants.getTenantSubscription.mockResolvedValue({ subscription: { planCode: "CENTER" } });
     tenants.getTenant.mockResolvedValue({ id: "t-1", name: "Lớp mẫu" });
     payments.previewSaasPayment.mockResolvedValue({
-      currentPlanName: "Trung tâm", currentState: "TRIAL", currentEndsOn: "2030-01-20", newEndsOn: "2030-02-09", suggestedAmount: "399000", keepsRemainingDays: false,
+      currentPlanName: "Trung tâm", currentState: "TRIAL", currentEndsOn: "2030-01-20", newEndsOn: "2030-02-09", suggestedAmount: "399000", keepsRemainingDays: false, listAmount: "399000",
     });
     payments.recordSaasPayment.mockRejectedValueOnce(new Error("mất mạng")).mockResolvedValueOnce({ ...item, endsOn: "2030-02-09" });
     render(<RecordPaymentForm tenantId="t-1" />);
 
     await waitFor(() => expect(screen.getByLabelText("Số tiền đã nhận (đồng)")).toHaveValue("399000"));
     expect(screen.getByLabelText("Gói dịch vụ")).toHaveValue("CENTER");
-    expect(payments.previewSaasPayment).toHaveBeenCalledWith("t-1", "CENTER", 1);
+    expect(payments.previewSaasPayment).toHaveBeenCalledWith("t-1", "CENTER", 1, 0);
+    expect(screen.queryByRole("option", { name: /Gói cũ/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Miễn phí/ })).not.toBeInTheDocument();
     expect(screen.getByText(/không được cộng dồn/)).toBeInTheDocument();
 

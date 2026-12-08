@@ -15,6 +15,8 @@ public class SaasPayment {
 	public String planName;
 	public int months;
 	public BigDecimal amount;
+	/** Giá niêm yết lúc ghi thu; null với khoản ghi trước khi có cột này. */
+	public BigDecimal listAmount;
 	public String method;
 	public LocalDate receivedOn;
 	public String note;

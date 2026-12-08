@@ -14,6 +14,16 @@ export function formatDate(value: string): string {
   return year && month && day ? `${day}/${month}/${year}` : value;
 }
 
+/** API trả giờ dạng "18:00:00"; màn hình chỉ cần giờ và phút. */
+export function formatTimeRange(startTime: string, endTime: string): string {
+  return `${startTime.slice(0, 5)}–${endTime.slice(0, 5)}`;
+}
+
+/** Số Việt Nam lưu dạng +84… thì hiện lại dạng 0…; số khác giữ nguyên. */
+export function formatPhone(value: string): string {
+  return value.replace(/^\+84[ .]?/, "0");
+}
+
 export function formatVndAmount(value: string): string {
   const normalized = value.trim().replace(/\.0+$/, "");
   const match = /^(-?)(\d+)$/.exec(normalized);

@@ -12,7 +12,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useSelectedMembership } from "@/hooks/use-selected-membership";
 import { ApiError } from "@/lib/api-error";
 import { getSelectedTenantId } from "@/lib/selected-organization";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatTimeRange } from "@/lib/utils";
 import { adjustAttendance, checkIn, completeAttendance, getAttendance, saveAttendance } from "@/services/class-service";
 import type { AttendanceItem, AttendanceSheet, AttendanceStatus, CheckInResult } from "@/types/management";
 
@@ -97,7 +97,7 @@ export function AttendanceScreen({ classId, sessionId }: { classId: string; sess
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
   if (isLoading) return <Spinner label="Đang tải bảng điểm danh" />; if (!sheet || !tenantId) return error ? <ErrorNotice error={error} /> : null;
-  return <div className="pb-20"><PageHeader back={{ href: `/manage/classes/${classId}`, label: "Chi tiết lớp" }} title="Điểm danh buổi học" meta={`${formatDate(sheet.date)} · ${sheet.startTime}–${sheet.endTime}`} actions={<span className="ui-badge ui-badge--info">Tiến độ {markedCount}/{sheet.totalStudents}</span>} /><div className="mx-auto max-w-3xl">
+  return <div className="pb-20"><PageHeader back={{ href: `/manage/classes/${classId}`, label: "Chi tiết lớp" }} title="Điểm danh buổi học" meta={`${formatDate(sheet.date)} · ${formatTimeRange(sheet.startTime, sheet.endTime)}`} actions={<span className="ui-badge ui-badge--info">Tiến độ {markedCount}/{sheet.totalStudents}</span>} /><div className="mx-auto max-w-3xl">
     {!isCompleted ? <div className="mt-5"><Scanner tenantId={tenantId} classId={classId} sessionId={sessionId} onCheckedIn={applyCheckIn} /></div> : null}
     {isCompleted && !canAdjust ? <Alert className="mt-5">Buổi đã chốt. Tài khoản của bạn không có quyền điều chỉnh sau chốt.</Alert> : null}{isCompleted && canAdjust ? <Card className="mt-3 p-4"><label className="font-semibold" htmlFor="adjust-reason">Lý do điều chỉnh sau chốt</label><Input id="adjust-reason" className="mt-2" required value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} placeholder="Bắt buộc nhập lý do" /></Card> : null}
     <div className="mt-5 grid gap-4">{items.length === 0 ? <Alert>Buổi học không có học viên trong danh sách điểm danh.</Alert> : items.map((item) => <AttendanceRow key={item.enrollmentId} item={item} disabled={Boolean(isCompleted && !canAdjust)} onChange={(next) => setItems((current) => current.map((value) => value.enrollmentId === next.enrollmentId ? next : value))} />)}</div>

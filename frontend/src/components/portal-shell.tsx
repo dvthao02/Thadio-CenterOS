@@ -69,6 +69,7 @@ export function PortalShell({
   roleLabel = portalName,
   context,
   banner,
+  collapsedGroups = [],
 }: {
   portalName: string;
   navItems: PortalNavItem[];
@@ -77,12 +78,14 @@ export function PortalShell({
   roleLabel?: string;
   context?: ReactNode;
   banner?: ReactNode;
+  /** Nhóm ít dùng, đóng sẵn; vẫn tự mở khi đang ở một trang trong nhóm. */
+  collapsedGroups?: string[];
 }) {
   const pathname = usePathname() ?? "";
   const current = activeHref(pathname, navItems);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [closedGroups, setClosedGroups] = useState<string[]>([]);
+  const [toggledGroups, setToggledGroups] = useState<string[]>([]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -125,7 +128,8 @@ export function PortalShell({
           <nav className="ui-nav" aria-label={`Điều hướng ${portalName}`}>
             {groupItems(navItems).map((group) => {
               // Khi thu gọn thanh bên không còn nút mở nhóm nên mọi nhóm đều hiện biểu tượng.
-              const isExpanded = isCollapsed || !closedGroups.includes(group.name);
+              const startsClosed = collapsedGroups.includes(group.name) && !group.items.some((item) => item.href === current);
+              const isExpanded = isCollapsed || startsClosed === toggledGroups.includes(group.name);
               return (
                 <div className="ui-nav__group" key={group.name}>
                   {group.name ? (
@@ -133,7 +137,7 @@ export function PortalShell({
                       type="button"
                       className="ui-nav__group-toggle"
                       aria-expanded={isExpanded}
-                      onClick={() => setClosedGroups((value) => value.includes(group.name) ? value.filter((name) => name !== group.name) : [...value, group.name])}
+                      onClick={() => setToggledGroups((value) => value.includes(group.name) ? value.filter((name) => name !== group.name) : [...value, group.name])}
                     >
                       {group.name}
                       <Icon name="chevron" />

@@ -13,7 +13,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { getSelectedTenantId } from "@/lib/selected-organization";
 import { formatDate, formatVndAmount, isIntegerVndAmount } from "@/lib/utils";
 import { listInvoices, listPayments, recordPayment, voidPayment } from "@/services/finance-service";
-import { listStudents } from "@/services/student-service";
+import { getStudent, listStudents } from "@/services/student-service";
 import type { InvoiceSummary, PaymentSummary } from "@/types/management";
 import type { Student } from "@/types/student";
 
@@ -21,6 +21,8 @@ export function Payments() {
   const [tenantId, setTenantId] = useState(""); const [items, setItems] = useState<PaymentSummary[]>([]); const [students, setStudents] = useState<Student[]>([]); const [query, setQuery] = useState(""); const [student, setStudent] = useState<Student>(); const [hasSearched, setHasSearched] = useState(false); const [invoices, setInvoices] = useState<InvoiceSummary[]>([]); const [studentId, setStudentId] = useState(""); const [amount, setAmount] = useState(""); const [method, setMethod] = useState<"CASH" | "BANK_TRANSFER">("BANK_TRANSFER"); const [receivedOn, setReceivedOn] = useState(""); const [note, setNote] = useState(""); const [allocationMode, setAllocationMode] = useState<"AUTO" | "SELECT">("AUTO"); const [invoiceId, setInvoiceId] = useState(""); const [error, setError] = useState<unknown>(); const [validation, setValidation] = useState(""); const [message, setMessage] = useState(""); const [isLoading, setIsLoading] = useState(true); const [isSubmitting, setIsSubmitting] = useState(false); const keyRef = useRef("");
   const load = useCallback(async (selected?: string) => { const active = selected || tenantId; if (!active) return; try { setItems((await listPayments(active)).items); } catch (reason) { setError(reason); } finally { setIsLoading(false); } }, [tenantId]);
   useEffect(() => { const timer = setTimeout(() => { const selected = getSelectedTenantId(); if (!selected) { setIsLoading(false); return; } setTenantId(selected); void load(selected); }, 0); return () => clearTimeout(timer); }, [load]);
+  // Mở từ danh sách học viên hoặc công nợ ("Thu tiền") thì học viên đã được chọn sẵn.
+  useEffect(() => { const timer = setTimeout(() => { const selected = getSelectedTenantId(); const preset = new URLSearchParams(window.location.search).get("studentId"); if (!selected || !preset) return; Promise.all([getStudent(selected, preset), listInvoices(selected, { studentId: preset, status: "ISSUED" })]).then(([found, page]) => { setStudent(found); setStudentId(found.id); setInvoices(page.items.filter((invoice) => invoice.paymentStatus !== "PAID")); }).catch(setError); }, 0); return () => clearTimeout(timer); }, []);
   function changed() { keyRef.current = ""; setMessage(""); }
   async function search() { if (!query.trim()) return; setError(undefined); try { setStudents((await listStudents(tenantId, { q: query.trim(), size: 20 })).items); setHasSearched(true); } catch (reason) { setError(reason); } }
   async function pick(next?: Student) { setStudent(next); setStudents([]); setHasSearched(false); setQuery(""); await chooseStudent(next?.id ?? ""); }

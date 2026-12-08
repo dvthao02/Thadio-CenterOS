@@ -17,8 +17,12 @@ public interface SubscriptionMapper {
 	Optional<Plan> findPlan(@Param("code") String code);
 
 	/** Trả 0 khi {@code version} đã cũ. */
-	int updatePlan(@Param("code") String code, @Param("studentLimit") Integer studentLimit, @Param("monthlyPrice") java.math.BigDecimal monthlyPrice,
-			@Param("version") int version);
+	int updatePlan(@Param("code") String code, @Param("name") String name, @Param("studentLimit") Integer studentLimit,
+			@Param("monthlyPrice") java.math.BigDecimal monthlyPrice, @Param("isActive") boolean isActive, @Param("version") int version);
+
+	/** Gói mới đang bán, xếp cuối danh sách. */
+	void insertPlan(@Param("code") String code, @Param("name") String name, @Param("studentLimit") Integer studentLimit,
+			@Param("monthlyPrice") java.math.BigDecimal monthlyPrice);
 
 	BillingSettings findSettings();
 

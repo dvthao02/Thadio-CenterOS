@@ -5,7 +5,9 @@ import { Dashboard } from "./dashboard";
 
 const mocks = vi.hoisted(() => ({
   getPlatformDashboard: vi.fn(), getSystemHealth: vi.fn(), listSubscriptions: vi.fn(), getDueCareNotes: vi.fn(), completeFollowUp: vi.fn(),
+  getRevenue: vi.fn(async () => ({ totalAmount: "1500000", payments: 2, months: [{ month: "2030-01", amount: "1500000", payments: 2 }], plans: [] })),
 }));
+vi.mock("@/services/billing-service", () => ({ getRevenue: mocks.getRevenue }));
 
 vi.mock("@/services/dashboard-service", () => ({ getPlatformDashboard: mocks.getPlatformDashboard }));
 vi.mock("@/services/system-service", () => ({ getSystemHealth: mocks.getSystemHealth }));
@@ -32,6 +34,7 @@ describe("Dashboard", () => {
     expect(screen.getByRole("link", { name: /Tạo lỗi/ })).toHaveAttribute("href", "/platform/tenants?status=FAILED");
     expect(screen.queryByRole("link", { name: /Mới trong 30 ngày/ })).not.toBeInTheDocument();
     expect(screen.getByText("Không có thuê bao nào có ngày hết hạn.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Đã thu tháng này/ })).toHaveAttribute("href", "/platform/revenue");
     expect(screen.queryByText("Cần chú ý")).not.toBeInTheDocument();
   });
 

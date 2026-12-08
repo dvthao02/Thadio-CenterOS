@@ -9,16 +9,20 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
+import { RowMenu } from "@/components/ui/row-menu";
+import { Tabs } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { formatDate, formatDateTime } from "@/lib/utils";
-import { changeTenantStatus, listTenants } from "@/services/tenant-service";
+import { getPlatformDashboard } from "@/services/dashboard-service";
+import { changeTenantStatus, downloadCentersCsv, listTenants } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_MANAGE } from "@/types/auth";
+import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
 import { TENANT_STATUSES, type ReasonCode, type TenantListItem, type TenantSort, type TenantStatus } from "@/types/tenant";
 
 import { BillingDialog } from "./billing-dialogs";
+import { ExportButton } from "./export-button";
 import { usePlatformPermission } from "./platform-access";
 import { ReasonConfirm } from "./reason-confirm";
 import { statusTone, TENANT_STATUS_LABELS } from "./tenant-presenter";
@@ -58,6 +62,16 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
   const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
+  const canRead = usePlatformPermission(PLATFORM_TENANT_READ);
+  const [counts, setCounts] = useState<Partial<Record<TenantStatus, number>>>();
+
+  // Số trên mỗi tab; không đọc được thì tab chỉ còn tên.
+  useEffect(() => {
+    if (!canRead) return;
+    getPlatformDashboard()
+      .then(({ tenants }) => setCounts({ ACTIVE: tenants.active, PROVISIONING: tenants.provisioning, FAILED: tenants.failed, SUSPENDED: tenants.suspended }))
+      .catch(() => undefined);
+  }, [canRead, result]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -82,49 +96,43 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
       <PageHeader
         title="Trung tâm"
         meta={result ? `${result.totalItems} trung tâm` : undefined}
-        actions={canManage ? <Link href="/platform/tenants/new" className={buttonClass()}>Tạo trung tâm</Link> : null}
+        actions={(
+          <>
+            <ExportButton fileName="trung-tam.csv" load={() => downloadCentersCsv()} />
+            {canManage ? <Link href="/platform/tenants/new" className={buttonClass()}>Tạo trung tâm</Link> : null}
+          </>
+        )}
       />
 
-      <Card className="grid gap-3 p-3 md:grid-cols-[1fr_auto_auto]">
+      <Tabs
+        label="Trạng thái trung tâm"
+        active={status || "ALL"}
+        onChange={(next) => { setStatus(next === "ALL" ? "" : next); setPage(0); }}
+        items={[
+          { id: "ALL" as const, label: "Tất cả" },
+          ...TENANT_STATUSES.map((value) => ({ id: value, label: counts && value in counts ? `${TENANT_STATUS_LABELS[value]} · ${counts[value]}` : TENANT_STATUS_LABELS[value] })),
+        ]}
+      />
+      <div className="mt-3 flex flex-col gap-2 md:flex-row md:justify-between">
         <form
           role="search"
+          className="flex gap-2 md:w-96"
           onSubmit={(event) => {
             event.preventDefault();
             setQuery(draft.trim());
             setPage(0);
           }}
         >
-          <label htmlFor="tenant-query" className="block text-sm font-semibold">Tìm trung tâm</label>
-          <div className="mt-1 flex gap-2">
-            <Input id="tenant-query" type="search" maxLength={100} placeholder="Tên, đường dẫn, chủ, số điện thoại" value={draft} onChange={(event) => setDraft(event.target.value)} />
-            <Button type="submit" variant="secondary">Tìm</Button>
-          </div>
+          <Input type="search" aria-label="Tìm trung tâm" maxLength={100} placeholder="Tên, đường dẫn, chủ, số điện thoại" value={draft} onChange={(event) => setDraft(event.target.value)} />
+          <Button type="submit" variant="secondary">Tìm</Button>
         </form>
-        <div>
-          <label htmlFor="tenant-status" className="block text-sm font-semibold">Lọc theo trạng thái</label>
-          <select
-            id="tenant-status"
-            className="mt-1 w-full md:w-52"
-            value={status}
-            onChange={(event) => {
-              setStatus(event.target.value as TenantStatus | "");
-              setPage(0);
-            }}
-          >
-            <option value="">Tất cả</option>
-            {TENANT_STATUSES.map((value) => <option key={value} value={value}>{TENANT_STATUS_LABELS[value]}</option>)}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="tenant-sort" className="block text-sm font-semibold">Sắp xếp</label>
-          <select id="tenant-sort" className="mt-1 w-full md:w-52" value={sort} onChange={(event) => { setSort(event.target.value as TenantSort); setPage(0); }}>
-            <option value="NEWEST">Mới tạo trước</option>
-            <option value="OLDEST">Cũ trước</option>
-            <option value="NAME">Tên A → Z</option>
-            <option value="RECENTLY_UPDATED">Mới cập nhật</option>
-          </select>
-        </div>
-      </Card>
+        <select aria-label="Sắp xếp" value={sort} onChange={(event) => { setSort(event.target.value as TenantSort); setPage(0); }}>
+          <option value="NEWEST">Mới tạo trước</option>
+          <option value="OLDEST">Cũ trước</option>
+          <option value="NAME">Tên A → Z</option>
+          <option value="RECENTLY_UPDATED">Mới cập nhật</option>
+        </select>
+      </div>
 
       {changing ? (
         <ReasonConfirm
@@ -162,19 +170,23 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
               <tbody>
                 {result.items.map((tenant) => (
                   <tr key={tenant.id}>
-                    <td><span className="block font-semibold">{tenant.name}</span><span className="text-muted">{tenant.slug}</span></td>
+                    <td><Link className="ui-link font-semibold" href={`/platform/tenants/${tenant.id}`}>{tenant.name}</Link><span className="block text-muted">{tenant.slug}</span></td>
                     <td>{ownerLabel(tenant)}</td>
                     <td>{planLabel(tenant)}</td>
                     <td><Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge></td>
                     <td>{formatDateTime(tenant.updatedAt)}</td>
                     <td className="ui-num">
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => setViewing(tenant)}>Xem nhanh</Button>
-                        <Link className="ui-link" href={`/platform/tenants/${tenant.id}`}>Xem chi tiết</Link>
+                      <div className="flex items-center justify-end gap-1">
                         {canBill && tenant.status !== "ARCHIVED" ? <Button variant="secondary" size="sm" onClick={() => setPaying(tenant)}>Ghi thu</Button> : null}
-                        {canManage && (tenant.status === "ACTIVE" || tenant.status === "SUSPENDED") ? (
-                          <Button variant="ghost" size="sm" onClick={() => setChanging(tenant)}>{tenant.status === "ACTIVE" ? "Tạm khóa" : "Mở lại"}</Button>
-                        ) : null}
+                        <RowMenu
+                          label={`Thao tác khác: ${tenant.name}`}
+                          items={[
+                            { label: "Xem nhanh", onSelect: () => setViewing(tenant) },
+                            { label: "Xem chi tiết", href: `/platform/tenants/${tenant.id}` },
+                            canManage && tenant.status === "ACTIVE" && { label: "Tạm khóa", onSelect: () => setChanging(tenant) },
+                            canManage && tenant.status === "SUSPENDED" && { label: "Mở lại", onSelect: () => setChanging(tenant) },
+                          ]}
+                        />
                       </div>
                     </td>
                   </tr>
@@ -184,13 +196,12 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
           </div>
           <div className="mt-4 grid gap-3 md:hidden">
             {result.items.map((tenant) => (
-              <Link key={tenant.id} href={`/platform/tenants/${tenant.id}`}>
-                <Card className="p-4 hover:border-primary">
-                  <div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{tenant.name}</p><p className="text-sm text-muted">{tenant.slug}</p></div><Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge></div>
+                <Card key={tenant.id} className="p-4">
+                  <div className="flex items-start justify-between gap-3"><div><Link className="ui-link font-semibold" href={`/platform/tenants/${tenant.id}`}>{tenant.name}</Link><p className="text-sm text-muted">{tenant.slug}</p></div><Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge></div>
                   <p className="mt-3 text-sm">{ownerLabel(tenant)} · {planLabel(tenant)}</p>
                   <p className="mt-1 text-xs text-muted">Cập nhật {formatDateTime(tenant.updatedAt)}</p>
+                  <div className="mt-2"><Button variant="secondary" size="sm" onClick={() => setViewing(tenant)}>Xem nhanh</Button></div>
                 </Card>
-              </Link>
             ))}
           </div>
           <div className="mt-5 flex items-center justify-between">

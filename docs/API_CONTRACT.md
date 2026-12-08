@@ -174,7 +174,7 @@ Số tiền trong QR là số còn phải thu **tại lúc gọi** (đã trừ p
 Mỗi tổ chức có tối đa MỘT thuê bao "sống" (`TRIAL` hoặc `ACTIVE`). Đăng ký tổ chức mới tự tạo `TRIAL`; số ngày và gói dùng thử sửa ở màn Cài đặt (mặc định 30 ngày, `CENTER`). Hết hạn là trạng thái SUY RA từ `endsOn` (ngày cuối còn hiệu lực, bao gồm): quá hạn hoặc bị ngừng thì tổ chức về hạn mức gói `FREE`; dữ liệu giữ nguyên, không khóa đăng nhập (BR-011). Tiền thuê bao thu ngoài hệ thống, không có cổng thanh toán (BR-012); quản trị ghi khoản đã nhận ở màn Thanh toán hoặc kích hoạt tay. Giá/hạn mức trong `platform.plans` là SỐ THAM KHẢO chưa xác nhận (FREE 20 học viên, TEACHER 60, CENTER 300, ENTERPRISE không giới hạn).
 | Method | Đường dẫn | Quyền | Ghi chú |
 |---|---|---|---|
-| GET | `/api/v1/platform/plans` | `platform.tenant.read` | `[{code, name, studentLimit|null, monthlyPrice (chuỗi đồng)}]` theo thứ tự gói |
+| GET | `/api/v1/platform/plans` | `platform.tenant.read` | `[{code, name, studentLimit|null, monthlyPrice (chuỗi đồng), version, isActive}]` theo thứ tự gói. Gói `isActive=false` không chọn mới được (400), trung tâm đang giữ vẫn gia hạn |
 | GET | `/api/v1/platform/tenants/{id}/subscription` | `platform.tenant.read` | `{tenantId, subscription:{id, planCode, planName, status, startedOn, endsOn|null, note}|null, effective:{planCode, planName, state TRIAL|ACTIVE|EXPIRED|NONE, endsOn, studentLimit|null}, history[…]}` (không có dữ liệu học viên) |
 | PUT | `/api/v1/platform/tenants/{id}/subscription` | `platform.tenant.manage` | Body `{planCode, status: TRIAL|ACTIVE, endsOn?, note?}`. TRIAL bắt buộc `endsOn` trong 0-90 ngày tới; ACTIVE bỏ `endsOn` = không hết hạn. Thay thuê bao sống hiện có (cái cũ thành ENDED). 400 gói lạ/ngày sai, 404 tổ chức lạ, 409 tổ chức đã lưu trữ. Audit `subscription.changed` (cũ → mới) |
 | POST | `/api/v1/platform/tenants/{id}/subscription/cancel` | `platform.tenant.manage` | Ngừng thuê bao sống (→ CANCELLED, về gói miễn phí); 409 nếu không có. Audit `subscription.cancelled` |
@@ -191,7 +191,8 @@ Hạn mức học viên: thêm học viên (`POST /students`), khôi phục họ
 | POST | `/payments/{id}/void` | `platform.billing.manage` | `{reason: WRONG_AMOUNT|WRONG_CENTER|DUPLICATE|REFUNDED|OTHER}` → `{payment, subscriptionRestored}`. Không xóa. 409 nếu đã hủy hoặc có khoản mới hơn nối tiếp lên nó |
 | GET | `/settings` | `platform.tenant.read` | `{trialDays, trialPlanCode, expiringDays, version}` |
 | PUT | `/settings` | `platform.settings.manage` | Dùng thử 1-90 ngày, gói có thu phí; mốc sắp hết hạn 1-60. 409 khi `version` cũ |
-| PUT | `/plans/{code}` | `platform.settings.manage` | `{studentLimit|null, monthlyPrice, version}`. Hạn mức áp dụng ngay; gói FREE giá phải bằng 0 |
+| PUT | `/plans/{code}` | `platform.settings.manage` | `{studentLimit|null, monthlyPrice, version, name?, isActive?}`. Hạn mức áp dụng ngay; gói FREE giá phải bằng 0. Không ngừng bán được gói FREE và gói đang dùng thử |
+| POST | `/plans` | `platform.settings.manage` | `{code, name, studentLimit|null, monthlyPrice > 0}` → 201; 409 trùng mã. Không xóa gói |
 | GET | `/backups?page=&size=` | `platform.backup.manage` | Lịch sử, `lastSuccessAt`, `stale` (quá 24 giờ), `workerAlive`. Chỉ có tên tệp |
 | POST | `/backups` | `platform.backup.manage` | Ghi yêu cầu cho worker; 409 nếu đang có yêu cầu chờ/chạy. Không có endpoint tải hay khôi phục |
 | GET | `/support-cases?status=&tenantId=` và `/support-cases/{id}` | `platform.support.manage` | Việc chưa xong lên trước |
@@ -229,3 +230,25 @@ Danh sách thuê bao nay trả thêm `planCode`; `/settings` trả thêm bốn t
 | POST | `/tenants/{id}/care-notes` | `platform.support.manage` | `{body, followUpOn?}` → 201. Ngày hẹn từ hôm nay, trong 2 năm |
 | GET | `/care-notes/due` | `platform.support.manage` | `{items[≤20], total}`: lịch hẹn đã đến ngày, chưa làm, trừ trung tâm đã lưu trữ |
 | POST | `/care-notes/{noteId}/done` | `platform.support.manage` | 409 nếu không có lịch hẹn đang chờ. Nội dung ghi chú không sửa, không xóa được |
+
+## Phiếu thu, xuất CSV, thông báo (2026-12-08)
+
+| Method | Đường dẫn | Quyền | Ghi chú |
+|---|---|---|---|
+| GET | `/api/v1/platform/payments/{id}` | `platform.billing.manage` | Một khoản thu để in; có `code` (PT-xxxxxxxx) và `listAmount` (null với khoản cũ) |
+| GET | `/api/v1/platform/tenants/{id}/payments/preview?...&discountPercent=0..99` | `platform.billing.manage` | Thêm `listAmount`; `suggestedAmount` là giá sau giảm, làm tròn đến đồng |
+| GET | `/api/v1/platform/payments.csv?tenantId=&month=` | `platform.billing.manage` | UTF-8 có BOM, `no-store`, chống công thức; 400 khi quá 5000 dòng; audit `saas_payment.exported` |
+| GET | `/api/v1/platform/subscriptions.csv?state=` | `platform.tenant.read` | Như trên, kèm người và số điện thoại liên hệ; audit `subscription.exported` |
+| GET | `/api/v1/platform/announcements?page=&size=` | `platform.support.manage` | `state`: SCHEDULED, ACTIVE, ENDED, STOPPED |
+| POST | `/api/v1/platform/announcements` | `platform.support.manage` | `{tenantId|null, audience STAFF|MANAGERS, level INFO|WARNING, title ≤150, body ≤1000, startsOn?, endsOn}` → 201 |
+| POST | `/api/v1/platform/announcements/{id}/stop` | `platform.support.manage` | 409 nếu đã gỡ. Không sửa, không xóa |
+| GET | `/api/v1/tenants/{tenantId}/announcements` | `branch.read` (mọi nhân sự, không gồm phụ huynh) | Tối đa 5 thông báo đang hiện `[{id, level, title, body, endsOn}]`; MANAGERS chỉ trả cho OWNER, MANAGER |
+
+## Danh sách gộp cho Management Portal (2026-12-08, `/api/v1/tenants/{tenantId}`)
+
+Chỉ đọc. Trường người gọi không được xem trả `null`. Giáo viên chỉ thấy lớp được phân công và học viên của các lớp đó.
+
+| Phương thức | Đường dẫn | Quyền | Ghi chú |
+|---|---|---|---|
+| GET | `/classes/overview?status=&q=&page=&size=` | `class.read` | Mỗi lớp: `studentCount`, `teacherNames` (cần `teacher.read`), `nextSession`, `pendingSessionCount` và `oldestPendingSession` (buổi của ngày trước còn chưa chốt) |
+| GET | `/students/overview?status=&q=&classId=&hasDebt=&page=&size=` | `student.read` | `classes`, `guardian` (cần `guardian.manage`), `outstandingAmount` (cần `tuition.read`; `hasDebt=true` thiếu quyền → 403). `q` tìm tên, số học viên và số phụ huynh (khi có quyền) |

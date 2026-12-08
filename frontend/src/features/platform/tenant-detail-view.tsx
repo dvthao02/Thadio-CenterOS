@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
@@ -109,6 +110,9 @@ export function TenantDetailView({ id, initialTab = "overview" }: { id: string; 
 
         {active === "care" ? (
           <div className="grid items-start gap-3 lg:grid-cols-2">
+            {tenant.status !== "ARCHIVED" ? (
+              <p className="text-sm lg:col-span-2"><Link className="ui-link" href={`/platform/announcements?tenant=${tenant.id}`}>Gửi thông báo đến trung tâm này</Link></p>
+            ) : null}
             <CareNotes tenantId={tenant.id} />
             <TenantSupportCases tenantId={tenant.id} tenantName={tenant.name} />
           </div>

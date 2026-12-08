@@ -74,3 +74,15 @@ export interface StudentCheckInCode {
   code: string;
   payload: string;
 }
+
+/** Học viên kèm lớp, người giám hộ chính và số còn phải thu; trường không có quyền xem là null. */
+export interface StudentCard {
+  id: string;
+  fullName: string;
+  birthDate: string | null;
+  phone: string | null;
+  status: RecordStatus;
+  classes: Array<{ id: string; name: string }>;
+  guardian: { fullName: string; phone: string | null; relationship: GuardianRelationship } | null;
+  outstandingAmount: string | null;
+}

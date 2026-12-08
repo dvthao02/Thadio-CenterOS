@@ -12,7 +12,7 @@ public final class SubscriptionResponses {
 	}
 
 	/** {@code monthlyPrice} là chuỗi số nguyên đồng; {@code studentLimit} null = không giới hạn. Giá chỉ để hiển thị. */
-	public record PlanResponse(String code, String name, Integer studentLimit, String monthlyPrice, int version) {
+	public record PlanResponse(String code, String name, Integer studentLimit, String monthlyPrice, int version, boolean isActive) {
 	}
 
 	public record SettingsResponse(int trialDays, String trialPlanCode, int expiringDays, int version, String bankBin, String bankName,

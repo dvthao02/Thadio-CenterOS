@@ -1,4 +1,4 @@
-package com.classos.management.shared;
+package com.classos.common.csv;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;

@@ -54,8 +54,9 @@ export function recordPayment(tenantId: string, idempotencyKey: string, input: {
 export function voidPayment(tenantId: string, paymentId: string, reason: string): Promise<PaymentDetail> {
   return apiRequest(tenantPath(tenantId, `/payments/${encodeURIComponent(paymentId)}/void`), { method: "POST", body: { reason } });
 }
-export function getReceivables(tenantId: string, options: { periodFrom?: string; periodTo?: string; page?: number } = {}): Promise<ReceivablesReport> {
-  const search = new URLSearchParams({ page: String(options.page ?? 0), size: "100" });
+export function getReceivables(tenantId: string, options: { studentId?: string; periodFrom?: string; periodTo?: string; page?: number; size?: number } = {}): Promise<ReceivablesReport> {
+  const search = new URLSearchParams({ page: String(options.page ?? 0), size: String(options.size ?? 100) });
+  if (options.studentId) search.set("studentId", options.studentId);
   if (options.periodFrom) search.set("periodFrom", options.periodFrom);
   if (options.periodTo) search.set("periodTo", options.periodTo);
   return apiRequest(tenantPath(tenantId, `/reports/receivables?${search}`));

@@ -1,10 +1,13 @@
 package com.classos.platform.subscription;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.context.annotation.Profile;
@@ -15,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.classos.audit.AuditAction;
 import com.classos.audit.AuditService;
 import com.classos.common.auth.AuthenticatedUser;
+import com.classos.common.csv.CsvFile;
+import com.classos.common.csv.CsvWriter;
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
 import com.classos.common.web.PageResponse;
@@ -42,6 +47,10 @@ public class SubscriptionService implements TenantPlan {
 	static final String FREE = "FREE";
 	private static final int MAX_TRIAL_DAYS = 90;
 	private static final int MAX_PAGE_SIZE = 100;
+	static final int MAX_EXPORT_ROWS = 5000;
+	private static final Map<String, String> TENANT_STATUS_LABELS = Map.of("PROVISIONING", "Đang khởi tạo", "ACTIVE", "Hoạt động",
+			"FAILED", "Khởi tạo lỗi", "SUSPENDED", "Tạm khóa", "ARCHIVED", "Lưu trữ");
+	private static final Map<String, String> STATE_LABELS = Map.of("TRIAL", "Dùng thử", "ACTIVE", "Đang dùng", "EXPIRED", "Hết hạn", "NONE", "Chưa có gói");
 
 	private final SubscriptionMapper mapper;
 	private final TenantMapper tenants;
@@ -115,7 +124,9 @@ public class SubscriptionService implements TenantPlan {
 		if (tenant.getStatus() == TenantStatus.ARCHIVED) {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Tổ chức đã lưu trữ, không đổi gói được.");
 		}
-		mapper.findPlan(request.planCode()).orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_FAILED, "Gói dịch vụ không tồn tại: " + request.planCode()));
+		Plan plan = mapper.findPlan(request.planCode())
+				.orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_FAILED, "Gói dịch vụ không tồn tại: " + request.planCode()));
+		requireSellable(plan, mapper.lockLive(tenantId).orElse(null));
 		LocalDate today = today();
 		if (request.status() == SubscriptionStatus.TRIAL) {
 			if (request.endsOn() == null || request.endsOn().isBefore(today) || request.endsOn().isAfter(today.plusDays(MAX_TRIAL_DAYS))) {
@@ -142,6 +153,43 @@ public class SubscriptionService implements TenantPlan {
 		mapper.closeLive(live.id, "CANCELLED");
 		audit.record(AuditAction.SUBSCRIPTION_CANCELLED, live.id, tenantId, describe(live.status, live.planCode, live.endsOn), "CANCELLED", null);
 		return build(tenantId);
+	}
+
+	/** Gói đã ngừng bán không chọn mới được; trung tâm đang giữ gói đó vẫn đổi hạn và gia hạn bình thường. */
+	static void requireSellable(Plan plan, Subscription live) {
+		if (!plan.isActive && (live == null || !plan.code.equals(live.planCode))) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Gói " + plan.name + " đã ngừng bán, chỉ trung tâm đang dùng mới gia hạn được.");
+		}
+	}
+
+	/** Danh sách gói của các trung tâm kèm liên hệ để gọi nhắc; có dữ liệu liên hệ nên mỗi lần xuất đều ghi nhật ký. */
+	@Transactional(transactionManager = "platformTransactionManager")
+	public CsvFile export(SubscriptionFilter filter) {
+		String name = filter == null ? null : filter.name();
+		LocalDate today = today();
+		long total = mapper.countOverview(name, today, expiringUntil(today));
+		if (total > MAX_EXPORT_ROWS) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Có " + total + " dòng, vượt " + MAX_EXPORT_ROWS + ". Hãy lọc bớt rồi xuất lại.");
+		}
+		CsvWriter csv = new CsvWriter().row(List.of("Trung tâm", "Đường dẫn", "Trạng thái trung tâm", "Gói", "Trạng thái gói", "Hết hạn", "Còn (ngày)",
+				"Người liên hệ", "Số điện thoại"));
+		for (SubscriptionOverviewItem item : items(name, today, MAX_EXPORT_ROWS, 0)) {
+			csv.row(Arrays.asList(item.tenantName(), item.slug(), TENANT_STATUS_LABELS.getOrDefault(item.tenantStatus(), item.tenantStatus()), item.planName(),
+					STATE_LABELS.getOrDefault(item.state(), item.state()), item.endsOn(),
+					item.daysLeft() == null ? null : CsvWriter.number(String.valueOf(item.daysLeft())), item.contactName(), phoneForSheet(item.contactPhone())));
+		}
+		audit.record(AuditAction.CENTER_LIST_EXPORTED, UUID.nameUUIDFromBytes("export:centers".getBytes(StandardCharsets.UTF_8)), null, null,
+				"rows=" + total + ":state=" + (name == null ? "ALL" : name), null);
+		return new CsvFile("trung-tam-" + today + ".csv", csv.toBytes());
+	}
+
+	/** Bảng tính coi chuỗi toàn chữ số là số và làm mất số 0 đầu, còn dấu + bị hiểu là công thức: ghi dạng 0901 234567. */
+	private static String phoneForSheet(String phone) {
+		if (phone == null) {
+			return null;
+		}
+		String local = phone.startsWith("+84") ? "0" + phone.substring(3) : phone;
+		return local.matches("0[0-9]{8,10}") ? local.substring(0, 4) + " " + local.substring(4) : local;
 	}
 
 	@Override
@@ -177,7 +225,7 @@ public class SubscriptionService implements TenantPlan {
 	}
 
 	static PlanResponse planResponse(Plan p) {
-		return new PlanResponse(p.code, p.name, p.studentLimit, p.monthlyPrice.toPlainString(), p.version);
+		return new PlanResponse(p.code, p.name, p.studentLimit, p.monthlyPrice.toPlainString(), p.version, p.isActive);
 	}
 
 	private LocalDate today() {

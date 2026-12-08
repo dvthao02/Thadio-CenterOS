@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -46,6 +47,12 @@ public class SubscriptionAdminController {
 			@RequestParam(name = "page", defaultValue = "0") int page,
 			@RequestParam(name = "size", defaultValue = "20") int size) {
 		return service.overview(state, page, size);
+	}
+
+	@GetMapping("/subscriptions.csv")
+	@RequirePlatformPermission(Permission.PLATFORM_TENANT_READ)
+	public ResponseEntity<byte[]> export(@RequestParam(name = "state", required = false) SubscriptionFilter state) {
+		return service.export(state).toResponse();
 	}
 
 	@GetMapping("/tenants/{id}/subscription")

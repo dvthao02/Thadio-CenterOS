@@ -26,7 +26,7 @@ import com.classos.management.report.ReportResponses.Receivable;
 import com.classos.management.report.ReportResponses.ReceivableSummary;
 import com.classos.management.report.ReportResponses.ReceivablesReport;
 import com.classos.management.shared.BusinessCalendar;
-import com.classos.management.shared.CsvWriter;
+import com.classos.common.csv.CsvWriter;
 import com.classos.management.shared.OrganizationScope;
 import com.classos.management.shared.Paging;
 import com.classos.management.shared.TenantAuditService;

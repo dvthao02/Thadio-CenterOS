@@ -10,7 +10,7 @@ const detail = {
   effective: { planCode: "FREE", planName: "Miễn phí", state: "NONE", endsOn: null, studentLimit: 20 },
   history: [],
 } as const;
-const plans = [{ code: "CENTER", name: "Trung tâm", studentLimit: 300, monthlyPrice: "499000" }];
+const plans = [{ code: "CENTER", name: "Trung tâm", studentLimit: 300, monthlyPrice: "499000", isActive: true }];
 
 const mocks = vi.hoisted(() => ({
   get: vi.fn(),
@@ -31,7 +31,6 @@ describe("SubscriptionPanel", () => {
     mocks.listPlans.mockReset().mockResolvedValue(plans);
     mocks.change.mockReset().mockResolvedValue({ ...detail, effective: { ...detail.effective, planCode: "CENTER", planName: "Trung tâm", state: "ACTIVE", studentLimit: 300 } });
     mocks.cancel.mockReset();
-    vi.spyOn(window, "confirm").mockReturnValue(true);
   });
 
   it("hiển thị giá chuỗi và xác nhận trước khi kích hoạt gói", async () => {
@@ -41,7 +40,9 @@ describe("SubscriptionPanel", () => {
     expect(screen.getByText(/499\.000 ₫\/tháng/)).toBeInTheDocument();
     await user.selectOptions(screen.getByLabelText("Gói dịch vụ"), "CENTER");
     await user.click(screen.getByRole("button", { name: "Kích hoạt/đổi gói" }));
-    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("ảnh hưởng hạn mức tạo học viên"));
+    expect(screen.getByRole("dialog")).toHaveTextContent("ảnh hưởng hạn mức tạo học viên");
+    expect(mocks.change).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Xác nhận đổi gói" }));
     expect(mocks.change).toHaveBeenCalledWith("tenant-1", {
       planCode: "CENTER",
       status: "ACTIVE",

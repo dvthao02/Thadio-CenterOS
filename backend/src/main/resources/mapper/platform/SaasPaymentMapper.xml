@@ -9,14 +9,14 @@
 
 	<select id="insert" resultType="java.util.UUID">
 		INSERT INTO platform.saas_payments (tenant_id, plan_code, months, amount, method, received_on, note,
-		                                    subscription_id, previous_subscription_id, previous_status, idempotency_key, recorded_by)
+		                                    subscription_id, previous_subscription_id, previous_status, idempotency_key, recorded_by, list_amount)
 		VALUES (#{payment.tenantId}, #{payment.planCode}, #{payment.months}, #{payment.amount}, #{payment.method}, #{payment.receivedOn}, #{payment.note},
-		        #{payment.subscriptionId}, #{payment.previousSubscriptionId}, #{payment.previousStatus}, #{idempotencyKey}, #{recordedBy})
+		        #{payment.subscriptionId}, #{payment.previousSubscriptionId}, #{payment.previousStatus}, #{idempotencyKey}, #{recordedBy}, #{payment.listAmount})
 		RETURNING id
 	</select>
 
 	<sql id="paymentSelect">
-		SELECT x.id, x.tenant_id, t.name AS tenant_name, x.plan_code, p.name AS plan_name, x.months, x.amount, x.method, x.received_on, x.note,
+		SELECT x.id, x.tenant_id, t.name AS tenant_name, x.plan_code, p.name AS plan_name, x.months, x.amount, x.list_amount, x.method, x.received_on, x.note,
 		       x.subscription_id, s.ends_on AS subscription_ends_on, x.previous_subscription_id, x.previous_status,
 		       x.status, x.void_reason, x.voided_at, u.display_name AS recorded_by_name, x.recorded_at
 		FROM platform.saas_payments x

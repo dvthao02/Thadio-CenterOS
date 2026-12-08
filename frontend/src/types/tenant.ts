@@ -35,6 +35,8 @@ export interface SubscriptionPlan {
   studentLimit: number | null;
   monthlyPrice: string;
   version: number;
+  /** false = ngừng bán: không chọn mới được. */
+  isActive: boolean;
 }
 
 export interface PlatformSettings {

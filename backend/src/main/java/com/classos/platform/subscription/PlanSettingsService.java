@@ -38,19 +38,39 @@ public class PlanSettingsService {
 		if (SubscriptionService.FREE.equals(code) && request.monthlyPrice().signum() != 0) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Gói miễn phí phải có giá 0 đồng.");
 		}
-		if (mapper.updatePlan(code, request.studentLimit(), request.monthlyPrice(), request.version()) == 0) {
+		String name = request.name() == null || request.name().isBlank() ? before.name : request.name().strip();
+		boolean isActive = request.isActive() == null ? before.isActive : request.isActive();
+		if (!isActive && SubscriptionService.FREE.equals(code)) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Gói miễn phí là mức mặc định khi hết hạn, không ngừng được.");
+		}
+		if (!isActive && code.equals(mapper.findSettings().trialPlanCode)) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Gói này đang dùng làm gói dùng thử. Hãy đổi gói dùng thử trong Cài đặt trước.");
+		}
+		if (mapper.updatePlan(code, name, request.studentLimit(), request.monthlyPrice(), isActive, request.version()) == 0) {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Gói vừa được sửa ở nơi khác. Hãy tải lại rồi sửa tiếp.");
 		}
 		Plan after = mapper.findPlan(code).orElseThrow();
-		audit.record(AuditAction.PLAN_UPDATED, auditId("plan:" + code), null, describe(before), describe(after), null);
+		audit.record(AuditAction.PLAN_UPDATED, auditId("plan:" + code), null, describe(before),
+				describe(after) + (after.name.equals(before.name) ? "" : ":renamed"), null);
 		return SubscriptionService.planResponse(after);
+	}
+
+	@Transactional(transactionManager = "platformTransactionManager")
+	public PlanResponse createPlan(PlanSettingsRequests.CreatePlan request) {
+		if (mapper.findPlan(request.code()).isPresent()) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Đã có gói mang mã " + request.code() + ".");
+		}
+		mapper.insertPlan(request.code(), request.name().strip(), request.studentLimit(), request.monthlyPrice());
+		Plan created = mapper.findPlan(request.code()).orElseThrow();
+		audit.record(AuditAction.PLAN_CREATED, auditId("plan:" + created.code), null, null, describe(created), null);
+		return SubscriptionService.planResponse(created);
 	}
 
 	@Transactional(transactionManager = "platformTransactionManager")
 	public SettingsResponse updateSettings(PlanSettingsRequests.UpdateSettings request) {
 		BillingSettings before = mapper.findSettings();
-		if (SubscriptionService.FREE.equals(request.trialPlanCode()) || mapper.findPlan(request.trialPlanCode()).isEmpty()) {
-			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Gói dùng thử phải là một gói có thu phí.");
+		if (SubscriptionService.FREE.equals(request.trialPlanCode()) || !mapper.findPlan(request.trialPlanCode()).map(plan -> plan.isActive).orElse(false)) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Gói dùng thử phải là một gói có thu phí và đang bán.");
 		}
 		if (mapper.updateSettings(request.trialDays(), request.trialPlanCode(), request.expiringDays(), request.version()) == 0) {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Cài đặt vừa được sửa ở nơi khác. Hãy tải lại rồi sửa tiếp.");
@@ -84,7 +104,8 @@ public class PlanSettingsService {
 	}
 
 	private static String describe(Plan plan) {
-		return plan.code + ":" + (plan.studentLimit == null ? "no-limit" : plan.studentLimit) + ":" + plan.monthlyPrice.toPlainString();
+		return plan.code + ":" + (plan.studentLimit == null ? "no-limit" : plan.studentLimit) + ":" + plan.monthlyPrice.toPlainString()
+				+ (plan.isActive ? "" : ":stopped");
 	}
 
 	private static String describe(BillingSettings settings) {

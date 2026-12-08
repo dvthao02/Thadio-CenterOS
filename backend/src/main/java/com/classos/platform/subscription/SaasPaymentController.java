@@ -62,10 +62,25 @@ public class SaasPaymentController {
 		return service.list(tenantId, month, page, size);
 	}
 
+	@GetMapping("/payments.csv")
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	public ResponseEntity<byte[]> export(@RequestParam(name = "tenantId", required = false) UUID tenantId,
+			@RequestParam(name = "month", required = false) String month) {
+		return service.export(tenantId, month).toResponse();
+	}
+
+	/** Một khoản thu, để in phiếu. */
+	@GetMapping("/payments/{id}")
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	public PaymentItem get(@PathVariable("id") UUID id) {
+		return service.get(id);
+	}
+
 	@GetMapping("/tenants/{id}/payments/preview")
 	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
-	public Preview preview(@PathVariable("id") UUID id, @RequestParam("planCode") String planCode, @RequestParam("months") int months) {
-		return service.preview(id, planCode, months);
+	public Preview preview(@PathVariable("id") UUID id, @RequestParam("planCode") String planCode, @RequestParam("months") int months,
+			@RequestParam(name = "discountPercent", defaultValue = "0") int discountPercent) {
+		return service.preview(id, planCode, months, discountPercent);
 	}
 
 	/** 201 khi ghi mới, 200 khi gửi lại cùng Idempotency-Key. */

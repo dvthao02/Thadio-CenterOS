@@ -297,7 +297,7 @@ class SubscriptionApiIT extends AbstractTenantIT {
 	}
 
 	@Test
-	@DisplayName("DB tự bảo vệ: một thuê bao sống mỗi tổ chức, dùng thử phải có ngày hết hạn, gói lạ bị chặn; runtime chỉ sửa được giá và hạn mức gói (Cài đặt), không thêm/xóa/đổi mã gói, không đổi gói của thuê bao")
+	@DisplayName("DB tự bảo vệ: một thuê bao sống mỗi tổ chức, dùng thử phải có ngày hết hạn, gói lạ bị chặn; runtime thêm gói và sửa tên/giá/hạn mức/trạng thái bán, không xóa hay đổi mã và thứ tự gói, không đổi gói của thuê bao")
 	void shouldEnforceConstraintsInDatabase() throws Exception {
 		String insert = "INSERT INTO platform.subscriptions (tenant_id, plan_code, status, started_on, ends_on) VALUES ('" + a.id() + "', '%s', '%s', current_date, %s)";
 		assertSqlRejected(String.format(insert, "CENTER", "ACTIVE", "NULL"));
@@ -311,8 +311,7 @@ class SubscriptionApiIT extends AbstractTenantIT {
 			assertThatThrownBy(() -> statement.execute("UPDATE platform.subscriptions SET plan_code = 'FREE'")).isInstanceOf(SQLException.class);
 			assertThatThrownBy(() -> statement.execute("DELETE FROM platform.subscriptions")).isInstanceOf(SQLException.class);
 			assertThatThrownBy(() -> statement.execute("UPDATE platform.plans SET code = 'KHAC' WHERE code = 'FREE'")).isInstanceOf(SQLException.class);
-			assertThatThrownBy(() -> statement.execute("UPDATE platform.plans SET name = 'Khác'")).isInstanceOf(SQLException.class);
-			assertThatThrownBy(() -> statement.execute("INSERT INTO platform.plans (code, name, monthly_price, sort_order) VALUES ('MOI', 'Mới', 0, 9)")).isInstanceOf(SQLException.class);
+			assertThatThrownBy(() -> statement.execute("UPDATE platform.plans SET sort_order = 9")).isInstanceOf(SQLException.class);
 			assertThatThrownBy(() -> statement.execute("DELETE FROM platform.plans")).isInstanceOf(SQLException.class);
 		}
 	}

@@ -10,7 +10,9 @@
   }
 
   .student-qr-section,
-  .student-qr-section * {
+  .student-qr-section *,
+  .print-area,
+  .print-area * {
     visibility: visible;
   }
 
@@ -31,5 +33,15 @@
   .student-qr-card {
     border: 2px solid #172033;
     box-shadow: none;
+  }
+
+  .print-area {
+    position: absolute;
+    inset: 0 0 auto 0;
+    margin: 0;
+    padding: 12mm;
+    border: 0;
+    box-shadow: none;
+    background: white;
   }
 }

@@ -1,4 +1,4 @@
-package com.classos.management.shared;
+package com.classos.common.csv;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

@@ -244,3 +244,23 @@ export interface PaymentQr {
 }
 
 export type ClassroomPage = PageResponse<Classroom>;
+
+export interface SessionSlot {
+  id: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+}
+
+/** Lớp kèm số liệu gộp. `teacherNames` là null khi không có quyền xem giáo viên. */
+export interface ClassCard {
+  id: string;
+  name: string;
+  subject: string | null;
+  status: ClassroomStatus;
+  studentCount: number;
+  teacherNames: string[] | null;
+  nextSession: SessionSlot | null;
+  pendingSessionCount: number;
+  oldestPendingSession: SessionSlot | null;
+}

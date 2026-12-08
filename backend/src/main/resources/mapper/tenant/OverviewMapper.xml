@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Truy vấn gộp chỉ đọc. Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-017, ADR-019). -->
+<mapper namespace="com.classos.management.overview.OverviewMapper">
+
+	<!-- Lớp mà tài khoản đang được phân công (TEACHER). -->
+	<sql id="assignedClassIds">
+		SELECT ct.class_id FROM class_teachers ct
+		JOIN teachers t ON t.id = ct.teacher_id
+		WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND t.user_id = #{assignedUserId}
+	</sql>
+
+	<sql id="classFilters">
+		<where>
+			<if test="assignedUserId != null">AND c.id IN (<include refid="assignedClassIds"/>)</if>
+			<if test="status != null">AND c.status = #{status}</if>
+			<if test="namePattern != null">AND c.name ILIKE #{namePattern} ESCAPE '\'</if>
+		</where>
+	</sql>
+
+	<!-- "Chưa chốt" = buổi SCHEDULED bắt đầu trước hôm nay; "sắp tới" = buổi SCHEDULED sớm nhất từ đầu hôm nay. -->
+	<select id="classes" resultType="com.classos.management.overview.ClassOverviewRow">
+		SELECT c.id, c.name, c.subject, c.status,
+			(SELECT count(*) FROM enrollments e WHERE e.class_id = c.id AND e.status = 'ACTIVE') AS student_count,
+			(SELECT count(*) FROM class_sessions s WHERE s.class_id = c.id AND s.status = 'SCHEDULED' AND s.starts_at &lt; #{todayStart}) AS pending_session_count,
+			n.id AS next_session_id, n.starts_at AS next_starts_at, n.ends_at AS next_ends_at,
+			p.id AS pending_session_id, p.starts_at AS pending_starts_at, p.ends_at AS pending_ends_at
+		FROM classes c
+		LEFT JOIN LATERAL (
+			SELECT s.id, s.starts_at, s.ends_at FROM class_sessions s
+			WHERE s.class_id = c.id AND s.status = 'SCHEDULED' AND s.starts_at &gt;= #{todayStart}
+			ORDER BY s.starts_at, s.id LIMIT 1) n ON true
+		LEFT JOIN LATERAL (
+			SELECT s.id, s.starts_at, s.ends_at FROM class_sessions s
+			WHERE s.class_id = c.id AND s.status = 'SCHEDULED' AND s.starts_at &lt; #{todayStart}
+			ORDER BY s.starts_at, s.id LIMIT 1) p ON true
+		<include refid="classFilters"/>
+		ORDER BY (c.status = 'ACTIVE') DESC, c.name, c.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countClasses" resultType="long">
+		SELECT count(*) FROM classes c
+		<include refid="classFilters"/>
+	</select>
+
+	<select id="teachersOf" resultType="com.classos.management.overview.NamedLink">
+		SELECT ct.class_id AS owner_id, t.id, t.full_name AS name
+		FROM class_teachers ct JOIN teachers t ON t.id = ct.teacher_id
+		WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND ct.class_id IN
+		<foreach collection="classIds" item="classId" open="(" separator="," close=")">#{classId}</foreach>
+		ORDER BY t.full_name, t.id
+	</select>
+
+	<!-- Còn phải thu của một học viên: hóa đơn đã phát hành (tổng + điều chỉnh) trừ phiếu thu chưa hủy; cùng cách tính với báo cáo công nợ. -->
+	<sql id="outstandingOfStudent">
+		coalesce((
+			SELECT sum(greatest(
+				i.total + coalesce((SELECT sum(a.amount) FROM invoice_adjustments a WHERE a.invoice_id = i.id), 0)
+				- coalesce((SELECT sum(pa.amount) FROM payment_allocations pa JOIN payments pm ON pm.id = pa.payment_id
+					WHERE pa.invoice_id = i.id AND pm.status = 'RECORDED'), 0), 0))
+			FROM invoices i
+			WHERE i.student_id = st.id AND i.status = 'ISSUED'), 0)
+	</sql>
+
+	<sql id="studentFilters">
+		<where>
+			<if test="filter.assignedUserId != null">
+				AND st.id IN (
+					SELECT e.student_id FROM enrollments e
+					WHERE e.status = 'ACTIVE' AND e.class_id IN (
+						SELECT ct.class_id FROM class_teachers ct JOIN teachers t ON t.id = ct.teacher_id
+						WHERE ct.status = 'ACTIVE' AND t.status = 'ACTIVE' AND t.user_id = #{filter.assignedUserId}))
+			</if>
+			<if test="filter.status != null">AND st.status = #{filter.status}</if>
+			<if test="filter.classId != null">
+				AND EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = st.id AND e.status = 'ACTIVE' AND e.class_id = #{filter.classId})
+			</if>
+			<if test="filter.pattern != null">
+				AND (st.full_name ILIKE #{filter.pattern} ESCAPE '\' OR st.phone ILIKE #{filter.pattern} ESCAPE '\'
+				<if test="filter.withGuardian">
+					OR EXISTS (SELECT 1 FROM student_guardians sg JOIN guardians g ON g.id = sg.guardian_id
+						WHERE sg.student_id = st.id AND sg.status = 'ACTIVE' AND g.phone ILIKE #{filter.pattern} ESCAPE '\')
+				</if>
+				)
+			</if>
+			<if test="filter.onlyDebtors">AND <include refid="outstandingOfStudent"/> &gt; 0</if>
+		</where>
+	</sql>
+
+	<select id="students" resultType="com.classos.management.overview.StudentOverviewRow">
+		SELECT st.id, st.full_name, st.birth_date, st.phone, st.status
+		<if test="filter.withGuardian">, gc.full_name AS guardian_name, gc.phone AS guardian_phone, gc.relationship AS guardian_relationship</if>
+		<if test="filter.withDebt">, <include refid="outstandingOfStudent"/> AS outstanding_amount</if>
+		FROM students st
+		<if test="filter.withGuardian">
+			LEFT JOIN LATERAL (
+				SELECT g.full_name, g.phone, sg.relationship
+				FROM student_guardians sg JOIN guardians g ON g.id = sg.guardian_id
+				WHERE sg.student_id = st.id AND sg.status = 'ACTIVE' AND g.status = 'ACTIVE'
+				ORDER BY sg.is_primary DESC, sg.created_at, g.id LIMIT 1) gc ON true
+		</if>
+		<include refid="studentFilters"/>
+		ORDER BY st.full_name, st.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countStudents" resultType="long">
+		SELECT count(*) FROM students st
+		<include refid="studentFilters"/>
+	</select>
+
+	<select id="classesOf" resultType="com.classos.management.overview.NamedLink">
+		SELECT e.student_id AS owner_id, c.id, c.name
+		FROM enrollments e JOIN classes c ON c.id = e.class_id
+		WHERE e.status = 'ACTIVE' AND e.student_id IN
+		<foreach collection="studentIds" item="studentId" open="(" separator="," close=")">#{studentId}</foreach>
+		<if test="assignedUserId != null">AND c.id IN (<include refid="assignedClassIds"/>)</if>
+		ORDER BY c.name, c.id
+	</select>
+
+</mapper>

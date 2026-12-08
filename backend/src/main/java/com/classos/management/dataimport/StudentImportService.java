@@ -35,7 +35,7 @@ import com.classos.management.guardian.GuardianService;
 import com.classos.management.guardian.LinkGuardianRequest;
 import com.classos.management.shared.BusinessCalendar;
 import com.classos.management.shared.CsvReader;
-import com.classos.management.shared.CsvWriter;
+import com.classos.common.csv.CsvWriter;
 import com.classos.management.shared.OrganizationScope;
 import com.classos.management.shared.TenantAuditService;
 import com.classos.management.student.CreateStudentRequest;

@@ -252,3 +252,10 @@ Reviewer đọc mã (không chạy test) và nêu 5 phát hiện; kết luận c
 - **Quyết định:** giao diện `tenancy.TenantUsage` chỉ trả số học viên đang hoạt động; `management` hiện thực trong transaction của đúng tenant, vùng `platform` không có mapper tenant nào. Lần đăng nhập gần nhất và số thành viên lấy từ schema `platform`.
 - **Lý do:** cần biết trung tâm nào sắp chạm hạn mức hoặc bỏ không mà vẫn giữ AGENTS §5.1: quản trị không đọc hồ sơ học viên.
 - **Đánh đổi:** đây là lần đầu một yêu cầu của platform mở transaction tenant. Thêm chỉ số mới phải giữ nguyên tắc chỉ trả số tổng. "Đăng nhập gần nhất" tính theo người, không phân biệt họ vào trung tâm nào.
+
+## ADR-027 — Danh mục gói, thông báo và xuất dữ liệu trên Admin Portal (2026-12-08)
+
+- Trạng thái: Product Owner duyệt "đợt 2"; các chi tiết dưới đây do trợ lý chọn trong phạm vi đó.
+- **Quyết định:** gói không bao giờ bị xóa, chỉ ngừng bán, và ngừng bán không đụng thuê bao đang có. Giảm giá là phần trăm lúc ghi thu, lưu giá niêm yết vào khoản thu, không có mã khuyến mãi. Thông báo chỉ hiện trong ứng dụng, quyền soạn dùng chung `platform.support.manage`, không sửa nội dung đã đăng. Phiếu thu dùng mã suy từ mã khoản thu.
+- **Lý do:** đủ cho giai đoạn một người vận hành, không thêm hạ tầng gửi thư hay bảng khuyến mãi.
+- **Đánh đổi:** role platform nay thêm được gói và đổi tên gói (trước chỉ sửa giá, hạn mức). Mã phiếu không liên tục nên không dùng làm chứng từ kế toán. Ai cũng có thể tắt thông báo trên máy mình, không biết được trung tâm đã đọc chưa.

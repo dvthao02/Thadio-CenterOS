@@ -11,7 +11,7 @@ public final class SaasPaymentResponses {
 	}
 
 	/** Số tiền là chuỗi số nguyên đồng. {@code endsOn} là ngày hết hạn của gói do khoản thu này tạo ra. */
-	public record PaymentItem(UUID id, UUID tenantId, String tenantName, String planName, int months, String amount, String method, LocalDate receivedOn,
+	public record PaymentItem(UUID id, String code, String listAmount, UUID tenantId, String tenantName, String planName, int months, String amount, String method, LocalDate receivedOn,
 			String note, LocalDate endsOn, String status, String voidReason, OffsetDateTime voidedAt, String recordedByName, OffsetDateTime recordedAt) {
 	}
 
@@ -24,7 +24,7 @@ public final class SaasPaymentResponses {
 	 * (số ngày còn lại của gói cũ không được cộng dồn).
 	 */
 	public record Preview(String currentPlanName, String currentState, LocalDate currentEndsOn, LocalDate newEndsOn, String suggestedAmount,
-			boolean keepsRemainingDays) {
+			boolean keepsRemainingDays, String listAmount) {
 	}
 
 	/** {@code subscriptionRestored} false: gói đã được đổi sau khi ghi khoản này nên không tự hoàn lại, cần kiểm tra tay. */

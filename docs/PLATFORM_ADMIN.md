@@ -165,6 +165,25 @@ Lỗi audit: AUD-035 giữ nguyên là **hạn mức mềm** đã ghi trong mã 
 | Chăm sóc khách | Ghi chú, hẹn gọi lại; việc đến hẹn hiện trên Dashboard (platform `V023`) |
 | Mức dùng | Học viên so với hạn mức, số người có quyền vào, lần đăng nhập gần nhất (ADR-026) |
 
-Đợt 2 (phiếu thu in, CSV, thông báo tới trung tâm, quản lý gói, tìm nhanh) và đợt 3 (nhiều vai quản trị, tự đăng ký, email) **chưa duyệt**.
+## 11. Đợt 2 (2026-12-08, Product Owner duyệt)
 
-Còn lại: "Ngừng thuê bao", "đổi gói" và "thêm ngày thử" vẫn dùng hộp hỏi của trình duyệt; bảng trung tâm trên điện thoại chưa có "Xem nhanh".
+| Việc | Nội dung |
+|---|---|
+| Phiếu thu | Mỗi khoản thu mở được phiếu để in; ghi rõ không phải hóa đơn điện tử; phiếu đã hủy được đánh dấu. Mã phiếu suy từ mã khoản thu, không phải số chứng từ liên tục |
+| Xuất CSV | Khoản thu (theo bộ lọc) và danh sách trung tâm kèm liên hệ; tối đa 5000 dòng; mỗi lần xuất ghi nhật ký |
+| Thông báo đến trung tâm | Gửi mọi trung tâm hoặc một trung tâm; cho mọi nhân sự hoặc chỉ chủ và quản lý; hiện trong Management Portal theo khoảng ngày; gỡ được |
+| Gói dịch vụ | Thêm, đổi tên, sửa giá và hạn mức, ngừng bán / bán lại (trang Gói dịch vụ, chuyển khỏi Cài đặt) |
+| Giảm giá | Nhập phần trăm khi ghi thu; khoản thu lưu giá niêm yết lúc đó (platform `V024`) |
+| Tìm nhanh | Ctrl+K: trang, trung tâm, tài khoản |
+| Việc còn lại của đợt 1 | Đổi gói, ngừng thuê bao, thêm ngày thử dùng hộp xác nhận của ứng dụng; danh sách trung tâm trên điện thoại có "Xem nhanh" |
+
+Đợt 3 (nhiều vai quản trị, tự đăng ký, email) **chưa duyệt**. Chưa làm: gửi thông báo qua email/SMS, mã giảm giá, số phiếu thu liên tục, xuất Excel.
+
+## 12. Làm lại bố cục hai cổng (2026-12-08, Product Owner duyệt: "cả hai", giữ màu và khung)
+
+| Cổng | Việc |
+|---|---|
+| Trung tâm | Tổng quan có việc cần làm, buổi hôm nay, học phí đã thu 6 tháng, nợ nhiều nhất. Lớp có sĩ số, giáo viên, buổi tiếp theo, buổi chưa chốt, nút điểm danh. Học viên có lớp, phụ huynh, còn nợ. Công nợ có "Nhắc phí" (soạn tin để sao chép, không tự gửi) và "Thu tiền" chọn sẵn học viên. Lập hóa đơn nháp theo lớp |
+| Quản trị | Tổng quan có tiền đã thu và biểu đồ; trung tâm và đăng ký gói lọc bằng tab có số đếm; mỗi dòng một nút chính và menu ⋯; nhóm "Hệ thống" đóng sẵn |
+
+Chưa làm: ước tính tiền sắp thu (Tổng quan chỉ đếm trung tâm cần gia hạn), gửi tin nhắc qua SMS/Zalo, làm lại các màn kỹ thuật.

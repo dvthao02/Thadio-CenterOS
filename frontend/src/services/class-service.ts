@@ -4,6 +4,7 @@ import type {
   AttendanceSheet,
   AttendanceStatus,
   CheckInResult,
+  ClassCard,
   Classroom,
   ClassroomPage,
   ClassroomStatus,
@@ -24,6 +25,12 @@ export function listClasses(tenantId: string, options: { status?: ClassroomStatu
   if (options.status) search.set("status", options.status);
   if (options.q) search.set("q", options.q);
   return apiRequest(tenantPath(tenantId, `/classes?${search}`));
+}
+export function listClassOverview(tenantId: string, options: { status?: ClassroomStatus | ""; q?: string; page?: number; size?: number } = {}): Promise<PageResponse<ClassCard>> {
+  const search = new URLSearchParams({ page: String(options.page ?? 0), size: String(options.size ?? 50) });
+  if (options.status) search.set("status", options.status);
+  if (options.q) search.set("q", options.q);
+  return apiRequest(tenantPath(tenantId, `/classes/overview?${search}`));
 }
 export function getClassroom(tenantId: string, classId: string): Promise<Classroom> {
   return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}`));
@@ -63,8 +70,9 @@ export function listClassSessions(tenantId: string, classId: string, options: { 
   if (options.to) search.set("to", options.to);
   return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}/sessions?${search}`));
 }
-export function listSessions(tenantId: string, from: string, to: string): Promise<PageResponse<ClassSession>> {
+export function listSessions(tenantId: string, from: string, to: string, status?: ClassSession["status"]): Promise<PageResponse<ClassSession>> {
   const search = new URLSearchParams({ from, to, page: "0", size: "100" });
+  if (status) search.set("status", status);
   return apiRequest(tenantPath(tenantId, `/sessions?${search}`));
 }
 export function createClassSession(tenantId: string, classId: string, input: { date: string; startTime: string; endTime: string; note?: string }): Promise<ClassSession> {

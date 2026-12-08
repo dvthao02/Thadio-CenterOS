@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 
-import { ErrorNotice } from "@/components/error-notice";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { RowMenu } from "@/components/ui/row-menu";
 import { useToast } from "@/components/ui/toast";
 import { formatDate } from "@/lib/utils";
 import { changeTenantSubscription } from "@/services/tenant-service";
@@ -29,33 +30,32 @@ export function SubscriptionActions({ item, onChanged }: { item: SubscriptionOve
   const [task, setTask] = useState<BillingTask>();
   const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
   const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
-  const [error, setError] = useState<unknown>();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [extendTo, setExtendTo] = useState<string>();
   const canExtend = canManage && item.planCode !== null && (item.state === "TRIAL" || item.state === "EXPIRED");
 
-  async function extend() {
+  async function extend(endsOn: string) {
     if (!item.planCode) return;
-    const endsOn = extendedTrialEnd(item.endsOn);
-    if (!window.confirm(`Cho ${item.tenantName} dùng thử đến hết ngày ${formatDate(endsOn)}?`)) return;
-    setError(undefined);
-    setIsSubmitting(true);
-    try {
-      await changeTenantSubscription(item.tenantId, { planCode: item.planCode, status: "TRIAL", endsOn, note: "Cho thêm dùng thử" });
-      notify(`${item.tenantName} được dùng thử đến hết ngày ${formatDate(endsOn)}.`);
-      onChanged();
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setIsSubmitting(false);
-    }
+    await changeTenantSubscription(item.tenantId, { planCode: item.planCode, status: "TRIAL", endsOn, note: "Cho thêm dùng thử" });
+    setExtendTo(undefined);
+    notify(`${item.tenantName} được dùng thử đến hết ngày ${formatDate(endsOn)}.`);
+    onChanged();
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex items-center justify-end gap-1">
       {canBill ? <Button variant="secondary" size="sm" onClick={() => setTask("pay")}>Ghi thu</Button> : null}
-      {canBill ? <Button variant="ghost" size="sm" onClick={() => setTask("remind")}>Nhắc phí</Button> : null}
-      {canExtend ? <Button variant="ghost" size="sm" disabled={isSubmitting} onClick={() => void extend()}>Thêm {EXTRA_DAYS} ngày thử</Button> : null}
-      {error ? <ErrorNotice error={error} /> : null}
+      <RowMenu
+        label={`Thao tác khác: ${item.tenantName}`}
+        items={[
+          canBill && { label: "Nhắc phí", onSelect: () => setTask("remind") },
+          canExtend && { label: `Thêm ${EXTRA_DAYS} ngày thử`, onSelect: () => setExtendTo(extendedTrialEnd(item.endsOn)) },
+        ]}
+      />
+      {extendTo ? (
+        <ConfirmDialog title={`Cho thêm dùng thử: ${item.tenantName}`} confirmLabel="Cho thêm" onCancel={() => setExtendTo(undefined)} onConfirm={() => extend(extendTo)}>
+          Trung tâm được dùng thử đến hết ngày {formatDate(extendTo)}. Thao tác này thay thuê bao hiện tại.
+        </ConfirmDialog>
+      ) : null}
       {task ? <BillingDialog task={task} tenantId={item.tenantId} tenantName={item.tenantName} onClose={() => setTask(undefined)} onPaid={onChanged} /> : null}
     </div>
   );

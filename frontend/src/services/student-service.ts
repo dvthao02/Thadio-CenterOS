@@ -6,6 +6,7 @@ import type {
   GuardianRelationship,
   RecordStatus,
   Student,
+  StudentCard,
   StudentGuardian,
   StudentImportResult,
   StudentInput,
@@ -23,6 +24,17 @@ export function listStudents(tenantId: string, options: { status?: RecordStatus 
   return apiRequest(tenantPath(tenantId, `/students?${search}`));
 }
 
+export function listStudentOverview(
+  tenantId: string,
+  options: { status?: RecordStatus | ""; q?: string; classId?: string; hasDebt?: boolean; page?: number; size?: number } = {},
+): Promise<PageResponse<StudentCard>> {
+  const search = new URLSearchParams({ page: String(options.page ?? 0), size: String(options.size ?? 20) });
+  if (options.status) search.set("status", options.status);
+  if (options.q) search.set("q", options.q);
+  if (options.classId) search.set("classId", options.classId);
+  if (options.hasDebt) search.set("hasDebt", "true");
+  return apiRequest(`/api/v1/tenants/${encodeURIComponent(tenantId)}/students/overview?${search}`);
+}
 export function getStudent(tenantId: string, studentId: string): Promise<Student> {
   return apiRequest(tenantPath(tenantId, `/students/${encodeURIComponent(studentId)}`));
 }

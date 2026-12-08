@@ -7,18 +7,23 @@ import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { Tabs } from "@/components/ui/tabs";
 import { Spinner } from "@/components/ui/spinner";
-import { formatDate } from "@/lib/utils";
-import { getPlatformSettings, listSubscriptions } from "@/services/tenant-service";
+import { formatDate, formatPhone } from "@/lib/utils";
+import { getPlatformDashboard } from "@/services/dashboard-service";
+import { downloadCentersCsv, getPlatformSettings, listSubscriptions } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
 import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
+import type { PlatformDashboard } from "@/types/dashboard";
 import type { SubscriptionFilter, SubscriptionOverviewItem } from "@/types/tenant";
 
 import { usePlatformPermission } from "./platform-access";
+import { ExportButton } from "./export-button";
 import { SubscriptionActions } from "./subscription-actions";
 import { SUBSCRIPTION_STATE_LABELS, subscriptionStateTone } from "./subscription-presenter";
+
+const withCount = (label: string, count: number | undefined) => (count === undefined ? label : `${label} · ${count}`);
 
 export function SubscriptionList({ initialState = "" }: { initialState?: SubscriptionFilter | "" }) {
   const canView = usePlatformPermission(PLATFORM_TENANT_READ);
@@ -30,12 +35,19 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
   const [expiringDays, setExpiringDays] = useState<number>();
+  const [counts, setCounts] = useState<PlatformDashboard["subscriptions"]>();
 
   useEffect(() => {
     if (!canView) return;
     // Chỉ để ghi nhãn bộ lọc; lỗi thì để nhãn không kèm số ngày.
     getPlatformSettings().then((settings) => setExpiringDays(settings.expiringDays)).catch(() => undefined);
   }, [canView]);
+
+  // Số trên mỗi tab; không đọc được thì tab chỉ còn tên. Tải lại sau mỗi thao tác cùng danh sách.
+  useEffect(() => {
+    if (!canView) return;
+    getPlatformDashboard().then((value) => setCounts(value.subscriptions)).catch(() => undefined);
+  }, [canView, result]);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -60,20 +72,25 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
 
   return (
     <div>
-      <PageHeader title="Đăng ký gói" meta={result ? `${result.totalItems} trung tâm` : undefined} />
+      <PageHeader
+        title="Đăng ký gói"
+        meta={result ? `${result.totalItems} trung tâm` : undefined}
+        actions={<ExportButton fileName="trung-tam.csv" load={() => downloadCentersCsv(state || undefined)} />}
+      />
 
-      <Card className="p-3">
-        <label htmlFor="subscription-filter" className="block text-sm font-semibold">Tình trạng</label>
-        <select id="subscription-filter" className="mt-1 w-full md:w-72" value={state} onChange={(event) => { setState(event.target.value as SubscriptionFilter | ""); setPage(0); }}>
-          <option value="">Tất cả</option>
-          <option value="EXPIRING">{expiringDays ? `Sắp hết hạn (còn ${expiringDays} ngày trở xuống)` : "Sắp hết hạn"}</option>
-          <option value="EXPIRED">Đã hết hạn</option>
-          <option value="TRIAL">Đang dùng thử</option>
-          <option value="ACTIVE">Đang hoạt động</option>
-          <option value="NONE">Chưa có thuê bao hoặc đã ngừng</option>
-        </select>
-      </Card>
-
+      <Tabs
+        label="Tình trạng"
+        active={state || "ALL"}
+        onChange={(next) => { setState(next === "ALL" ? "" : next); setPage(0); }}
+        items={[
+          { id: "ALL" as const, label: "Tất cả" },
+          { id: "EXPIRING" as const, label: withCount(expiringDays ? `Sắp hết hạn (≤ ${expiringDays} ngày)` : "Sắp hết hạn", counts?.expiring) },
+          { id: "EXPIRED" as const, label: withCount("Đã hết hạn", counts?.expired) },
+          { id: "TRIAL" as const, label: withCount("Đang dùng thử", counts?.trial) },
+          { id: "ACTIVE" as const, label: withCount("Đang hoạt động", counts?.active) },
+          { id: "NONE" as const, label: "Chưa có hoặc đã ngừng" },
+        ]}
+      />
 
       <div className="mt-5" aria-live="polite">
         {isLoading ? <Spinner label="Đang tải đăng ký gói" /> : null}
@@ -103,7 +120,7 @@ export function SubscriptionList({ initialState = "" }: { initialState?: Subscri
                     </td>
                     <td>
                       {item.contactName ? <span className="block">{item.contactName}</span> : null}
-                      {item.contactPhone ? <a className="ui-link" href={`tel:${item.contactPhone.replace(/[^+0-9]/g, "")}`}>{item.contactPhone}</a> : <span className="text-muted">Chưa có số</span>}
+                      {item.contactPhone ? <a className="ui-link" href={`tel:${item.contactPhone.replace(/[^+0-9]/g, "")}`}>{formatPhone(item.contactPhone)}</a> : <span className="text-muted">Chưa có số</span>}
                     </td>
                     {canBill || canManage ? <td><SubscriptionActions item={item} onChanged={() => void load()} /></td> : null}
                   </tr>

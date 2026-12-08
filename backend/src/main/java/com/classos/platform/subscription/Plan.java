@@ -11,5 +11,6 @@ public class Plan {
 	public BigDecimal monthlyPrice;
 	public int sortOrder;
 	public int version;
+	public boolean isActive;
 
 }

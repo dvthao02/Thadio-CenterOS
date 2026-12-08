@@ -5,79 +5,114 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonClass } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs } from "@/components/ui/tabs";
+import { useToast } from "@/components/ui/toast";
+import { useSelectedMembership } from "@/hooks/use-selected-membership";
 import { ApiError } from "@/lib/api-error";
 import { getSelectedTenantId } from "@/lib/selected-organization";
-import { createClassroom, listClasses } from "@/services/class-service";
-import type { Classroom, ClassroomStatus } from "@/types/management";
+import { formatDate, formatTimeRange, toLocalDateInput } from "@/lib/utils";
+import { createClassroom, listClassOverview } from "@/services/class-service";
+import type { ClassCard, ClassroomStatus } from "@/types/management";
 
 import { CLASSROOM_STATUS_LABELS as STATUS_LABELS, CLASSROOM_STATUS_TONES } from "./classroom-presenter";
 
-export function ClassList() {
-  const [tenantId, setTenantId] = useState("");
-  const [items, setItems] = useState<Classroom[]>([]);
-  const [status, setStatus] = useState<ClassroomStatus | "">("");
-  const [query, setQuery] = useState("");
-  const [name, setName] = useState(""); const [subject, setSubject] = useState("");
-  const [error, setError] = useState<unknown>(); const [isLoading, setIsLoading] = useState(true); const [isSubmitting, setIsSubmitting] = useState(false);
+type Filter = ClassroomStatus | "ALL";
 
-  const load = useCallback(async (selectedTenantId?: string) => {
-    const activeTenantId = selectedTenantId || tenantId;
-    if (!activeTenantId) return;
+const TABS: Array<{ id: Filter; label: string }> = [
+  { id: "ALL", label: "Tất cả" },
+  ...(Object.keys(STATUS_LABELS) as ClassroomStatus[]).map((status) => ({ id: status, label: STATUS_LABELS[status] })),
+];
+
+const sessionHref = (classId: string, sessionId: string) => `/manage/classes/${classId}/sessions/${sessionId}/attendance`;
+
+export function ClassList() {
+  const { membership } = useSelectedMembership();
+  const [filter, setFilter] = useState<Filter>("ALL");
+  const [query, setQuery] = useState("");
+  const [items, setItems] = useState<ClassCard[]>([]);
+  const [total, setTotal] = useState(0);
+  const [error, setError] = useState<unknown>();
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCreating, setIsCreating] = useState(false);
+
+  const load = useCallback(async () => {
+    const tenantId = getSelectedTenantId();
     setIsLoading(true); setError(undefined);
-    try { setItems((await listClasses(activeTenantId, { status, q: query, size: 100 })).items); }
+    if (!tenantId) {
+      setError(new ApiError({ message: "Chưa chọn tổ chức.", code: "TENANT_REQUIRED" }));
+      setIsLoading(false);
+      return;
+    }
+    try {
+      const page = await listClassOverview(tenantId, { status: filter === "ALL" ? "" : filter, q: query, size: 100 });
+      setItems(page.items); setTotal(page.totalItems);
+    }
     catch (reason) { setError(reason); }
     finally { setIsLoading(false); }
-  }, [query, status, tenantId]);
-  useEffect(() => {
-    const timer = setTimeout(() => { const selected = getSelectedTenantId(); if (!selected) { setError(new ApiError({ message: "Chưa chọn tổ chức.", code: "TENANT_REQUIRED" })); setIsLoading(false); return; } setTenantId(selected); void load(selected); }, 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+  }, [filter, query]);
 
-  async function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setIsSubmitting(true); setError(undefined);
-    try { await createClassroom(tenantId, { name: name.trim(), subject: subject.trim() || undefined }); setName(""); setSubject(""); await load(); }
-    catch (reason) { setError(reason); }
-    finally { setIsSubmitting(false); }
-  }
+  useEffect(() => { const timer = setTimeout(() => void load(), 0); return () => clearTimeout(timer); }, [load]);
+
+  const can = (permission: string) => membership?.permissions.includes(permission) ?? false;
+  const today = toLocalDateInput(new Date());
+  const showTeachers = items.some((item) => item.teacherNames !== null);
 
   return (
     <div>
-      <PageHeader title="Lớp học" meta={isLoading ? undefined : `${items.length} lớp`} />
-      <Card className="p-4">
-        <h2>Tạo lớp</h2>
-        <form className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]" onSubmit={create}>
-          <Input aria-label="Tên lớp" placeholder="Tên lớp" required value={name} onChange={(event) => setName(event.target.value)} />
-          <Input aria-label="Môn học" placeholder="Môn học (không bắt buộc)" value={subject} onChange={(event) => setSubject(event.target.value)} />
-          <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang tạo…" : "Tạo lớp"}</Button>
-        </form>
-      </Card>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <Input className="sm:max-w-sm" aria-label="Tìm lớp" placeholder="Tìm theo tên lớp" value={query} onChange={(event) => setQuery(event.target.value)} />
-        <select aria-label="Lọc trạng thái lớp" value={status} onChange={(event) => setStatus(event.target.value as ClassroomStatus | "")}>
-          <option value="">Tất cả trạng thái</option>
-          {Object.entries(STATUS_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </div>
-      <div className="mt-3">
-        {isLoading ? <Spinner label="Đang tải lớp học" /> : null}
+      <PageHeader
+        title="Lớp học"
+        meta={isLoading ? undefined : `${total} lớp`}
+        actions={can("class.manage") ? <Button onClick={() => setIsCreating(true)}>Tạo lớp</Button> : null}
+      />
+      <Tabs label="Trạng thái lớp" items={TABS} active={filter} onChange={setFilter} />
+      <Input className="mt-3 sm:max-w-sm" type="search" aria-label="Tìm lớp" placeholder="Tìm theo tên lớp" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <div className="mt-3" aria-live="polite">
+        {isLoading && !items.length ? <Spinner label="Đang tải lớp học" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
-        {!isLoading && !error && items.length === 0 ? <Alert>Chưa có lớp phù hợp.</Alert> : null}
+        {!isLoading && !error && items.length === 0 ? (
+          <Alert>{filter === "ALL" && !query ? "Chưa có lớp nào. Tạo lớp đầu tiên rồi ghi danh học viên để bắt đầu điểm danh." : "Không có lớp phù hợp."}</Alert>
+        ) : null}
         {items.length ? (
           <div className="ui-table-wrap">
             <table className="ui-table ui-table--stack">
-              <thead><tr><th>Tên lớp</th><th>Môn học</th><th>Trạng thái</th></tr></thead>
+              <thead>
+                <tr><th>Lớp</th><th className="ui-num">Sĩ số</th>{showTeachers ? <th>Giáo viên</th> : null}<th>Buổi tiếp theo</th><th>Trạng thái</th><th><span className="sr-only">Thao tác</span></th></tr>
+              </thead>
               <tbody>
                 {items.map((item) => (
                   <tr key={item.id}>
-                    <td data-label="Tên lớp"><Link className="ui-link" href={`/manage/classes/${item.id}`}>{item.name}</Link></td>
-                    <td data-label="Môn học">{item.subject || "Chưa ghi môn học"}</td>
+                    <td data-label="Lớp">
+                      <span>
+                        <Link className="ui-link" href={`/manage/classes/${item.id}`}>{item.name}</Link>
+                        {item.subject ? <span className="block text-xs text-muted">{item.subject}</span> : null}
+                      </span>
+                    </td>
+                    <td className="ui-num" data-label="Sĩ số">{item.studentCount}</td>
+                    {showTeachers ? <td data-label="Giáo viên">{item.teacherNames?.length ? item.teacherNames.join(", ") : <span className="text-muted">Chưa phân công</span>}</td> : null}
+                    <td data-label="Buổi tiếp theo">
+                      <span>
+                        {item.nextSession
+                          ? <>{item.nextSession.date === today ? <strong>Hôm nay</strong> : formatDate(item.nextSession.date)} · {formatTimeRange(item.nextSession.startTime, item.nextSession.endTime)}</>
+                          : <span className="text-muted">Chưa có lịch</span>}
+                        {item.pendingSessionCount && item.oldestPendingSession ? (
+                          <Link className="block text-xs font-medium text-danger hover:underline" href={sessionHref(item.id, item.oldestPendingSession.id)}>
+                            {item.pendingSessionCount} buổi đã qua chưa chốt
+                          </Link>
+                        ) : null}
+                      </span>
+                    </td>
                     <td data-label="Trạng thái"><Badge tone={CLASSROOM_STATUS_TONES[item.status]}>{STATUS_LABELS[item.status]}</Badge></td>
+                    <td className="ui-num">
+                      {item.nextSession?.date === today && can("attendance.write")
+                        ? <Link className={buttonClass("primary", "sm")} href={sessionHref(item.id, item.nextSession.id)}>Điểm danh</Link>
+                        : <Link className="ui-link" href={`/manage/classes/${item.id}`}>Mở lớp</Link>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -85,6 +120,39 @@ export function ClassList() {
           </div>
         ) : null}
       </div>
+      {isCreating ? <CreateClassDialog onClose={() => setIsCreating(false)} onCreated={() => { setIsCreating(false); void load(); }} /> : null}
     </div>
+  );
+}
+
+function CreateClassDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+  const toast = useToast();
+  const [name, setName] = useState("");
+  const [subject, setSubject] = useState("");
+  const [error, setError] = useState<unknown>();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const tenantId = getSelectedTenantId();
+    if (!tenantId) return;
+    setIsSubmitting(true); setError(undefined);
+    try {
+      await createClassroom(tenantId, { name: name.trim(), subject: subject.trim() || undefined });
+      toast("Đã tạo lớp. Mở lớp để phân công giáo viên và ghi danh.");
+      onCreated();
+    }
+    catch (reason) { setError(reason); setIsSubmitting(false); }
+  }
+
+  return (
+    <Dialog title="Tạo lớp" onClose={onClose}>
+      <form className="grid gap-3" onSubmit={create}>
+        <label className="grid gap-1 text-sm font-semibold">Tên lớp<Input required maxLength={150} value={name} onChange={(event) => setName(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-semibold">Môn học (không bắt buộc)<Input maxLength={100} value={subject} onChange={(event) => setSubject(event.target.value)} /></label>
+        {error ? <ErrorNotice error={error} /> : null}
+        <div><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang tạo…" : "Tạo lớp"}</Button></div>
+      </form>
+    </Dialog>
   );
 }

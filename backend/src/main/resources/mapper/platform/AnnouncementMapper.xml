@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). Cấm nối chuỗi trực tiếp kiểu dollar-brace: có test chặn (MapperXmlGuardTest). -->
+<mapper namespace="com.classos.platform.announcement.AnnouncementMapper">
+
+	<select id="insert" resultType="java.util.UUID">
+		INSERT INTO platform.announcements (tenant_id, audience, level, title, body, starts_on, ends_on, created_by)
+		VALUES (#{item.tenantId}, #{item.audience}, #{item.level}, #{item.title}, #{item.body}, #{item.startsOn}, #{item.endsOn}, #{createdBy})
+		RETURNING id
+	</select>
+
+	<sql id="announcementSelect">
+		SELECT a.id, a.tenant_id, t.name AS tenant_name, a.audience, a.level, a.title, a.body, a.starts_on, a.ends_on,
+		       u.display_name AS created_by_name, a.created_at, a.stopped_at
+		FROM platform.announcements a
+		LEFT JOIN platform.tenants t ON t.id = a.tenant_id
+		LEFT JOIN platform.users u ON u.id = a.created_by
+	</sql>
+
+	<select id="findById" resultType="com.classos.platform.announcement.Announcement">
+		<include refid="announcementSelect"/>
+		WHERE a.id = #{id}
+	</select>
+
+	<select id="list" resultType="com.classos.platform.announcement.Announcement">
+		<include refid="announcementSelect"/>
+		ORDER BY a.created_at DESC, a.id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*) FROM platform.announcements
+	</select>
+
+	<update id="stop">
+		UPDATE platform.announcements SET stopped_at = now(), stopped_by = #{stoppedBy}
+		WHERE id = #{id} AND stopped_at IS NULL
+	</update>
+
+	<select id="visible" resultType="com.classos.platform.announcement.Announcement">
+		<include refid="announcementSelect"/>
+		WHERE a.stopped_at IS NULL AND a.starts_on &lt;= #{today} AND a.ends_on &gt;= #{today}
+		  AND (a.tenant_id IS NULL OR a.tenant_id = #{tenantId})
+		  <if test="!isManager">AND a.audience = 'STAFF'</if>
+		ORDER BY (a.level = 'WARNING') DESC, a.created_at DESC, a.id DESC
+		LIMIT 5
+	</select>
+
+</mapper>

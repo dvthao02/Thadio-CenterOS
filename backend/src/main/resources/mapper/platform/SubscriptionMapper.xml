@@ -8,17 +8,23 @@
 	</sql>
 
 	<select id="listPlans" resultType="com.classos.platform.subscription.Plan">
-		SELECT code, name, student_limit, monthly_price, sort_order, version FROM platform.plans ORDER BY sort_order, code
+		SELECT code, name, student_limit, monthly_price, sort_order, version, is_active FROM platform.plans ORDER BY sort_order, code
 	</select>
 
 	<select id="findPlan" resultType="com.classos.platform.subscription.Plan">
-		SELECT code, name, student_limit, monthly_price, sort_order, version FROM platform.plans WHERE code = #{code}
+		SELECT code, name, student_limit, monthly_price, sort_order, version, is_active FROM platform.plans WHERE code = #{code}
 	</select>
 
 	<update id="updatePlan">
-		UPDATE platform.plans SET student_limit = #{studentLimit,jdbcType=INTEGER}, monthly_price = #{monthlyPrice}, version = version + 1
+		UPDATE platform.plans SET name = #{name}, student_limit = #{studentLimit,jdbcType=INTEGER}, monthly_price = #{monthlyPrice},
+		       is_active = #{isActive}, version = version + 1
 		WHERE code = #{code} AND version = #{version}
 	</update>
+
+	<insert id="insertPlan">
+		INSERT INTO platform.plans (code, name, student_limit, monthly_price, sort_order)
+		SELECT #{code}, #{name}, #{studentLimit,jdbcType=INTEGER}, #{monthlyPrice}, coalesce(max(sort_order), 0) + 1 FROM platform.plans
+	</insert>
 
 	<select id="findSettings" resultType="com.classos.platform.subscription.BillingSettings">
 		SELECT trial_days, trial_plan_code, expiring_days, version, bank_bin, bank_name, bank_account, bank_account_name

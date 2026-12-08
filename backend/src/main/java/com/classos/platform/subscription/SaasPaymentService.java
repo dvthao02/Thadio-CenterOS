@@ -1,10 +1,15 @@
 package com.classos.platform.subscription;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -18,6 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 import com.classos.audit.AuditAction;
 import com.classos.audit.AuditService;
 import com.classos.common.auth.AuthenticatedUser;
+import com.classos.common.csv.CsvFile;
+import com.classos.common.csv.CsvWriter;
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
 import com.classos.platform.subscription.SaasPaymentResponses.PaymentItem;
@@ -61,19 +68,25 @@ public class SaasPaymentService {
 	}
 
 	@Transactional(transactionManager = "platformTransactionManager", readOnly = true)
-	public Preview preview(UUID tenantId, String planCode, int months) {
+	public Preview preview(UUID tenantId, String planCode, int months, int discountPercent) {
 		requirePayableTenant(tenantId);
-		Plan plan = requirePayablePlan(planCode);
+		Subscription live = subscriptions.findLive(tenantId).orElse(null);
+		Plan plan = requirePayablePlan(planCode, live);
+		if (discountPercent < 0 || discountPercent > 99) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Giảm giá phải từ 0 đến 99 phần trăm.");
+		}
 		if (months < 1 || months > 36) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Số tháng phải từ 1 đến 36.");
 		}
 		LocalDate today = today();
-		Subscription live = subscriptions.findLive(tenantId).orElse(null);
+		BigDecimal listAmount = plan.monthlyPrice.multiply(BigDecimal.valueOf(months));
+		// Gợi ý làm tròn đến đồng; quản trị vẫn sửa được số thực nhận.
+		BigDecimal suggested = listAmount.multiply(BigDecimal.valueOf(100 - discountPercent)).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 		boolean running = live != null && (live.endsOn == null || !live.endsOn.isBefore(today));
 		return new Preview(live == null ? null : live.planName, live == null ? "NONE" : running ? live.status : "EXPIRED",
 				live == null ? null : live.endsOn, newEnd(live, planCode, months, today),
-				plan.monthlyPrice.multiply(BigDecimal.valueOf(months)).toPlainString(),
-				!running || live.planCode.equals(planCode));
+				suggested.toPlainString(),
+				!running || live.planCode.equals(planCode), listAmount.toPlainString());
 	}
 
 	@Transactional(transactionManager = "platformTransactionManager")
@@ -91,7 +104,6 @@ public class SaasPaymentService {
 			return new Recorded(item(existing), false);
 		}
 		requirePayableTenant(tenantId);
-		requirePayablePlan(request.planCode());
 		LocalDate today = today();
 		LocalDate receivedOn = request.receivedOn() == null ? today : request.receivedOn();
 		if (receivedOn.isAfter(today) || receivedOn.isBefore(today.minusDays(MAX_BACKDATE_DAYS))) {
@@ -100,6 +112,8 @@ public class SaasPaymentService {
 
 		SaasPayment payment = new SaasPayment();
 		Subscription live = subscriptions.lockLive(tenantId).orElse(null);
+		Plan plan = requirePayablePlan(request.planCode(), live);
+		payment.listAmount = plan.monthlyPrice.multiply(BigDecimal.valueOf(request.months()));
 		LocalDate endsOn = newEnd(live, request.planCode(), request.months(), today);
 		if (live != null) {
 			subscriptions.closeLive(live.id, "ENDED");
@@ -148,20 +162,57 @@ public class SaasPaymentService {
 		if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Tham số phân trang không hợp lệ: page >= 0 và 1 <= size <= " + MAX_PAGE_SIZE + ".");
 		}
-		LocalDate from = null;
-		LocalDate to = null;
-		if (month != null && !month.isBlank()) {
-			try {
-				YearMonth parsed = YearMonth.parse(month);
-				from = parsed.atDay(1);
-				to = parsed.plusMonths(1).atDay(1);
-			}
-			catch (DateTimeParseException invalid) {
-				throw new ApiException(ErrorCode.VALIDATION_FAILED, "Tháng phải có dạng yyyy-MM.");
-			}
-		}
+		YearMonth parsed = parseMonth(month);
+		LocalDate from = parsed == null ? null : parsed.atDay(1);
+		LocalDate to = parsed == null ? null : parsed.plusMonths(1).atDay(1);
 		return new PaymentPage(payments.list(tenantId, from, to, size, (long) page * size).stream().map(SaasPaymentService::item).toList(),
 				page, size, payments.count(tenantId, from, to), payments.total(tenantId, from, to).toPlainString());
+	}
+
+	@Transactional(transactionManager = "platformTransactionManager", readOnly = true)
+	public PaymentItem get(UUID id) {
+		return item(require(id));
+	}
+
+	/** Xuất đúng bộ lọc của danh sách. Có tên trung tâm và số tiền nên mỗi lần xuất đều ghi nhật ký. */
+	@Transactional(transactionManager = "platformTransactionManager")
+	public CsvFile export(UUID tenantId, String month) {
+		YearMonth parsed = parseMonth(month);
+		LocalDate from = parsed == null ? null : parsed.atDay(1);
+		LocalDate to = parsed == null ? null : parsed.plusMonths(1).atDay(1);
+		long total = payments.count(tenantId, from, to);
+		if (total > SubscriptionService.MAX_EXPORT_ROWS) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Có " + total + " khoản, vượt " + SubscriptionService.MAX_EXPORT_ROWS + ". Hãy lọc theo tháng rồi xuất lại.");
+		}
+		CsvWriter csv = new CsvWriter().row(List.of("Mã phiếu", "Ngày nhận", "Trung tâm", "Gói", "Số tháng", "Giá niêm yết (VND)", "Thực nhận (VND)",
+				"Hình thức", "Trạng thái", "Gói hết hạn", "Người ghi", "Ghi chú"));
+		for (SaasPayment p : payments.list(tenantId, from, to, SubscriptionService.MAX_EXPORT_ROWS, 0)) {
+			csv.row(Arrays.asList(code(p.id), p.receivedOn, p.tenantName, p.planName, CsvWriter.number(String.valueOf(p.months)),
+					p.listAmount == null ? null : CsvWriter.number(p.listAmount.toPlainString()), CsvWriter.number(p.amount.toPlainString()),
+					"CASH".equals(p.method) ? "Tiền mặt" : "Chuyển khoản", "VOIDED".equals(p.status) ? "Đã hủy" : "Còn hiệu lực", p.subscriptionEndsOn,
+					p.recordedByName, p.note));
+		}
+		audit.record(AuditAction.PAYMENT_LIST_EXPORTED, UUID.nameUUIDFromBytes("export:payments".getBytes(StandardCharsets.UTF_8)), tenantId, null,
+				"rows=" + total + ":month=" + (parsed == null ? "ALL" : parsed), null);
+		return new CsvFile("thu-thue-bao" + (parsed == null ? "" : "-" + parsed) + ".csv", csv.toBytes());
+	}
+
+	private static YearMonth parseMonth(String month) {
+		if (month == null || month.isBlank()) {
+			return null;
+		}
+		try {
+			return YearMonth.parse(month);
+		}
+		catch (DateTimeParseException invalid) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Tháng phải có dạng yyyy-MM.");
+		}
+	}
+
+	/** Mã in trên phiếu thu: 8 ký tự cuối của mã khoản thu (phần ngẫu nhiên của UUIDv7), không phải số chứng từ liên tục. */
+	static String code(UUID id) {
+		String text = id.toString();
+		return "PT-" + text.substring(text.length() - 8).toUpperCase(Locale.ROOT);
 	}
 
 	/** Cùng gói còn hạn thì nối tiếp; khác gói, đã hết hạn, chưa có hoặc không thời hạn thì tính từ hôm nay. */
@@ -181,12 +232,13 @@ public class SaasPaymentService {
 		return tenant;
 	}
 
-	private Plan requirePayablePlan(String planCode) {
+	private Plan requirePayablePlan(String planCode, Subscription live) {
 		Plan plan = subscriptions.findPlan(planCode)
 				.orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_FAILED, "Gói dịch vụ không tồn tại: " + planCode));
 		if (SubscriptionService.FREE.equals(plan.code)) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Gói miễn phí không thu tiền.");
 		}
+		SubscriptionService.requireSellable(plan, live);
 		return plan;
 	}
 
@@ -199,7 +251,7 @@ public class SaasPaymentService {
 	}
 
 	private static PaymentItem item(SaasPayment p) {
-		return new PaymentItem(p.id, p.tenantId, p.tenantName, p.planName, p.months, p.amount.toPlainString(), p.method, p.receivedOn, p.note,
+		return new PaymentItem(p.id, code(p.id), p.listAmount == null ? null : p.listAmount.toPlainString(), p.tenantId, p.tenantName, p.planName, p.months, p.amount.toPlainString(), p.method, p.receivedOn, p.note,
 				p.subscriptionEndsOn, p.status, p.voidReason, p.voidedAt, p.recordedByName, p.recordedAt);
 	}
 

@@ -127,6 +127,7 @@ public final class TestPostgres {
 			statement.executeUpdate("DELETE FROM platform.saas_payments");
 			statement.executeUpdate("DELETE FROM platform.backup_runs");
 			statement.executeUpdate("DELETE FROM platform.care_notes");
+			statement.executeUpdate("DELETE FROM platform.announcements");
 			statement.executeUpdate("DELETE FROM platform.support_notes");
 			statement.executeUpdate("DELETE FROM platform.support_cases");
 			statement.executeUpdate("DELETE FROM platform.subscriptions");

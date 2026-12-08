@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api-client";
+import { apiRequest, apiRequestBlob } from "@/lib/api-client";
 import type { PageResponse } from "@/types/api";
 import type {
   ChangeSubscriptionRequest,
@@ -71,11 +71,21 @@ export function listSubscriptions(options: { state?: SubscriptionFilter | ""; pa
   return apiRequest(`/api/v1/platform/subscriptions?${search.toString()}`);
 }
 
+export function downloadCentersCsv(state?: string): Promise<Blob> {
+  const search = state ? `?state=${encodeURIComponent(state)}` : "";
+  return apiRequestBlob(`/api/v1/platform/subscriptions.csv${search}`, { headers: { Accept: "text/csv" } });
+}
+
 export function listSubscriptionPlans(): Promise<SubscriptionPlan[]> {
   return apiRequest("/api/v1/platform/plans");
 }
 
-export function updateSubscriptionPlan(code: string, request: { studentLimit: number | null; monthlyPrice: string; version: number }): Promise<SubscriptionPlan> {
+export function createSubscriptionPlan(request: { code: string; name: string; studentLimit: number | null; monthlyPrice: string }): Promise<SubscriptionPlan> {
+  return apiRequest("/api/v1/platform/plans", { method: "POST", body: request });
+}
+
+/** Bỏ `name`, `isActive` là giữ nguyên. */
+export function updateSubscriptionPlan(code: string, request: { studentLimit: number | null; monthlyPrice: string; version: number; name?: string; isActive?: boolean }): Promise<SubscriptionPlan> {
   return apiRequest(`/api/v1/platform/plans/${encodeURIComponent(code)}`, { method: "PUT", body: request });
 }
 

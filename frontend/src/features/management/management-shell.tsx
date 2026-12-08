@@ -4,8 +4,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { PortalShell, type PortalNavItem } from "@/components/portal-shell";
+import { buttonClass } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { useSelectedMembership } from "@/hooks/use-selected-membership";
 
+import { AnnouncementBanner } from "./announcements/announcement-banner";
 import { STAFF_ROLE_LABELS } from "./staff/staff-presenter";
 import { SubscriptionBanner } from "./subscription/subscription-banner";
 
@@ -40,9 +43,15 @@ export function ManagementShell({ children }: { children: ReactNode }) {
           {membership ? <small>Đổi tổ chức</small> : null}
         </Link>
       }
-      banner={<SubscriptionBanner />}
+      banner={<><AnnouncementBanner /><SubscriptionBanner /></>}
     >
-      {children}
+      {!isLoading && !membership ? (
+        <Card className="p-6">
+          <h1>Chưa chọn tổ chức</h1>
+          <p className="mt-1 text-sm text-muted">Chọn trung tâm bạn muốn làm việc để xem học viên, lớp và học phí.</p>
+          <Link className={buttonClass("primary", "md", "mt-3")} href="/select-organization">Chọn tổ chức</Link>
+        </Card>
+      ) : children}
     </PortalShell>
   );
 }

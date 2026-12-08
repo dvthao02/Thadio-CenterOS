@@ -29,6 +29,7 @@ export function RecordPaymentForm({ tenantId, onSaved }: { tenantId?: string; on
   const [pickedPlan, setPickedPlan] = useState<string>();
   const [livePlan, setLivePlan] = useState<{ centerId: string; code?: string }>();
   const [months, setMonths] = useState("1");
+  const [discount, setDiscount] = useState("");
   const [typedAmount, setTypedAmount] = useState<string>();
   const [method, setMethod] = useState<PaymentMethod>("BANK_TRANSFER");
   const [receivedOn, setReceivedOn] = useState(() => toLocalDateInput(new Date()));
@@ -41,10 +42,14 @@ export function RecordPaymentForm({ tenantId, onSaved }: { tenantId?: string; on
   const requestKey = useRef("");
 
   // Chọn sẵn đúng gói trung tâm đang dùng: gia hạn là việc thường gặp, đổi gói phải là chủ ý.
-  const defaultPlan = center && livePlan?.centerId === center.id ? (plans?.find((plan) => plan.code === livePlan.code) ?? plans?.[0])?.code : undefined;
+  const liveCode = center && livePlan?.centerId === center.id ? livePlan.code : undefined;
+  // Gói ngừng bán chỉ hiện cho trung tâm đang dùng nó (để gia hạn).
+  const choices = plans?.filter((plan) => plan.isActive || plan.code === liveCode);
+  const defaultPlan = center && livePlan?.centerId === center.id ? (choices?.find((plan) => plan.code === liveCode) ?? choices?.[0])?.code : undefined;
   const planCode = pickedPlan ?? defaultPlan ?? "";
   const monthCount = /^\d{1,2}$/.test(months) ? Number(months) : 0;
-  const previewKey = center && planCode && monthCount >= 1 && monthCount <= 36 ? `${center.id}|${planCode}|${monthCount}` : "";
+  const discountPercent = discount.trim() === "" ? 0 : /^\d{1,2}$/.test(discount.trim()) ? Number(discount.trim()) : -1;
+  const previewKey = center && planCode && monthCount >= 1 && monthCount <= 36 && discountPercent >= 0 ? `${center.id}|${planCode}|${monthCount}|${discountPercent}` : "";
   const current = preview && preview.key === previewKey ? preview.value : undefined;
   const amount = typedAmount ?? current?.suggestedAmount ?? "";
 
@@ -74,8 +79,8 @@ export function RecordPaymentForm({ tenantId, onSaved }: { tenantId?: string; on
   useEffect(() => {
     if (!previewKey) return;
     let active = true;
-    const [id, plan, count] = previewKey.split("|");
-    previewSaasPayment(id, plan, Number(count))
+    const [id, plan, count, percent] = previewKey.split("|");
+    previewSaasPayment(id, plan, Number(count), Number(percent))
       .then((value) => { if (active) setPreview({ key: previewKey, value }); })
       .catch((failure) => { if (active) setError(failure); });
     return () => { active = false; };
@@ -116,7 +121,10 @@ export function RecordPaymentForm({ tenantId, onSaved }: { tenantId?: string; on
         <Alert tone="success">
           Đã ghi thu {formatVndAmount(saved.amount)} của {saved.tenantName}. Gói {saved.planName} dùng đến hết ngày {saved.endsOn ? formatDate(saved.endsOn) : "—"}.
         </Alert>
-        <p className="mt-3"><Link className="ui-link" href="/platform/payments">Xem danh sách thanh toán</Link></p>
+        <p className="mt-3 flex flex-wrap gap-4">
+          <Link className="ui-link" href={`/platform/payments/${saved.id}`}>Mở phiếu thu để in</Link>
+          <Link className="ui-link" href="/platform/payments">Xem danh sách thanh toán</Link>
+        </p>
       </div>
     );
   }
@@ -139,7 +147,7 @@ export function RecordPaymentForm({ tenantId, onSaved }: { tenantId?: string; on
               <div>
                 <label htmlFor="payment-plan" className="mb-1 block text-sm font-semibold">Gói dịch vụ</label>
                 <select id="payment-plan" className="w-full" value={planCode} onChange={(event) => { setPickedPlan(event.target.value); setTypedAmount(undefined); }} disabled={isSubmitting}>
-                  {plans.map((plan) => <option key={plan.code} value={plan.code}>{plan.name} · {formatVndAmount(plan.monthlyPrice)}/tháng</option>)}
+                  {(choices ?? []).map((plan) => <option key={plan.code} value={plan.code}>{plan.name} · {formatVndAmount(plan.monthlyPrice)}/tháng</option>)}
                 </select>
               </div>
               <div>
@@ -147,9 +155,14 @@ export function RecordPaymentForm({ tenantId, onSaved }: { tenantId?: string; on
                 <Input id="payment-months" type="number" min={1} max={36} required value={months} onChange={(event) => { setMonths(event.target.value); setTypedAmount(undefined); }} disabled={isSubmitting} />
               </div>
               <div>
+                <label htmlFor="payment-discount" className="mb-1 block text-sm font-semibold">Giảm giá (%)</label>
+                <Input id="payment-discount" inputMode="numeric" maxLength={2} placeholder="0" value={discount} onChange={(event) => { setDiscount(event.target.value); setTypedAmount(undefined); }} disabled={isSubmitting} />
+                {discountPercent < 0 ? <p className="mt-1 text-xs text-muted">Nhập số từ 0 đến 99.</p> : null}
+              </div>
+              <div>
                 <label htmlFor="payment-amount" className="mb-1 block text-sm font-semibold">Số tiền đã nhận (đồng)</label>
                 <Input id="payment-amount" inputMode="numeric" required value={amount} onChange={(event) => setTypedAmount(event.target.value)} disabled={isSubmitting} />
-                {amount && isIntegerVndAmount(amount) ? <p className="mt-1 text-xs text-muted">{formatVndAmount(amount)}{current && amount !== current.suggestedAmount ? ` · giá niêm yết ${formatVndAmount(current.suggestedAmount)}` : ""}</p> : null}
+                {amount && isIntegerVndAmount(amount) ? <p className="mt-1 text-xs text-muted">{formatVndAmount(amount)}{current && amount !== current.listAmount ? ` · giá niêm yết ${formatVndAmount(current.listAmount)}` : ""}</p> : null}
               </div>
               <div>
                 <label htmlFor="payment-method" className="mb-1 block text-sm font-semibold">Hình thức</label>

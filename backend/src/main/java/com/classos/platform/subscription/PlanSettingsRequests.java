@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -16,9 +17,13 @@ public final class PlanSettingsRequests {
 	private PlanSettingsRequests() {
 	}
 
-	/** {@code studentLimit} null = không giới hạn. {@code version} lấy từ lần đọc trước. */
+	/** {@code studentLimit} null = không giới hạn. {@code name}, {@code isActive} null = giữ nguyên. {@code version} lấy từ lần đọc trước. */
 	public record UpdatePlan(@Min(1) @Max(1_000_000) Integer studentLimit, @NotNull @PositiveOrZero @Digits(integer = 14, fraction = 0) BigDecimal monthlyPrice,
-			@NotNull Integer version) {
+			@NotNull Integer version, @Size(max = 100) String name, Boolean isActive) {
+	}
+
+	public record CreatePlan(@NotNull @Pattern(regexp = "[A-Z][A-Z_]{1,29}") String code, @NotBlank @Size(max = 100) String name,
+			@Min(1) @Max(1_000_000) Integer studentLimit, @NotNull @Positive @Digits(integer = 14, fraction = 0) BigDecimal monthlyPrice) {
 	}
 
 	/** Tài khoản ngân hàng của ClassOS để nhận phí thuê bao. */

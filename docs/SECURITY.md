@@ -38,6 +38,8 @@
 - **Mã QR/VietQR chưa quét thử bằng app ngân hàng thật.**
 - **Quản trị platform tự thêm được chủ cho một trung tâm** (ADR-025) và qua đó đọc dữ liệu học viên. Bù: xác nhận lại mật khẩu, audit; chưa có thông báo cho chủ cũ.
 - **Ghi chú chăm sóc là văn bản tự do**: có thể bị ghi thông tin cá nhân dù giao diện đã nhắc; chưa có thời hạn lưu và không xóa được từ ứng dụng.
+- **Tệp CSV xuất từ Admin Portal rời khỏi hệ thống** cùng tên và số điện thoại liên hệ. Bù: chỉ quản trị, `no-store`, giới hạn 5000 dòng, mỗi lần xuất có audit; hệ thống không kiểm soát được bản đã tải.
+- **Thông báo là văn bản tự do** gửi tới nhiều trung tâm: gửi nhầm phạm vi thì chỉ gỡ được, người đã đọc vẫn đã đọc. Hiển thị dạng chữ thuần, không nhận HTML.
 - **Dữ liệu lỗi kỹ thuật có thể lọt thông tin cá nhân** dù đã che theo mẫu (ADR-024). Chỉ quyền `platform.diagnostics.manage` xem được; đọc lại trước khi dán Error Report ra ngoài.
 
 ## 3. Cần làm trước pilot/production (xem OPS_RUNBOOK §9)

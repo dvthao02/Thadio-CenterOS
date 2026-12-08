@@ -6,6 +6,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
@@ -57,6 +58,7 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [asking, setAsking] = useState<"change" | "cancel">();
   const today = useMemo(() => toLocalDateInput(new Date()), []);
   const trialMaxDate = useMemo(() => addDays(today, 90), [today]);
 
@@ -87,7 +89,7 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
     return () => clearTimeout(timer);
   }, [load]);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setValidation("");
     setMessage("");
@@ -100,51 +102,31 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
       setValidation("Ngày hết hạn dùng thử là bắt buộc, từ hôm nay và không quá 90 ngày tới.");
       return;
     }
-    const selectedPlan = plans.find((plan) => plan.code === planCode);
-    const statusLabel = status === "TRIAL" ? "Dùng thử" : "Đang hoạt động";
-    const confirmation = [
-      `Xác nhận chuyển trung tâm sang gói ${selectedPlan?.name ?? planCode} (${statusLabel})?`,
-      `Hạn mức: ${studentLimitLabel(selectedPlan?.studentLimit ?? null)}.`,
-      "Thao tác này thay thế thuê bao hiện tại và ảnh hưởng hạn mức tạo học viên.",
-    ].join("\n");
-    if (!window.confirm(confirmation)) return;
+    setAsking("change");
+  }
 
+  async function run(action: () => Promise<TenantSubscriptionDetail>, done: string) {
     setIsSubmitting(true);
+    setMessage("");
+    setError(undefined);
     try {
-      setDetail(await changeTenantSubscription(tenantId, {
-        planCode,
-        status,
-        endsOn: endsOn || undefined,
-        note: note.trim() || undefined,
-      }));
-      setMessage("Đã cập nhật thuê bao và hạn mức áp dụng.");
+      setDetail(await action());
+      setMessage(done);
       setNote("");
     } catch (reason) {
       setError(reason);
     } finally {
       setIsSubmitting(false);
-    }
-  }
-
-  async function cancel() {
-    if (!window.confirm("Ngừng thuê bao hiện tại? Trung tâm sẽ chuyển về hạn mức gói miễn phí, dữ liệu vẫn được giữ nguyên.")) return;
-    setIsSubmitting(true);
-    setMessage("");
-    setError(undefined);
-    try {
-      setDetail(await cancelTenantSubscription(tenantId));
-      setMessage("Đã ngừng thuê bao. Trung tâm đang dùng hạn mức gói miễn phí.");
-    } catch (reason) {
-      setError(reason);
-    } finally {
-      setIsSubmitting(false);
+      setAsking(undefined);
     }
   }
 
   if (isLoading) return <Card className="mt-3 p-4"><Spinner label="Đang tải thông tin thuê bao" /></Card>;
   if (!detail) return <Card className="mt-3 p-4">{error ? <SubscriptionError error={error} /> : <Alert>Chưa có thông tin thuê bao.</Alert>}</Card>;
 
-  const selectedPlan = plans.find((plan) => plan.code === planCode);
+  // Gói ngừng bán chỉ còn hiện cho trung tâm đang giữ nó.
+  const choices = plans.filter((plan) => plan.isActive || plan.code === detail.subscription?.planCode);
+  const selectedPlan = choices.find((plan) => plan.code === planCode) ?? choices[0];
   const daysLeft = calculateSubscriptionDaysLeft(detail.effective.endsOn, today);
   const canCancel = detail.subscription?.status === "TRIAL" || detail.subscription?.status === "ACTIVE";
 
@@ -168,14 +150,37 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
         <form className="mt-6 border-t border-line pt-5" onSubmit={submit}>
           <h3 className="font-semibold">Kích hoạt/đổi gói</h3>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div><label className="mb-1 block text-sm font-semibold" htmlFor="subscription-plan">Gói dịch vụ</label><select id="subscription-plan" required className="w-full" value={planCode} onChange={(event) => setPlanCode(event.target.value)} disabled={isSubmitting}>{plans.map((plan) => <option key={plan.code} value={plan.code}>{plan.name} · {formatVndAmount(plan.monthlyPrice)} · {studentLimitLabel(plan.studentLimit)}</option>)}</select>{selectedPlan ? <p className="mt-1 text-xs text-muted">Giá tham khảo {formatVndAmount(selectedPlan.monthlyPrice)}/tháng · {studentLimitLabel(selectedPlan.studentLimit)}</p> : null}</div>
+            <div><label className="mb-1 block text-sm font-semibold" htmlFor="subscription-plan">Gói dịch vụ</label><select id="subscription-plan" required className="w-full" value={selectedPlan?.code ?? ""} onChange={(event) => setPlanCode(event.target.value)} disabled={isSubmitting}>{choices.map((plan) => <option key={plan.code} value={plan.code}>{plan.name} · {formatVndAmount(plan.monthlyPrice)} · {studentLimitLabel(plan.studentLimit)}</option>)}</select>{selectedPlan ? <p className="mt-1 text-xs text-muted">Giá tham khảo {formatVndAmount(selectedPlan.monthlyPrice)}/tháng · {studentLimitLabel(selectedPlan.studentLimit)}</p> : null}</div>
             <div><label className="mb-1 block text-sm font-semibold" htmlFor="subscription-status">Trạng thái</label><select id="subscription-status" className="w-full" value={status} onChange={(event) => setStatus(event.target.value as "TRIAL" | "ACTIVE")} disabled={isSubmitting}><option value="TRIAL">Dùng thử</option><option value="ACTIVE">Đang hoạt động</option></select></div>
             <div><label className="mb-1 block text-sm font-semibold" htmlFor="subscription-ends-on">Ngày hết hạn {status === "TRIAL" ? "(bắt buộc)" : "(không bắt buộc)"}</label><Input id="subscription-ends-on" type="date" required={status === "TRIAL"} min={status === "TRIAL" ? today : undefined} max={status === "TRIAL" ? trialMaxDate : undefined} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} disabled={isSubmitting} /><p className="mt-1 text-xs text-muted">Dùng thử tối đa 90 ngày. Gói hoạt động để trống nghĩa là không hết hạn.</p></div>
             <div><label className="mb-1 block text-sm font-semibold" htmlFor="subscription-note">Ghi chú</label><textarea id="subscription-note" className="w-full" value={note} onChange={(event) => setNote(event.target.value)} disabled={isSubmitting} /></div>
           </div>
           {validation ? <Alert className="mt-3" tone="danger">{validation}</Alert> : null}
-          <div className="mt-4 flex flex-wrap gap-3"><Button type="submit" disabled={isSubmitting || plans.length === 0}>{isSubmitting ? "Đang cập nhật…" : "Kích hoạt/đổi gói"}</Button>{canCancel ? <Button type="button" variant="danger" disabled={isSubmitting} onClick={() => void cancel()}>Ngừng thuê bao</Button> : null}</div>
+          <div className="mt-4 flex flex-wrap gap-3"><Button type="submit" disabled={isSubmitting || plans.length === 0}>{isSubmitting ? "Đang cập nhật…" : "Kích hoạt/đổi gói"}</Button>{canCancel ? <Button type="button" variant="danger" disabled={isSubmitting} onClick={() => setAsking("cancel")}>Ngừng thuê bao</Button> : null}</div>
         </form>
+      ) : null}
+
+      {asking === "change" && selectedPlan ? (
+        <ConfirmDialog
+          title="Kích hoạt/đổi gói"
+          confirmLabel="Xác nhận đổi gói"
+          onCancel={() => setAsking(undefined)}
+          onConfirm={() => run(() => changeTenantSubscription(tenantId, { planCode: selectedPlan.code, status, endsOn: endsOn || undefined, note: note.trim() || undefined }), "Đã cập nhật thuê bao và hạn mức áp dụng.")}
+        >
+          <p>Chuyển trung tâm sang gói {selectedPlan.name} ({status === "TRIAL" ? "Dùng thử" : "Đang hoạt động"}). Hạn mức: {studentLimitLabel(selectedPlan.studentLimit)}.</p>
+          <p className="mt-2">Thao tác này thay thế thuê bao hiện tại và ảnh hưởng hạn mức tạo học viên.</p>
+        </ConfirmDialog>
+      ) : null}
+      {asking === "cancel" ? (
+        <ConfirmDialog
+          title="Ngừng thuê bao"
+          confirmLabel="Ngừng thuê bao"
+          tone="danger"
+          onCancel={() => setAsking(undefined)}
+          onConfirm={() => run(() => cancelTenantSubscription(tenantId), "Đã ngừng thuê bao. Trung tâm đang dùng hạn mức gói miễn phí.")}
+        >
+          Trung tâm chuyển về hạn mức gói miễn phí, dữ liệu vẫn được giữ nguyên.
+        </ConfirmDialog>
       ) : null}
 
       <section className="mt-6 border-t border-line pt-5" aria-labelledby="subscription-history-heading">
