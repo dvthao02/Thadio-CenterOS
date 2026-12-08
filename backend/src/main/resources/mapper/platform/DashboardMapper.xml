@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ đếm, chỉ dùng #{...}. -->
+<mapper namespace="com.classos.platform.dashboard.DashboardMapper">
+
+	<select id="countTenants" resultType="com.classos.platform.dashboard.TenantCounts">
+		SELECT count(*) FILTER (WHERE t.status = 'ACTIVE') AS active,
+		       count(*) FILTER (WHERE t.status = 'PROVISIONING') AS provisioning,
+		       count(*) FILTER (WHERE t.status = 'FAILED') AS failed,
+		       count(*) FILTER (WHERE t.status = 'SUSPENDED') AS suspended,
+		       count(*) FILTER (WHERE t.status &lt;&gt; 'ARCHIVED' AND t.created_at &gt;= #{since}) AS created_last30_days
+		FROM platform.tenants t
+	</select>
+
+</mapper>

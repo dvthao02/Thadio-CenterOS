@@ -76,12 +76,28 @@ public class SubscriptionService implements TenantPlan {
 		String name = filter == null ? null : filter.name();
 		LocalDate today = today();
 		LocalDate expiringUntil = today.plusDays(EXPIRING_DAYS - 1);
-		var items = mapper.overview(name, today, expiringUntil, size, (long) page * size).stream()
+		return new PageResponse<>(items(name, today, size, (long) page * size), page, size, mapper.countOverview(name, today, expiringUntil));
+	}
+
+	/** Số trung tâm khớp một bộ lọc; cùng truy vấn với danh sách nên bấm vào số nào cũng ra đúng bấy nhiêu dòng. */
+	@Transactional(transactionManager = "platformTransactionManager", readOnly = true)
+	public long count(SubscriptionFilter filter) {
+		LocalDate today = today();
+		return mapper.countOverview(filter.name(), today, today.plusDays(EXPIRING_DAYS - 1));
+	}
+
+	/** Thuê bao còn hiệu lực, có ngày hết hạn, hết sớm nhất trước. */
+	@Transactional(transactionManager = "platformTransactionManager", readOnly = true)
+	public List<SubscriptionOverviewItem> upcoming(int limit) {
+		return items("UPCOMING", today(), limit, 0);
+	}
+
+	private List<SubscriptionOverviewItem> items(String filter, LocalDate today, int limit, long offset) {
+		return mapper.overview(filter, today, today.plusDays(EXPIRING_DAYS - 1), limit, offset).stream()
 				.map(row -> new SubscriptionOverviewItem(row.tenantId, row.tenantName, row.slug, row.tenantStatus, row.planName, row.state, row.endsOn,
 						row.endsOn == null || row.endsOn.isBefore(today) ? null : ChronoUnit.DAYS.between(today, row.endsOn) + 1,
 						row.contactName, row.contactPhone))
 				.toList();
-		return new PageResponse<>(items, page, size, mapper.countOverview(name, today, expiringUntil));
 	}
 
 	/** Gọi khi đăng ký tổ chức, trong cùng transaction với việc tạo tenant: không có tổ chức nào thiếu thuê bao dùng thử. */

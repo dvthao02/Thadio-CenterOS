@@ -67,6 +67,8 @@
 			<when test="filter == 'EXPIRING'">AND s.ends_on &gt;= #{today} AND s.ends_on &lt;= #{expiringUntil}</when>
 			<when test="filter == 'EXPIRED'">AND s.ends_on &lt; #{today}</when>
 			<when test="filter == 'NONE'">AND s.id IS NULL</when>
+			<!-- Chỉ dùng cho Dashboard, không phải giá trị client gửi được. -->
+			<when test="filter == 'UPCOMING'">AND s.ends_on &gt;= #{today}</when>
 		</choose>
 	</sql>
 

@@ -95,6 +95,37 @@ class SubscriptionApiIT extends AbstractTenantIT {
 		assertThat(admin.get(base).<Integer>json("$.totalItems")).isEqualTo(106);
 	}
 
+	@Test
+	@DisplayName("Dashboard: số khớp danh sách đã lọc, năm mục gần hết hạn nhất, bỏ trung tâm lưu trữ; chỉ quản trị")
+	void shouldSummariseForDashboard() throws Exception {
+		String url = "/api/v1/platform/dashboard";
+		assertThat(ownerA.get(url).status()).isEqualTo(403);
+		assertThat(new TestHttpClient(port).get(url).status()).isEqualTo(401);
+
+		endsOn(a.id(), TODAY.plusDays(3));
+		endsOn(b.id(), TODAY.minusDays(1));
+		RbacFixtures.createTenant("tam-khoa", "SUSPENDED");
+		RbacFixtures.createTenant("tao-loi", "FAILED");
+		RbacFixtures.createTenant("da-luu-tru", "ARCHIVED");
+		TestPostgres.execute("UPDATE platform.tenants SET created_at = now() - interval '31 days' WHERE id = ?", b.id());
+
+		Response summary = admin.get(url);
+
+		assertThat(summary.status()).isEqualTo(200);
+		assertThat(summary.<Integer>json("$.tenants.active")).isEqualTo(2);
+		assertThat(summary.<Integer>json("$.tenants.suspended")).isEqualTo(1);
+		assertThat(summary.<Integer>json("$.tenants.failed")).isEqualTo(1);
+		assertThat(summary.<Integer>json("$.tenants.provisioning")).isZero();
+		assertThat(summary.<Integer>json("$.tenants.createdLast30Days")).isEqualTo(3);
+		for (String[] pair : new String[][] { { "trial", "TRIAL" }, { "active", "ACTIVE" }, { "expiring", "EXPIRING" }, { "expired", "EXPIRED" } }) {
+			Integer listed = admin.get("/api/v1/platform/subscriptions?state=" + pair[1]).json("$.totalItems");
+			assertThat(summary.<Integer>json("$.subscriptions." + pair[0])).as(pair[1]).isEqualTo(listed);
+		}
+		assertThat(summary.<Integer>json("$.subscriptions.expiring")).isEqualTo(1);
+		assertThat(summary.<Integer>json("$.subscriptions.expired")).isEqualTo(1);
+		assertThat(summary.<List<String>>json("$.upcoming[*].slug")).containsExactly("to-chuc-a");
+	}
+
 	private static void endsOn(UUID tenantId, LocalDate date) throws java.sql.SQLException {
 		TestPostgres.execute("UPDATE platform.subscriptions SET started_on = ?, ends_on = ? WHERE tenant_id = ? AND status IN ('TRIAL', 'ACTIVE')",
 				TODAY.minusDays(40), date, tenantId);
