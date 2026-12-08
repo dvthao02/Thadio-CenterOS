@@ -107,7 +107,7 @@ Mục chỉ lên menu khi đã dùng được.
 | Bước | Việc | Trạng thái |
 |---|---|---|
 | 1 | Chốt PA-05 (Nhật ký) | Xong |
-| 2 | Xếp menu theo nhóm: Tổng quan, Kinh doanh, Quản trị, Hệ thống | Chờ duyệt |
+| 2 | Xếp menu theo nhóm: Tổng quan, Kinh doanh, Quản trị, Hệ thống | Xong, đã commit (2026-12-08: frontend 97 test, build đạt; xem 4 màn trên trình duyệt). Cổng quản trị gọi tenant là "trung tâm" |
 | 3 | Gói dịch vụ (chỉ xem) | |
 | 4 | Đăng ký gói: danh sách thuê bao, lọc sắp hết hạn | |
 | 5 | Dashboard (cùng bước 4 là PA-06) | |
