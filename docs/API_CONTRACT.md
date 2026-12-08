@@ -65,6 +65,8 @@ Bắt buộc với quản trị platform: khi máy chủ cấu hình `classos.se
 - `GET /databases?page&size` → `{latestVersion, problemCount, tenants: trang {tenantId, tenantName, slug, tenantStatus, version, errorCode, state, checkedAt}}` cho trung tâm `ACTIVE`/`SUSPENDED`; `state=CURRENT|MISMATCH|ERROR|UNKNOWN`, có vấn đề xếp trước.
 - `POST /api/v1/platform/tenants/{id}/reactivate` trả 409 khi database của trung tâm không ở `CURRENT`.
 
+**Phân quyền:** `GET /api/v1/platform/roles`, quyền `platform.tenant.read`, chỉ đọc → `{roles: [{code, scope, dataScope, permissions[]}], permissions: [{code, scope}]}`. Trong cổng tổ chức, phạm vi dữ liệu của mỗi request chỉ lấy từ các vai cấp đúng quyền của endpoint (ADR-022).
+
 **Nhật ký (PA-05):** `GET /api/v1/platform/audit-events`, quyền `platform.audit.read`. Chỉ có GET.
 
 - Lọc (đều không bắt buộc): `category=CHANGES|SIGN_IN`, `action` (mã hành động), `userId` (người làm hoặc người bị tác động), `tenantId`, `from`/`to` (`YYYY-MM-DD`, giờ Việt Nam, tính cả hai ngày), `page`, `size` ≤ 100. Tham số sai → 400.

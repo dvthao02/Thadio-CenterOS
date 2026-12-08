@@ -112,6 +112,30 @@ Mục chỉ lên menu khi đã dùng được.
 | 4 | Đăng ký gói: danh sách thuê bao, lọc sắp hết hạn (còn ≤ 14 ngày) | Xong, đã commit (2026-12-08: backend 212 unit + 396 integration, frontend 99 test, build đạt; bản dev đã build lại, xem trên trình duyệt) |
 | 5 | Dashboard (cùng bước 4 là PA-06) | Xong, đã commit (2026-12-08: backend 212 unit + 397 integration, frontend 100 test, build đạt; bản dev đã build lại, số trên Dashboard khớp danh sách đã lọc) |
 | 6 | System Health và Database (PA-07) | Xong, đã commit (2026-12-08: backend 212 unit + 404 integration, frontend 103 test, build đạt; bản dev đã lên V016, xem hai màn trên trình duyệt; chưa thử nút Thử lại và việc chặn mở lại trên dữ liệu dev) |
-| 7 | Phân quyền: trình thiết kế trước khi code | |
+| 7 | Phân quyền: trình thiết kế trước khi code | Đợt 1 xong, đã commit (2026-12-08: backend 212 unit + 407 integration, frontend 104 test, build đạt; bản dev đã chạy, xem màn trên trình duyệt). Đợt 2 (vai tự tạo) để sau |
+| 8 | Thanh toán: ghi thu và gia hạn gói | |
+| 9 | Cài đặt: gói và dùng thử | |
+| 10 | Backup: có nút sao lưu trên web | |
+| 11 | Hỗ trợ: sổ hỗ trợ nội bộ | |
 
-Để sau, chờ chốt nghiệp vụ: Thanh toán, Hỗ trợ, Backup, Cài đặt.
+Bốn mục 8–11 được Product Owner chọn phương án ngày 2026-12-08.
+
+## 8. Phân quyền (2026-12-08): Product Owner chọn làm phần Admin Portal trước (đợt 1); đợt 2 chưa duyệt
+
+**Hiện trạng:** 5 vai trò tổ chức (OWNER, MANAGER, TEACHER, ACCOUNTANT, GUARDIAN) và 1 vai platform; ma trận quyền nằm trong DB, runtime chỉ đọc, đổi bằng migration và được `RbacMatrixIT` khóa (ADR-010). Chưa có vai trò tự tạo.
+
+**Tồn tại cần sửa (đọc từ mã, chưa có test chứng minh):** quyền và phạm vi dữ liệu của nhiều vai được gộp rời nhau. Người vừa TEACHER vừa ACCOUNTANT nhận phạm vi toàn tổ chức từ ACCOUNTANT và quyền `attendance.write` từ TEACHER, nên điểm danh được mọi lớp. Cách sửa: phạm vi dữ liệu của một thao tác chỉ lấy từ các vai có cấp đúng quyền đang kiểm.
+
+| Phương án | Nội dung | Đánh giá |
+|---|---|---|
+| A. Vai cho nhân sự ClassOS | Admin Portal gán vai "toàn quyền / hỗ trợ / kinh doanh" | Chưa cần khi chỉ có một người vận hành; mở đường cấp quyền quản trị từ giao diện (hiện chỉ cấp bằng lệnh, ADR-015) |
+| **B. Vai trò riêng của từng trung tâm (đề xuất)** | Chủ trung tâm tự tạo vai và tích chọn quyền trong Management Portal; Admin Portal chỉ xem ma trận hệ thống | Linh hoạt đúng chỗ khách cần; sai chỉ ảnh hưởng một trung tâm |
+| C. Quản trị ClassOS tích chọn ma trận chung | Sửa một ô là đổi cho mọi trung tâm | Không đề xuất: rủi ro lan rộng, mất khóa ma trận bằng test |
+
+**Phương án B:**
+- Đợt 1: sửa phạm vi theo quyền; màn "Phân quyền" chỉ xem ở Admin Portal (vai × quyền). Không cần migration.
+- Đợt 2: vai trò tự tạo. Bảng platform mới `tenant_roles`, `tenant_role_permissions`, `membership_tenant_roles`; khóa ngoại kép theo `tenant_id` để không gán được vai của trung tâm khác. Bảng vai hệ thống giữ nguyên chỉ đọc.
+- Vai tự tạo luôn có phạm vi toàn trung tâm; người chỉ dạy lớp được giao dùng vai TEACHER có sẵn.
+- Bốn quyền không cho tích: `membership.manage`, `settings.manage`, `data.export`, `parent.read`. Còn 21 quyền tích được; tích quyền ghi tự kèm quyền xem.
+- Chỉ OWNER tạo, sửa, gán; mỗi thay đổi có audit; hiệu lực ngay ở request kế tiếp; chỉ xóa vai không còn ai dùng.
+- Kiểm thử bắt buộc: không gán chéo trung tâm, không tự nâng quyền, bốn quyền khóa bị từ chối ở API, vai hệ thống không đổi.

@@ -218,3 +218,10 @@ Reviewer đọc mã (không chạy test) và nêu 5 phát hiện; kết luận c
 - **Luồng:** enroll (bí mật chưa có hiệu lực) → confirm bằng một mã hợp lệ (mới bật, trả mã khôi phục một lần) → đăng nhập sau đó phải kèm `mfaCode`. Mã TOTP dùng một lần (`last_used_step` tăng đơn điệu, chặn replay). Mã MFA sai tính vào cùng bộ đếm khóa tạm với mật khẩu (6 chữ số dễ dò hơn mật khẩu). Tắt MFA cần mật khẩu **và** mã hợp lệ, thu hồi các phiên khác; có audit `user.mfa_enabled/mfa_disabled`.
 - **Cưỡng chế:** `PlatformPermissionAuthorizationManager` kiểm sau quyền: có quyền platform nhưng chưa bật MFA → 403 `MFA_ENROLLMENT_REQUIRED`; không có quyền → vẫn `ACCESS_DENIED` (không lộ thông tin). Phiên của tài khoản đã bật MFA luôn đã qua mã thứ hai vì login bắt buộc mã.
 - **Đánh đổi / giới hạn còn lại:** (1) mất cả điện thoại lẫn mã khôi phục = phải do người có quyền DB gỡ MFA (chưa có quy trình hỗ trợ khôi phục tài khoản; ghi vào OPS_RUNBOOK khi có staging); (2) MFA chỉ bảo vệ lúc đăng nhập — phiên đã cấp trước khi bật MFA vẫn sống đến khi hết hạn/đổi mật khẩu; (3) chưa có "tin cậy thiết bị 30 ngày"; (4) khóa mã hóa chưa có quy trình xoay vòng (xoay khóa = bắt người dùng đăng ký lại MFA); (5) rate limit theo IP cho `/auth/login` vẫn chưa làm (chỉ khóa theo tài khoản).
+
+## ADR-022 — Phạm vi dữ liệu tính theo quyền đang kiểm (2026-12-08)
+
+- Điều chỉnh ADR-010/ADR-014. Trạng thái: Product Owner chọn làm phần phân quyền của Admin Portal trước (đợt 1, PLATFORM_ADMIN.md §8).
+- **Lỗi đã chứng minh bằng test:** người vừa TEACHER vừa ACCOUNTANT đọc và ghi được điểm danh của lớp không được giao, vì phạm vi toàn tổ chức của ACCOUNTANT được gộp với quyền `attendance.write` của TEACHER.
+- **Quyết định:** `dataScopes` của một request chỉ lấy từ các role cấp đúng quyền mà endpoint yêu cầu. Người một role không đổi gì.
+- **Giới hạn:** service kiểm thêm quyền thứ hai (`access.has(...)`) vẫn dùng phạm vi của quyền endpoint; hiện chỉ có nhập học viên (OWNER/MANAGER, đều toàn tổ chức).
