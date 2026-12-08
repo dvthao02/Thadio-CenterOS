@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { portalForHost, portalForPath } from "./portal";
+import { passwordLinkUrl, portalForHost, portalForPath } from "./portal";
 
 describe("portalForHost", () => {
   it("nhận ra cổng theo tên miền con, bỏ qua cổng và chữ hoa", () => {
@@ -24,5 +24,16 @@ describe("portalForPath", () => {
     expect(portalForPath("/learning/children")).toBe("learning");
     expect(portalForPath("/managerial")).toBeNull();
     expect(portalForPath("/login")).toBeNull();
+  });
+});
+
+describe("passwordLinkUrl", () => {
+  it("đổi tên miền quản trị sang tên miền quản lý và đặt token sau dấu #", () => {
+    expect(passwordLinkUrl("https://admin.classos.vn", "abc")).toBe("https://center.classos.vn/activate#token=abc");
+    expect(passwordLinkUrl("http://admin.localhost:3000", "abc")).toBe("http://center.localhost:3000/activate#token=abc");
+  });
+
+  it("giữ nguyên tên miền khi không ở cổng quản trị", () => {
+    expect(passwordLinkUrl("http://localhost:3000", "abc")).toBe("http://localhost:3000/activate#token=abc");
   });
 });

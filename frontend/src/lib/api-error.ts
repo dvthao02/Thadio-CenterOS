@@ -55,7 +55,7 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
 
 /** Các mã mà máy chủ viết lý do cụ thể (tiếng Việt) vào detail; câu chung ở trên chỉ dùng khi không có. */
 const SERVER_DETAIL_CODES = new Set([
-  "VALIDATION_FAILED", "RESOURCE_CONFLICT", "NOTHING_TO_BILL", "PAYMENT_EXCEEDS_OUTSTANDING", "PLAN_LIMIT_REACHED", "LAST_OWNER_REQUIRED",
+  "VALIDATION_FAILED", "RESOURCE_CONFLICT", "NOTHING_TO_BILL", "PAYMENT_EXCEEDS_OUTSTANDING", "PLAN_LIMIT_REACHED", "LAST_OWNER_REQUIRED", "PASSWORD_LINK_INVALID",
 ]);
 
 export function getFriendlyErrorMessage(error: unknown): string {

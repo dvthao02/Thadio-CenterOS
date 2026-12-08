@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, getFriendlyErrorMessage } from "@/lib/api-error";
 import { portalForHost } from "@/lib/portal";
-import { getMe, listMemberships, login, logout, resolveLandingPath } from "@/services/auth-service";
+import { listMemberships, login, logout, resolveLandingPath } from "@/services/auth-service";
 
 export function LoginForm() {
   const router = useRouter();
@@ -28,11 +28,11 @@ export function LoginForm() {
     setIsLoading(true);
     try {
       await login({ identifier: identifier.trim(), password, ...(isMfaStep ? { mfaCode: mfaCode.trim() } : {}) });
-      const [user, memberships] = await Promise.all([getMe(), listMemberships()]);
+      const memberships = await listMemberships();
       const portal = portalForHost(window.location.host);
       let landing: string;
       try {
-        landing = await resolveLandingPath(user, memberships, portal);
+        landing = await resolveLandingPath(memberships, portal);
       } catch (reason) {
         // Đăng nhập đúng nhưng không thuộc cổng này: thu hồi phiên vừa tạo để không để lại phiên thừa.
         await logout().catch(() => undefined);

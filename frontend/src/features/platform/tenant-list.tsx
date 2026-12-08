@@ -10,14 +10,13 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatDateTime } from "@/lib/utils";
 import { listTenants } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_TENANT_MANAGE, hasPlatformPermission } from "@/types/auth";
+import { PLATFORM_TENANT_MANAGE } from "@/types/auth";
 import { TENANT_STATUSES, type TenantStatus, type TenantSummary } from "@/types/tenant";
 
-import { PermissionNote } from "./permission-note";
+import { usePlatformPermission } from "./platform-access";
 import { statusTone, TENANT_STATUS_LABELS } from "./tenant-presenter";
 
 export function TenantList() {
@@ -26,8 +25,7 @@ export function TenantList() {
   const [result, setResult] = useState<PageResponse<TenantSummary>>();
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
-  const { user } = useCurrentUser();
-  const canManage = user ? hasPlatformPermission(user, PLATFORM_TENANT_MANAGE) : false;
+  const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -54,8 +52,6 @@ export function TenantList() {
         meta={result ? `${result.totalItems} tổ chức` : undefined}
         actions={canManage ? <Link href="/platform/tenants/new" className={buttonClass()}>Tạo tổ chức</Link> : null}
       />
-
-      {user && user.platformPermissions === undefined ? <PermissionNote /> : null}
 
       <Card className="p-3">
         <label htmlFor="tenant-status" className="block text-sm font-semibold">Lọc theo trạng thái</label>

@@ -4,24 +4,23 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { useCurrentUser } from "@/hooks/use-current-user";
 import { createTenant } from "@/services/tenant-service";
-import { PLATFORM_TENANT_MANAGE, hasPlatformPermission } from "@/types/auth";
+import { PLATFORM_TENANT_MANAGE } from "@/types/auth";
 
-import { PermissionNote } from "./permission-note";
+import { usePlatformPermission } from "./platform-access";
 
 export function CreateTenantForm() {
   const router = useRouter();
-  const { user, isLoading: isUserLoading } = useCurrentUser();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [ownerIdentifier, setOwnerIdentifier] = useState("");
   const [error, setError] = useState<unknown>();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const canManage = user ? hasPlatformPermission(user, PLATFORM_TENANT_MANAGE) : false;
+  const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,7 +35,7 @@ export function CreateTenantForm() {
     }
   }
 
-  if (!isUserLoading && !canManage) return <PermissionNote />;
+  if (!canManage) return <Alert>Tài khoản không có quyền tạo tổ chức.</Alert>;
 
   return (
     <Card className="max-w-2xl p-4">
@@ -45,7 +44,7 @@ export function CreateTenantForm() {
         <div><label htmlFor="slug" className="mb-2 block text-sm font-semibold">Đường dẫn</label><Input id="slug" maxLength={63} pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} disabled={isSubmitting} /><p className="mt-1 text-xs text-muted">Chữ thường, số và dấu gạch ngang; ví dụ: lop-minh-anh.</p></div>
         <div><label htmlFor="ownerIdentifier" className="mb-2 block text-sm font-semibold">Email hoặc số điện thoại của chủ</label><Input id="ownerIdentifier" maxLength={254} required value={ownerIdentifier} onChange={(e) => setOwnerIdentifier(e.target.value)} disabled={isSubmitting} /><p className="mt-1 text-xs text-muted">Tài khoản chủ phải tồn tại và đang hoạt động.</p></div>
         {error ? <ErrorNotice error={error} /> : null}
-        <div className="flex flex-wrap gap-3"><Button type="submit" disabled={isSubmitting || !canManage}>{isSubmitting ? "Đang tạo…" : "Tạo tổ chức"}</Button><Button variant="secondary" onClick={() => router.back()} disabled={isSubmitting}>Hủy</Button></div>
+        <div className="flex flex-wrap gap-3"><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang tạo…" : "Tạo tổ chức"}</Button><Button variant="secondary" onClick={() => router.back()} disabled={isSubmitting}>Hủy</Button></div>
       </form>
     </Card>
   );

@@ -9,13 +9,13 @@ import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatDateTime } from "@/lib/utils";
 import { changeTenantStatus, getTenant, retryProvision } from "@/services/tenant-service";
-import { PLATFORM_TENANT_MANAGE, hasPlatformPermission } from "@/types/auth";
+import { PLATFORM_TENANT_MANAGE, PLATFORM_USER_MANAGE } from "@/types/auth";
 import type { ReasonCode, TenantDetail } from "@/types/tenant";
 
-import { PermissionNote } from "./permission-note";
+import { OwnerPasswordLink } from "./owner-password-link";
+import { usePlatformPermission } from "./platform-access";
 import { SubscriptionPanel } from "./subscription-panel";
 import { PROVISION_ERROR_LABELS, statusTone, TENANT_STATUS_LABELS } from "./tenant-presenter";
 
@@ -32,8 +32,8 @@ export function TenantDetailView({ id }: { id: string }) {
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
   const [pendingAction, setPendingAction] = useState<string>();
-  const { user } = useCurrentUser();
-  const canManage = user ? hasPlatformPermission(user, PLATFORM_TENANT_MANAGE) : false;
+  const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
+  const canSupportAccounts = usePlatformPermission(PLATFORM_USER_MANAGE);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -64,12 +64,11 @@ export function TenantDetailView({ id }: { id: string }) {
   return (
     <div>
       <PageHeader back={{ href: "/platform/tenants", label: "Danh sách tổ chức" }} title={tenant.name} meta={tenant.slug} actions={<Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge>} />
-      {user && user.platformPermissions === undefined ? <PermissionNote /> : null}
       {error ? <div className="mt-5"><ErrorNotice error={error} /></div> : null}
 
       <div className="grid gap-3 lg:grid-cols-2">
         <Card className="p-4"><h2>Thông tin</h2><dl className="mt-4 grid gap-3 text-sm"><div><dt className="text-muted">Mã tổ chức</dt><dd className="mt-1 break-all font-mono">{tenant.id}</dd></div><div><dt className="text-muted">Ngày tạo</dt><dd className="mt-1">{formatDateTime(tenant.createdAt)}</dd></div><div><dt className="text-muted">Cập nhật</dt><dd className="mt-1">{formatDateTime(tenant.updatedAt)}</dd></div></dl></Card>
-        <Card className="p-4"><h2>Chủ đang hoạt động</h2><ul className="mt-4 space-y-3">{tenant.owners.map((owner) => <li key={owner.userId}><span className="block font-semibold">{owner.displayName}</span><span className="break-all text-xs text-muted">{owner.userId}</span></li>)}</ul>{tenant.owners.length === 0 ? <p className="mt-3 text-sm text-muted">Chưa có chủ đang hoạt động.</p> : null}</Card>
+        <Card className="p-4"><h2>Chủ đang hoạt động</h2><ul className="mt-4 space-y-3">{tenant.owners.map((owner) => <li key={owner.userId}><span className="block font-semibold">{owner.displayName}</span><span className="break-all text-xs text-muted">{owner.userId}</span>{canSupportAccounts ? <OwnerPasswordLink userId={owner.userId} name={owner.displayName} /> : null}</li>)}</ul>{tenant.owners.length === 0 ? <p className="mt-3 text-sm text-muted">Chưa có chủ đang hoạt động.</p> : null}</Card>
         <Card className="p-4 lg:col-span-2"><h2>Provisioning</h2>{tenant.provisioning ? <dl className="mt-4 grid gap-4 sm:grid-cols-3"><div><dt className="text-sm text-muted">Trạng thái job</dt><dd className="mt-1 font-semibold">{tenant.provisioning.status}</dd></div><div><dt className="text-sm text-muted">Số lần nhận job</dt><dd className="mt-1 font-semibold">{tenant.provisioning.attempts}</dd></div><div><dt className="text-sm text-muted">Lỗi</dt><dd className={`mt-1 font-semibold ${tenant.provisioning.errorCode ? "text-danger" : ""}`}>{tenant.provisioning.errorCode ? PROVISION_ERROR_LABELS[tenant.provisioning.errorCode] : "Không có"}</dd></div></dl> : <p className="mt-3 text-sm text-muted">Chưa có job provisioning.</p>}</Card>
       </div>
 

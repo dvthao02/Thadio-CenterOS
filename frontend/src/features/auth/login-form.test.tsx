@@ -8,7 +8,6 @@ import { LoginForm } from "./login-form";
 
 const mocks = vi.hoisted(() => ({
   login: vi.fn(),
-  getMe: vi.fn(),
   listMemberships: vi.fn(),
   resolveLandingPath: vi.fn(),
   logout: vi.fn(),
@@ -19,7 +18,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }) }));
 vi.mock("@/services/auth-service", () => ({
   login: mocks.login,
-  getMe: mocks.getMe,
   listMemberships: mocks.listMemberships,
   resolveLandingPath: mocks.resolveLandingPath,
   logout: mocks.logout,
@@ -28,7 +26,6 @@ vi.mock("@/services/auth-service", () => ({
 describe("LoginForm", () => {
   beforeEach(() => {
     mocks.login.mockReset();
-    mocks.getMe.mockReset();
     mocks.listMemberships.mockReset();
     mocks.resolveLandingPath.mockReset();
     mocks.logout.mockReset();
@@ -36,10 +33,9 @@ describe("LoginForm", () => {
     mocks.refresh.mockReset();
   });
 
-  it("đăng nhập, tải me/memberships và điều hướng", async () => {
+  it("đăng nhập, tải memberships và điều hướng", async () => {
     const user = userEvent.setup();
     mocks.login.mockResolvedValue({});
-    mocks.getMe.mockResolvedValue({ id: "user-1", displayName: "Người dùng mẫu", email: "demo@example.test", phone: null });
     mocks.listMemberships.mockResolvedValue([{ tenantId: "tenant-1", slug: "lop-mau", roles: ["OWNER"], permissions: [] }]);
     mocks.resolveLandingPath.mockResolvedValue("/select-organization");
     render(<LoginForm />);
@@ -71,7 +67,6 @@ describe("LoginForm", () => {
     mocks.login
       .mockRejectedValueOnce(new ApiError({ message: "mfa", status: 401, code: "MFA_REQUIRED" }))
       .mockResolvedValueOnce({});
-    mocks.getMe.mockResolvedValue({ id: "user-1", displayName: "Người dùng mẫu", email: "demo@example.test", phone: null });
     mocks.listMemberships.mockResolvedValue([{ tenantId: "tenant-1", slug: "lop-mau", roles: ["OWNER"], permissions: [] }]);
     mocks.resolveLandingPath.mockResolvedValue("/select-organization");
     render(<LoginForm />);

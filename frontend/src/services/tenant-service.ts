@@ -77,3 +77,8 @@ export function cancelTenantSubscription(id: string): Promise<TenantSubscription
 export function getTenantSubscriptionUsage(tenantId: string): Promise<TenantSubscriptionUsage> {
   return apiRequest(`/api/v1/tenants/${encodeURIComponent(tenantId)}/subscription`);
 }
+
+/** Token chỉ được trả đúng một lần. */
+export function issuePasswordLink(userId: string): Promise<{ token: string; expiresAt: string }> {
+  return apiRequest(`/api/v1/platform/users/${userId}/password-link`, { method: "POST" });
+}

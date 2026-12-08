@@ -37,3 +37,11 @@ export function portalForPath(pathname: string): Portal | null {
   }
   return null;
 }
+
+/** Link gửi cho chủ trung tâm: khi quản trị đang ở tên miền admin. thì trỏ sang center. để họ đăng nhập được. */
+export function passwordLinkUrl(origin: string, token: string): string {
+  const url = new URL("/activate", origin);
+  if (portalForHost(url.host) === "platform") url.hostname = url.hostname.replace(/^admin\./, "center.");
+  url.hash = `token=${token}`;
+  return url.toString();
+}
