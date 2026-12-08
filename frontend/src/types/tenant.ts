@@ -12,7 +12,8 @@ export type ReasonCode = "REQUESTED_BY_OWNER" | "NON_PAYMENT" | "POLICY_VIOLATIO
 export type SubscriptionState = "TRIAL" | "ACTIVE" | "EXPIRED" | "NONE";
 export type SubscriptionStatus = "TRIAL" | "ACTIVE" | "ENDED" | "CANCELLED";
 
-export type SubscriptionFilter = "TRIAL" | "ACTIVE" | "EXPIRING" | "EXPIRED" | "NONE";
+export const SUBSCRIPTION_FILTERS = ["TRIAL", "ACTIVE", "EXPIRING", "EXPIRED", "NONE"] as const;
+export type SubscriptionFilter = (typeof SUBSCRIPTION_FILTERS)[number];
 
 export interface SubscriptionOverviewItem {
   tenantId: string;

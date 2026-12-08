@@ -32,8 +32,8 @@ function planLabel(tenant: TenantListItem): string {
   return tenant.endsOn ? `${tenant.planName} · ${kind} đến ${formatDate(tenant.endsOn)}` : `${tenant.planName} · ${kind}`;
 }
 
-export function TenantList() {
-  const [status, setStatus] = useState<TenantStatus | "">("");
+export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatus | "" }) {
+  const [status, setStatus] = useState<TenantStatus | "">(initialStatus);
   const [sort, setSort] = useState<TenantSort>("NEWEST");
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");

@@ -19,9 +19,9 @@ import type { SubscriptionFilter, SubscriptionOverviewItem } from "@/types/tenan
 import { usePlatformPermission } from "./platform-access";
 import { SUBSCRIPTION_STATE_LABELS, subscriptionStateTone } from "./subscription-presenter";
 
-export function SubscriptionList() {
+export function SubscriptionList({ initialState = "" }: { initialState?: SubscriptionFilter | "" }) {
   const canView = usePlatformPermission(PLATFORM_TENANT_READ);
-  const [state, setState] = useState<SubscriptionFilter | "">("");
+  const [state, setState] = useState<SubscriptionFilter | "">(initialState);
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<PageResponse<SubscriptionOverviewItem>>();
   const [error, setError] = useState<unknown>();
