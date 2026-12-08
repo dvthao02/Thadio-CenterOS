@@ -17,6 +17,10 @@ export function usePlatformPermission(permission: string): boolean {
   return useContext(PlatformPermissionsContext).includes(permission);
 }
 
+export function usePlatformPermissions(): string[] {
+  return useContext(PlatformPermissionsContext);
+}
+
 export function PlatformAccessGate({ children }: { children: ReactNode }) {
   const [permissions, setPermissions] = useState<string[]>();
   const [error, setError] = useState<unknown>();

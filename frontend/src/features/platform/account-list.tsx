@@ -18,7 +18,7 @@ import { useToast } from "@/components/ui/toast";
 import { listAccounts, runAccountAction } from "@/services/account-service";
 import type { AccountListItem, AccountStatus } from "@/types/account";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_USER_MANAGE } from "@/types/auth";
+import { PLATFORM_ACCESS_MANAGE, PLATFORM_USER_MANAGE, PLATFORM_USER_READ } from "@/types/auth";
 import type { ReasonCode } from "@/types/tenant";
 
 import { NewAccountForm } from "./new-account-form";
@@ -38,7 +38,9 @@ const ACCOUNT_REASONS: { value: ReasonCode; label: string }[] = [
 ];
 
 export function AccountList() {
-  const canView = usePlatformPermission(PLATFORM_USER_MANAGE);
+  const canView = usePlatformPermission(PLATFORM_USER_READ);
+  const canAct = usePlatformPermission(PLATFORM_USER_MANAGE);
+  const canAccess = usePlatformPermission(PLATFORM_ACCESS_MANAGE);
   const currentUser = useGuardedUser();
   const notify = useToast();
   const [creating, setCreating] = useState<"user" | "admin">();
@@ -79,8 +81,8 @@ export function AccountList() {
         meta={result ? `${result.totalItems} tài khoản` : undefined}
         actions={(
           <div className="flex gap-2">
-            <Button size="sm" onClick={() => setCreating("user")}>Tạo tài khoản</Button>
-            <Button size="sm" variant="secondary" onClick={() => setCreating("admin")}>Thêm quản trị</Button>
+            {canAct ? <Button size="sm" onClick={() => setCreating("user")}>Tạo tài khoản</Button> : null}
+            {canAccess ? <Button size="sm" variant="secondary" onClick={() => setCreating("admin")}>Thêm quản trị</Button> : null}
           </div>
         )}
       />
@@ -155,12 +157,12 @@ export function AccountList() {
                     </td>
                     <td>
                       <Badge tone={account.status === "ACTIVE" ? "success" : "danger"}>{account.status === "ACTIVE" ? "Hoạt động" : "Đã khóa"}</Badge>
-                      {account.hasPlatformRole ? <span className="ml-1"><Badge tone="info">Quản trị</Badge></span> : null}
+                      {account.hasPlatformRole ? <span className="ml-1"><Badge tone="info">{account.isFullAdmin ? "Quản trị" : "Nhân viên ClassOS"}</Badge></span> : null}
                     </td>
                     <td>{account.tenantCount}</td>
                     <td>{account.lastSignInAt ? formatDateTime(account.lastSignInAt) : "Chưa từng"}</td>
                     <td>
-                      {account.id === currentUser?.id ? <span className="text-sm text-muted">Bạn</span> : (
+                      {account.id === currentUser?.id ? <span className="text-sm text-muted">Bạn</span> : !canAct || (account.hasPlatformRole && !canAccess) ? null : (
                         <div className="flex flex-wrap gap-1">
                           {(account.status === "ACTIVE" ? ["disable", "revoke-sessions"] as const : ["enable"] as const).map((action) => (
                             <Button key={action} variant="ghost" size="sm" onClick={() => setActing({ account, action })}>{ROW_ACTIONS[action].label}</Button>

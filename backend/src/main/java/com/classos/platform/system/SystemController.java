@@ -23,20 +23,20 @@ public class SystemController {
 	}
 
 	@GetMapping("/health")
-	@RequirePlatformPermission(Permission.PLATFORM_TENANT_READ)
+	@RequirePlatformPermission(Permission.PLATFORM_SYSTEM_READ)
 	public SystemResponses.Health health() {
 		return service.health();
 	}
 
 	@GetMapping("/jobs")
-	@RequirePlatformPermission(Permission.PLATFORM_TENANT_READ)
+	@RequirePlatformPermission(Permission.PLATFORM_SYSTEM_READ)
 	public PageResponse<ProvisionJobRow> jobs(@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size) {
 		return service.jobs(page, size);
 	}
 
 	@GetMapping("/databases")
-	@RequirePlatformPermission(Permission.PLATFORM_TENANT_READ)
+	@RequirePlatformPermission(Permission.PLATFORM_SYSTEM_READ)
 	public SystemResponses.Schemas schemas(@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int size) {
 		return service.schemas(page, size);

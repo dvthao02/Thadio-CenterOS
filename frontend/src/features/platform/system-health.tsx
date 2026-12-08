@@ -14,7 +14,7 @@ import { formatDateTime } from "@/lib/utils";
 import { getSystemHealth, listProvisionJobs } from "@/services/system-service";
 import { retryProvision } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_TENANT_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
+import { PLATFORM_SYSTEM_READ, PLATFORM_TENANT_MANAGE } from "@/types/auth";
 import type { ProvisionJobItem, ProvisionJobStatus, SystemHealth as Health } from "@/types/system";
 
 import { usePlatformPermission } from "./platform-access";
@@ -86,7 +86,7 @@ function ServerStatus({ health }: { health: Health }) {
 }
 
 export function SystemHealth() {
-  const canView = usePlatformPermission(PLATFORM_TENANT_READ);
+  const canView = usePlatformPermission(PLATFORM_SYSTEM_READ);
   const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
   const [health, setHealth] = useState<Health>();
   const [jobs, setJobs] = useState<PageResponse<ProvisionJobItem>>();

@@ -11,7 +11,9 @@ export interface AccountSummary {
   createdAt: string;
   lastSignInAt: string | null;
   hasMfa: boolean;
+  /** Có quyền vào Admin Portal (toàn quyền hoặc vai tự thêm). */
   hasPlatformRole: boolean;
+  isFullAdmin: boolean;
 }
 
 export interface AccountListItem extends AccountSummary {

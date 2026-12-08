@@ -2,6 +2,12 @@ export type StaffRole = "OWNER" | "MANAGER" | "TEACHER" | "ACCOUNTANT";
 export type StaffStatus = "ACTIVE" | "REVOKED";
 export type TeacherStatus = "ACTIVE" | "ARCHIVED";
 
+export interface CustomStaffRole {
+  id: string;
+  name: string;
+  dataScope: "ORGANIZATION" | "ASSIGNED_CLASSES";
+}
+
 export interface StaffMember {
   userId: string;
   displayName: string;
@@ -9,6 +15,7 @@ export interface StaffMember {
   phone: string | null;
   status: StaffStatus;
   roles: StaffRole[];
+  customRoles: CustomStaffRole[];
   teacherId: string | null;
   teacherName: string | null;
 }
@@ -33,6 +40,7 @@ export interface TeacherInput {
 export interface AddStaffMemberInput {
   identifier: string;
   roles: StaffRole[];
+  customRoleIds?: string[];
   teacherId?: string;
   displayName?: string;
   initialPassword?: string;

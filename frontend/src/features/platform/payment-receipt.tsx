@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDate, formatDateTime, formatVndAmount } from "@/lib/utils";
 import { getSaasPayment } from "@/services/payment-service";
-import { PLATFORM_BILLING_MANAGE } from "@/types/auth";
+import { PLATFORM_BILLING_READ } from "@/types/auth";
 import type { SaasPayment } from "@/types/payment";
 
 import { PAYMENT_METHOD_LABELS } from "./payment-list";
@@ -24,7 +24,7 @@ function discountOf(payment: SaasPayment): string | undefined {
 }
 
 export function PaymentReceipt({ id }: { id: string }) {
-  const canView = usePlatformPermission(PLATFORM_BILLING_MANAGE);
+  const canView = usePlatformPermission(PLATFORM_BILLING_READ);
   const [payment, setPayment] = useState<SaasPayment>();
   const [error, setError] = useState<unknown>();
 

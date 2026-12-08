@@ -15,7 +15,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
 import { createSupportCase, listSupportCases } from "@/services/support-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_SUPPORT_MANAGE } from "@/types/auth";
+import { PLATFORM_SUPPORT_MANAGE, PLATFORM_SUPPORT_READ } from "@/types/auth";
 import type { SupportCase, SupportStatus } from "@/types/support";
 
 import { CenterPicker, type Center } from "./center-picker";
@@ -30,7 +30,8 @@ export const SUPPORT_STATUS: Record<SupportStatus, { label: string; tone: BadgeT
 export const SUPPORT_PRIVACY_HINT = "Không ghi tên, số điện thoại hay thông tin của học viên và phụ huynh vào đây.";
 
 export function SupportList() {
-  const canManage = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
+  const canManage = usePlatformPermission(PLATFORM_SUPPORT_READ);
+  const canWrite = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
   const [status, setStatus] = useState<SupportStatus | "">("");
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<PageResponse<SupportCase>>();
@@ -63,7 +64,7 @@ export function SupportList() {
       <PageHeader
         title="Hỗ trợ"
         meta={result ? `${result.totalItems} yêu cầu` : undefined}
-        actions={<Button size="sm" onClick={() => setIsCreating((value) => !value)}>{isCreating ? "Đóng" : "Ghi yêu cầu mới"}</Button>}
+        actions={canWrite && <Button size="sm" onClick={() => setIsCreating((value) => !value)}>{isCreating ? "Đóng" : "Ghi yêu cầu mới"}</Button>}
       />
 
       {isCreating ? <NewSupportCase /> : null}

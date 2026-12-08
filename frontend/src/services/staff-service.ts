@@ -14,8 +14,8 @@ export function addStaffMember(tenantId: string, input: AddStaffMemberInput): Pr
   return apiRequest(tenantPath(tenantId, "/members"), { method: "POST", body: input });
 }
 
-export function updateStaffMemberRoles(tenantId: string, userId: string, roles: StaffRole[]): Promise<StaffMember> {
-  return apiRequest(tenantPath(tenantId, `/members/${encodeURIComponent(userId)}/roles`), { method: "PUT", body: { roles } });
+export function updateStaffMemberRoles(tenantId: string, userId: string, roles: StaffRole[], customRoleIds: string[]): Promise<StaffMember> {
+  return apiRequest(tenantPath(tenantId, `/members/${encodeURIComponent(userId)}/roles`), { method: "PUT", body: { roles, customRoleIds } });
 }
 
 export function updateStaffMemberTeacher(tenantId: string, userId: string, teacherId: string | null): Promise<StaffMember> {

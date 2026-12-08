@@ -17,7 +17,7 @@ import { listAnnouncements, publishAnnouncement, stopAnnouncement } from "@/serv
 import { getTenant } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
 import type { Announcement, AnnouncementAudience, AnnouncementLevel } from "@/types/announcement";
-import { PLATFORM_SUPPORT_MANAGE } from "@/types/auth";
+import { PLATFORM_ANNOUNCEMENT_MANAGE, PLATFORM_SUPPORT_READ } from "@/types/auth";
 
 import { CenterPicker, type Center } from "./center-picker";
 import { usePlatformPermission } from "./platform-access";
@@ -38,7 +38,8 @@ const TEMPLATES = [
 
 /** Thông báo hiện trong Management Portal của trung tâm. Không gửi email hay tin nhắn. */
 export function Announcements({ tenantId }: { tenantId?: string }) {
-  const canManage = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
+  const canManage = usePlatformPermission(PLATFORM_SUPPORT_READ);
+  const canSend = usePlatformPermission(PLATFORM_ANNOUNCEMENT_MANAGE);
   const notify = useToast();
   const [result, setResult] = useState<PageResponse<Announcement>>();
   const [page, setPage] = useState(0);
@@ -65,7 +66,7 @@ export function Announcements({ tenantId }: { tenantId?: string }) {
 
   return (
     <div>
-      <PageHeader title="Thông báo" meta={result ? `${result.totalItems} thông báo` : undefined} actions={<Button size="sm" onClick={() => setIsWriting(true)}>Soạn thông báo</Button>} />
+      <PageHeader title="Thông báo" meta={result ? `${result.totalItems} thông báo` : undefined} actions={canSend && <Button size="sm" onClick={() => setIsWriting(true)}>Soạn thông báo</Button>} />
       <p className="mb-3 text-sm text-muted">Hiện ở đầu trang quản lý của trung tâm trong khoảng ngày đã chọn. Không gửi email hay tin nhắn, phụ huynh không nhận.</p>
       {error ? <ErrorNotice error={error} /> : null}
       {!result && !error ? <Spinner label="Đang tải thông báo" /> : null}
@@ -86,7 +87,7 @@ export function Announcements({ tenantId }: { tenantId?: string }) {
                     <td>{formatDate(item.startsOn)} – {formatDate(item.endsOn)}<span className="block text-muted">{item.createdByName ?? "—"}</span></td>
                     <td><Badge tone={STATES[item.state].tone}>{STATES[item.state].label}</Badge></td>
                     <td className="ui-num">
-                      {item.state === "ACTIVE" || item.state === "SCHEDULED" ? <Button variant="ghost" size="sm" aria-label={`Gỡ ${item.title}`} onClick={() => setStopping(item)}>Gỡ</Button> : null}
+                      {canSend && (item.state === "ACTIVE" || item.state === "SCHEDULED") ? <Button variant="ghost" size="sm" aria-label={`Gỡ ${item.title}`} onClick={() => setStopping(item)}>Gỡ</Button> : null}
                     </td>
                   </tr>
                 ))}

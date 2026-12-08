@@ -13,7 +13,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { formatVndAmount } from "@/lib/utils";
 import { getRevenue } from "@/services/billing-service";
 import { listSubscriptions } from "@/services/tenant-service";
-import { PLATFORM_BILLING_MANAGE } from "@/types/auth";
+import { PLATFORM_BILLING_READ } from "@/types/auth";
 import type { Revenue } from "@/types/billing";
 
 import { usePlatformPermission } from "./platform-access";
@@ -24,7 +24,7 @@ export function revenueCsv(revenue: Revenue): string {
 }
 
 export function RevenueReport() {
-  const canView = usePlatformPermission(PLATFORM_BILLING_MANAGE);
+  const canView = usePlatformPermission(PLATFORM_BILLING_READ);
   const [months, setMonths] = useState(12);
   const [revenue, setRevenue] = useState<Revenue>();
   const [expired, setExpired] = useState<number>();

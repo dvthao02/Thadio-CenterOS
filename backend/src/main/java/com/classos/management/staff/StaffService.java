@@ -22,6 +22,8 @@ import com.classos.identity.membership.MembershipService;
 import com.classos.identity.membership.MembershipService.Member;
 import com.classos.identity.membership.MembershipStatus;
 import com.classos.identity.membership.TenantRole;
+import com.classos.identity.membership.TenantRoleService;
+import com.classos.identity.access.DataScope;
 
 /**
  * Nhân sự của tổ chức do OWNER quản lý: thêm tài khoản đã đăng ký với role, đổi role, thu hồi, gắn tài khoản với hồ sơ giáo viên.
@@ -39,8 +41,12 @@ public class StaffService {
 	private final MembershipService membershipService;
 	private final UserService userService;
 	private final StaffLinkService linkService;
+	private final TenantRoleService tenantRoleService;
 
-	StaffService(MembershipService membershipService, UserService userService, StaffLinkService linkService) {
+	private static final String TEACHING_ROLE_REQUIRED = "Chỉ gắn hồ sơ giáo viên cho tài khoản có vai dạy lớp được giao.";
+
+	StaffService(MembershipService membershipService, UserService userService, StaffLinkService linkService, TenantRoleService tenantRoleService) {
+		this.tenantRoleService = tenantRoleService;
 		this.membershipService = membershipService;
 		this.userService = userService;
 		this.linkService = linkService;
@@ -53,9 +59,9 @@ public class StaffService {
 
 	public MemberResponse add(UUID tenantId, AddMemberRequest request) {
 		Set<TenantRole> roles = request.roles();
-		requireManagementRoles(roles);
-		if (request.teacherId() != null && !roles.contains(TenantRole.TEACHER)) {
-			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Chỉ gắn hồ sơ giáo viên cho tài khoản có role TEACHER.");
+		requireManagementRoles(roles, request.customRoleIds());
+		if (request.teacherId() != null && !teaches(tenantId, roles, request.customRoleIds())) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, TEACHING_ROLE_REQUIRED);
 		}
 		String identifier = request.identifier().strip();
 		User user = userService.findActiveByIdentifier(identifier).orElse(null);
@@ -82,7 +88,7 @@ public class StaffService {
 		if (request.teacherId() != null) {
 			linkService.requireLinkable(request.teacherId(), user.getId());
 		}
-		membershipService.grant(tenantId, user.getId(), roles);
+		membershipService.grant(tenantId, user.getId(), roles, request.customRoleIds());
 		if (request.teacherId() != null) {
 			linkOrRollback(tenantId, user.getId(), request.teacherId());
 		}
@@ -90,9 +96,9 @@ public class StaffService {
 		return get(tenantId, user.getId());
 	}
 
-	public MemberResponse changeRoles(UUID tenantId, UUID userId, Set<TenantRole> roles) {
-		requireManagementRoles(roles);
-		membershipService.replaceRoles(tenantId, userId, roles);
+	public MemberResponse changeRoles(UUID tenantId, UUID userId, Set<TenantRole> roles, Set<UUID> customRoleIds) {
+		requireManagementRoles(roles, customRoleIds);
+		membershipService.replaceRoles(tenantId, userId, roles, customRoleIds);
 		return get(tenantId, userId);
 	}
 
@@ -111,8 +117,9 @@ public class StaffService {
 			linkService.unlink(userId);
 		}
 		else {
-			if (!member.roles().contains(TenantRole.TEACHER)) {
-				throw new ApiException(ErrorCode.VALIDATION_FAILED, "Chỉ gắn hồ sơ giáo viên cho tài khoản có role TEACHER.");
+			if (!member.roles().contains(TenantRole.TEACHER)
+					&& member.customRoles().stream().noneMatch(role -> DataScope.ASSIGNED_CLASSES.name().equals(role.dataScope()))) {
+				throw new ApiException(ErrorCode.VALIDATION_FAILED, TEACHING_ROLE_REQUIRED);
 			}
 			linkService.requireLinkable(teacherId, userId);
 			boolean linked;
@@ -160,11 +167,19 @@ public class StaffService {
 
 	private static MemberResponse toResponse(Member member, TeacherLink link) {
 		return new MemberResponse(member.userId(), member.displayName(), member.email(), member.phone(), member.status().name(),
-				member.roles().stream().map(Enum::name).toList(), link == null ? null : link.getId(), link == null ? null : link.getFullName());
+				member.roles().stream().map(Enum::name).toList(), link == null ? null : link.getId(), link == null ? null : link.getFullName(),
+				member.customRoles());
 	}
 
-	private static void requireManagementRoles(Set<TenantRole> roles) {
-		if (roles == null || roles.isEmpty()) {
+	/** Vai dạy lớp được giao: Giáo viên hoặc vai tự thêm cùng phạm vi. */
+	private boolean teaches(UUID tenantId, Set<TenantRole> roles, Set<UUID> customRoleIds) {
+		return roles.contains(TenantRole.TEACHER) || (!customRoleIds.isEmpty() && tenantRoleService.table(tenantId).roles().stream()
+				.anyMatch(role -> DataScope.ASSIGNED_CLASSES.name().equals(role.dataScope()) && !role.isSystem()
+						&& customRoleIds.contains(UUID.fromString(role.key()))));
+	}
+
+	private static void requireManagementRoles(Set<TenantRole> roles, Set<UUID> customRoleIds) {
+		if (roles.isEmpty() && customRoleIds.isEmpty()) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Cần ít nhất một role.");
 		}
 		if (roles.contains(TenantRole.GUARDIAN)) {

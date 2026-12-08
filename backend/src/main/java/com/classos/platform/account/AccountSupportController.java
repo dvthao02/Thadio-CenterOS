@@ -37,7 +37,7 @@ public class AccountSupportController {
 	}
 
 	@GetMapping
-	@RequirePlatformPermission(Permission.PLATFORM_USER_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_USER_READ)
 	public PageResponse<AccountListItem> list(@RequestParam(name = "status", required = false) UserStatus status,
 			@RequestParam(name = "q", required = false) String query,
 			@RequestParam(name = "page", defaultValue = "0") int page,
@@ -54,7 +54,7 @@ public class AccountSupportController {
 	}
 
 	@GetMapping("/{userId}")
-	@RequirePlatformPermission(Permission.PLATFORM_USER_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_USER_READ)
 	public AccountDetailResponse get(@PathVariable("userId") UUID userId, @AuthenticationPrincipal AuthenticatedUser principal) {
 		return service.get(userId, principal.userId());
 	}
@@ -81,7 +81,7 @@ public class AccountSupportController {
 	}
 
 	@PostMapping("/{userId}/mfa/reset")
-	@RequirePlatformPermission(Permission.PLATFORM_USER_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_USER_RECOVER)
 	public AccountDetailResponse resetMfa(@PathVariable("userId") UUID userId, @Valid @RequestBody AccountActionRequest request,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		return service.resetMfa(userId, principal.userId(), request.reason());
@@ -89,7 +89,7 @@ public class AccountSupportController {
 
 	/** Token chỉ trả đúng lần này; không lưu đệm ở trình duyệt hay proxy. */
 	@PostMapping("/{userId}/password-link")
-	@RequirePlatformPermission(Permission.PLATFORM_USER_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_USER_RECOVER)
 	public ResponseEntity<IssuedLink> issuePasswordLink(@PathVariable("userId") UUID userId,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		return ResponseEntity.status(HttpStatus.CREATED)

@@ -23,7 +23,7 @@ public interface AccessMapper {
 	/** Các (tổ chức, role) của người dùng, chỉ membership ACTIVE ở tenant ACTIVE. */
 	List<MyMembershipRow> findMyMemberships(@Param("userId") UUID userId);
 
-	/** Ánh xạ role → permission của mọi role tenant (bảng nhỏ, cố định). */
-	List<RolePermissionRow> findTenantRolePermissions();
+	/** Quyền hiệu lực của người dùng ở từng tổ chức. */
+	List<MyPermissionRow> findMyPermissions(@Param("userId") UUID userId);
 
 }

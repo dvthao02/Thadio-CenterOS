@@ -44,7 +44,15 @@ public enum AuditAction {
 	SUPPORT_CASE_CREATED("support_case.created", "support_case"),
 	SUPPORT_CASE_STATUS_CHANGED("support_case.status_changed", "support_case"),
 	CARE_NOTE_CREATED("care_note.created", "care_note"),
-	CARE_FOLLOW_UP_DONE("care_note.follow_up_done", "care_note");
+	CARE_FOLLOW_UP_DONE("care_note.follow_up_done", "care_note"),
+	STAFF_ROLE_CREATED("staff_role.created", "staff_role"),
+	STAFF_ROLE_UPDATED("staff_role.updated", "staff_role"),
+	STAFF_ROLE_DELETED("staff_role.deleted", "staff_role"),
+	STAFF_ROLES_ASSIGNED("staff_role.assigned", "user"),
+	TENANT_ROLE_PERMISSIONS_CHANGED("tenant_role.permissions_changed", "tenant"),
+	TENANT_ROLE_CREATED("tenant_role.created", "tenant_role"),
+	TENANT_ROLE_UPDATED("tenant_role.updated", "tenant_role"),
+	TENANT_ROLE_DELETED("tenant_role.deleted", "tenant_role");
 
 	private final String code;
 	private final String targetType;

@@ -98,7 +98,7 @@ public class GuardianAccountService {
 		linkService.unlink(guardianId);
 		boolean onlyGuardian = membershipService.listMembers(tenantId).stream()
 				.filter(member -> member.userId().equals(userId) && member.status() == MembershipStatus.ACTIVE)
-				.anyMatch(member -> member.roles().stream().allMatch(role -> role == TenantRole.GUARDIAN));
+				.anyMatch(member -> member.customRoles().isEmpty() && member.roles().stream().allMatch(role -> role == TenantRole.GUARDIAN));
 		if (onlyGuardian) {
 			membershipService.revoke(tenantId, userId);
 		}

@@ -25,7 +25,7 @@ public class BackupController {
 	}
 
 	@GetMapping
-	@RequirePlatformPermission(Permission.PLATFORM_BACKUP_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_BACKUP_READ)
 	public BackupResponses.Overview list(@RequestParam(name = "page", defaultValue = "0") int page,
 			@RequestParam(name = "size", defaultValue = "20") int size) {
 		return service.overview(page, size);

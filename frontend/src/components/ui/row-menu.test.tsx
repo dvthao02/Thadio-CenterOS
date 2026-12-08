@@ -7,7 +7,9 @@ import { formatPhone, formatTimeRange } from "@/lib/utils";
 import { PortalShell } from "../portal-shell";
 import { RowMenu } from "./row-menu";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/platform", useRouter: () => ({ replace: vi.fn() }) }));
+const route = vi.hoisted(() => ({ pathname: "/platform" }));
+
+vi.mock("next/navigation", () => ({ usePathname: () => route.pathname, useRouter: () => ({ replace: vi.fn() }) }));
 
 describe("RowMenu", () => {
   it("mở menu, chọn việc rồi đóng; Esc cũng đóng", async () => {
@@ -34,19 +36,29 @@ describe("RowMenu", () => {
 });
 
 describe("thanh bên", () => {
-  it("nhóm ít dùng đóng sẵn và mở được", async () => {
+  it("nhóm mở sẵn, chỉ đóng khi người dùng bấm và không tự đổi khi chuyển trang", async () => {
     const user = userEvent.setup();
-    render(
-      <PortalShell portalName="Admin Portal" collapsedGroups={["Hệ thống"]} navItems={[
+    const shell = () => (
+      <PortalShell portalName="Admin Portal" navItems={[
         { href: "/platform", label: "Tổng quan", icon: "grid" },
         { href: "/platform/backup", label: "Backup", icon: "archive", group: "Hệ thống" },
       ]}>
         <p>nội dung</p>
-      </PortalShell>,
+      </PortalShell>
     );
+    const view = render(shell());
+    const toggle = screen.getByRole("button", { name: "Hệ thống" });
 
+    expect(screen.getByRole("link", { name: "Backup" })).toBeInTheDocument();
+    route.pathname = "/platform/backup";
+    view.rerender(shell());
+    expect(screen.getByRole("link", { name: "Backup" })).toBeInTheDocument();
+
+    await user.click(toggle);
+    route.pathname = "/platform";
+    view.rerender(shell());
     expect(screen.queryByRole("link", { name: "Backup" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Hệ thống" }));
+    await user.click(toggle);
     expect(screen.getByRole("link", { name: "Backup" })).toBeInTheDocument();
   });
 });

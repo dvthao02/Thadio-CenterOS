@@ -72,8 +72,14 @@ public final class TestPostgres {
 		try (Connection connection = connect(MIGRATION_USER, MIGRATION_PW);
 				java.sql.Statement statement = connection.createStatement()) {
 			statement.executeUpdate("DELETE FROM platform.audit_events");
+			statement.executeUpdate("DELETE FROM platform.membership_tenant_roles");
+			statement.executeUpdate("DELETE FROM platform.tenant_role_permissions");
+			statement.executeUpdate("DELETE FROM platform.tenant_roles");
 			statement.executeUpdate("DELETE FROM platform.membership_roles");
 			statement.executeUpdate("DELETE FROM platform.memberships");
+			statement.executeUpdate("DELETE FROM platform.user_staff_roles");
+			statement.executeUpdate("DELETE FROM platform.staff_role_permissions");
+			statement.executeUpdate("DELETE FROM platform.staff_roles");
 			statement.executeUpdate("DELETE FROM platform.user_platform_roles");
 			statement.executeUpdate("DELETE FROM platform.sessions");
 			statement.executeUpdate("DELETE FROM platform.user_mfa_recovery_codes");
@@ -86,6 +92,7 @@ public final class TestPostgres {
 
 	/** Xóa membership và gán role (giữ nguyên user, tenant) để lặp lại một kịch bản trong cùng một test. */
 	public static void clearIdentityMemberships() throws SQLException {
+		execute("DELETE FROM platform.membership_tenant_roles");
 		execute("DELETE FROM platform.membership_roles");
 		execute("DELETE FROM platform.memberships");
 	}
@@ -131,7 +138,12 @@ public final class TestPostgres {
 			statement.executeUpdate("DELETE FROM platform.support_notes");
 			statement.executeUpdate("DELETE FROM platform.support_cases");
 			statement.executeUpdate("DELETE FROM platform.subscriptions");
+			statement.executeUpdate("DELETE FROM platform.tenant_role_changes");
+			statement.executeUpdate("DELETE FROM platform.tenant_role_versions");
 			// Membership tham chiếu tenant bằng khóa ngoại nên phải xóa trước.
+			statement.executeUpdate("DELETE FROM platform.membership_tenant_roles");
+			statement.executeUpdate("DELETE FROM platform.tenant_role_permissions");
+			statement.executeUpdate("DELETE FROM platform.tenant_roles");
 			statement.executeUpdate("DELETE FROM platform.membership_roles");
 			statement.executeUpdate("DELETE FROM platform.memberships");
 			statement.executeUpdate("DELETE FROM platform.tenants");

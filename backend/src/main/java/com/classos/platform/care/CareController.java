@@ -37,7 +37,7 @@ public class CareController {
 	}
 
 	@GetMapping("/tenants/{id}/care-notes")
-	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_READ)
 	public List<CareResponses.Note> notes(@PathVariable("id") UUID id) {
 		return service.notes(id);
 	}
@@ -50,7 +50,7 @@ public class CareController {
 	}
 
 	@GetMapping("/care-notes/due")
-	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_READ)
 	public CareResponses.Due due() {
 		return service.due();
 	}

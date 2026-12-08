@@ -11,7 +11,7 @@
 | Mật khẩu | bcrypt, chính sách độ dài/độ mạnh, khóa tạm 15 phút sau 5 lần sai, mọi lý do sai trả cùng một lỗi (không dò được tài khoản) | `AuthIT`, `PasswordPolicyTest` |
 | MFA | TOTP, bắt buộc với quản trị platform khi bật cấu hình; profile `prod` bật sẵn cùng cookie Secure | `MfaIT`, `TotpTest`, `ProdProfileTest`, ADR-021 |
 | Đặt lại mật khẩu | Link một lần (token 256 bit, DB lưu SHA-256, mặc định 24 giờ); dùng xong thu hồi mọi phiên; không cấp cho tài khoản quản trị platform | `PasswordLinkApiIT`, `LoginRateLimitIT` |
-| Phân quyền | RBAC + data scope kiểm ở backend; phủ định mặc định; mọi endpoint nghiệp vụ phải có annotation quyền | `RbacMatrixIT`, `AuthorizationCoverageIT` |
+| Phân quyền | RBAC + data scope kiểm ở backend; phủ định mặc định; mọi endpoint nghiệp vụ phải có annotation quyền; hai bảng tích quyền có giới hạn cứng ở service và DB (không tự nâng quyền, không gán vai chéo trung tâm) | `RbacMatrixIT`, `AuthorizationCoverageIT`, `PermissionTablesIT`, ADR-028 |
 | Cách ly tenant | schema-per-tenant, `search_path` theo transaction, fail closed, pool size 1 xen kẽ | `TenantTransactionIT`, `TenantConcurrencyIT`, `TenantContextFailClosedIT`, `TenantAccessIT` (TASK-012), ADR-017/019 |
 | Giới hạn quyền DB | Role migration (DDL) / platform / tenant tách biệt; runtime không có DDL; role tenant bị thu UPDATE/DELETE trên audit | `TenantRoleAdversarialIT` |
 | SQL injection | Chỉ `#{}`; test chặn `${}`; test chặn SQL tenant tự chọn schema | `MapperXmlGuardTest`, `TenantMapperSqlGuardTest` |
@@ -41,6 +41,9 @@
 - **Tệp CSV xuất từ Admin Portal rời khỏi hệ thống** cùng tên và số điện thoại liên hệ. Bù: chỉ quản trị, `no-store`, giới hạn 5000 dòng, mỗi lần xuất có audit; hệ thống không kiểm soát được bản đã tải.
 - **Thông báo là văn bản tự do** gửi tới nhiều trung tâm: gửi nhầm phạm vi thì chỉ gỡ được, người đã đọc vẫn đã đọc. Hiển thị dạng chữ thuần, không nhận HTML.
 - **Dữ liệu lỗi kỹ thuật có thể lọt thông tin cá nhân** dù đã che theo mẫu (ADR-024). Chỉ quyền `platform.diagnostics.manage` xem được; đọc lại trước khi dán Error Report ra ngoài.
+
+- **Hai quyền platform mạnh khi tích cho nhân viên** (ADR-028): `platform.owner.manage` thêm được một chủ trung tâm rồi qua đó đọc dữ liệu học viên; `platform.user.recover` chiếm được tài khoản không phải nhân viên ClassOS. Bảng quyền ghi rõ hậu quả cạnh hai ô này; chỉ tích cho người thật sự cần.
+- **Chủ trung tâm tích được quyền rộng cho vai khác** (ví dụ Kế toán xem phụ huynh): trách nhiệm thuộc trung tâm, thay đổi có audit.
 
 ## 3. Cần làm trước pilot/production (xem OPS_RUNBOOK §9)
 

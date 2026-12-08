@@ -40,7 +40,7 @@ if (-not $SkipBackend) {
     robocopy (Join-Path $root 'infra') (Join-Path $work 'infra') /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw 'Không sao chép được infra sang thư mục tạm.' }
     Copy-Item (Join-Path $root 'compose.yml') $work -Force
-    Invoke-Step 'backend verify' (Join-Path $work 'backend') { .\mvnw.cmd -B -q verify }
+    Invoke-Step 'backend verify' (Join-Path $work 'backend') { .\mvnw.cmd -B -q clean verify }
 }
 
 if (-not $SkipFrontend) {

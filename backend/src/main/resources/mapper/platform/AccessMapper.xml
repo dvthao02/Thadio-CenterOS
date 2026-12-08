@@ -12,46 +12,54 @@
 		  AND m.status = 'ACTIVE'
 	</select>
 
+	<!-- role_key là mã vai có sẵn hoặc id vai tự thêm của trung tâm (xem view trong V025). -->
 	<select id="findRoleScopes" resultType="com.classos.identity.membership.RoleScopeRow">
-		SELECT r.code AS role_code, r.data_scope,
-		       EXISTS (SELECT 1 FROM platform.role_permissions rp
-		               WHERE rp.role_code = mr.role_code AND rp.scope = mr.role_scope
-		                 AND rp.permission_code = #{permissionCode}) AS granting
-		FROM platform.membership_roles mr
-		JOIN platform.roles r ON r.code = mr.role_code AND r.scope = mr.role_scope
-		WHERE mr.membership_id = #{membershipId}
+		SELECT a.role_key AS role_code, a.data_scope,
+		       EXISTS (SELECT 1 FROM platform.membership_grants g
+		               WHERE g.membership_id = a.membership_id AND g.role_key = a.role_key
+		                 AND g.permission_code = #{permissionCode}) AS granting
+		FROM platform.membership_assigned_roles a
+		WHERE a.membership_id = #{membershipId}
 	</select>
 
 	<select id="findPermissionCodes" resultType="string">
-		SELECT DISTINCT rp.permission_code
-		FROM platform.membership_roles mr
-		JOIN platform.role_permissions rp ON rp.role_code = mr.role_code AND rp.scope = mr.role_scope
-		WHERE mr.membership_id = #{membershipId}
+		SELECT DISTINCT permission_code
+		FROM platform.membership_grants
+		WHERE membership_id = #{membershipId}
 	</select>
 
 	<select id="findPlatformPermissionCodes" resultType="string">
-		SELECT DISTINCT rp.permission_code
-		FROM platform.user_platform_roles upr
-		JOIN platform.role_permissions rp ON rp.role_code = upr.role_code AND rp.scope = upr.role_scope
-		WHERE upr.user_id = #{userId}
+		SELECT DISTINCT permission_code
+		FROM platform.user_platform_grants
+		WHERE user_id = #{userId}
 	</select>
 
 	<select id="findMyMemberships" resultType="com.classos.identity.membership.MyMembershipRow">
-		SELECT t.id AS tenant_id, t.slug, mr.role_code
+		SELECT t.id AS tenant_id, t.slug, mr.role_code, NULL::text AS custom_role_name
 		FROM platform.memberships m
 		JOIN platform.tenants t ON t.id = m.tenant_id
 		JOIN platform.membership_roles mr ON mr.membership_id = m.id
 		WHERE m.user_id = #{userId}
 		  AND m.status = 'ACTIVE'
 		  AND t.status = 'ACTIVE'
-		ORDER BY t.slug, mr.role_code
+		UNION ALL
+		SELECT t.id, t.slug, NULL, r.name
+		FROM platform.memberships m
+		JOIN platform.tenants t ON t.id = m.tenant_id
+		JOIN platform.membership_tenant_roles a ON a.membership_id = m.id
+		JOIN platform.tenant_roles r ON r.id = a.tenant_role_id
+		WHERE m.user_id = #{userId}
+		  AND m.status = 'ACTIVE'
+		  AND t.status = 'ACTIVE'
+		ORDER BY slug, role_code, custom_role_name
 	</select>
 
-	<select id="findTenantRolePermissions" resultType="com.classos.identity.membership.RolePermissionRow">
-		SELECT role_code, permission_code
-		FROM platform.role_permissions
-		WHERE scope = 'TENANT'
-		ORDER BY role_code, permission_code
+	<select id="findMyPermissions" resultType="com.classos.identity.membership.MyPermissionRow">
+		SELECT DISTINCT m.tenant_id, g.permission_code
+		FROM platform.memberships m
+		JOIN platform.membership_grants g ON g.membership_id = m.id
+		WHERE m.user_id = #{userId}
+		  AND m.status = 'ACTIVE'
 	</select>
 
 </mapper>

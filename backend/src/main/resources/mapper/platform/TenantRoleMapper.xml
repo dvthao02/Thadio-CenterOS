@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...}. Mọi câu lệnh theo vai tự thêm đều kèm tenant_id (hoặc id đã tra theo tenant_id). -->
+<mapper namespace="com.classos.identity.membership.TenantRoleMapper">
+
+	<select id="findDefaultPermissions" resultType="com.classos.identity.membership.RoleCodeRow">
+		SELECT role_code, permission_code, true AS granted
+		FROM platform.role_permissions
+		WHERE scope = 'TENANT' AND role_code IN ('OWNER', 'MANAGER', 'TEACHER', 'ACCOUNTANT')
+	</select>
+
+	<select id="findChanges" resultType="com.classos.identity.membership.RoleCodeRow">
+		SELECT role_code, permission_code, is_granted AS granted
+		FROM platform.tenant_role_changes
+		WHERE tenant_id = #{tenantId}
+	</select>
+
+	<select id="findSystemRoles" resultType="com.classos.identity.membership.SystemRoleRow">
+		SELECT r.code AS role_code, r.data_scope,
+		       COALESCE((SELECT v.version FROM platform.tenant_role_versions v
+		                 WHERE v.tenant_id = #{tenantId} AND v.role_code = r.code), 0) AS version,
+		       (SELECT count(*) FROM platform.membership_roles mr
+		        JOIN platform.memberships m ON m.id = mr.membership_id
+		        WHERE m.tenant_id = #{tenantId} AND m.status = 'ACTIVE' AND mr.role_code = r.code) AS member_count
+		FROM platform.roles r
+		WHERE r.scope = 'TENANT'
+	</select>
+
+	<insert id="insertVersionIfAbsent">
+		INSERT INTO platform.tenant_role_versions (tenant_id, role_code, version)
+		VALUES (#{tenantId}, #{roleCode}, 0)
+		ON CONFLICT (tenant_id, role_code) DO NOTHING
+	</insert>
+
+	<update id="bumpVersion">
+		UPDATE platform.tenant_role_versions
+		SET version = version + 1
+		WHERE tenant_id = #{tenantId} AND role_code = #{roleCode} AND version = #{version}
+	</update>
+
+	<delete id="deleteChanges">
+		DELETE FROM platform.tenant_role_changes
+		WHERE tenant_id = #{tenantId} AND role_code = #{roleCode}
+	</delete>
+
+	<insert id="insertChange">
+		INSERT INTO platform.tenant_role_changes (tenant_id, role_code, permission_code, is_granted)
+		VALUES (#{tenantId}, #{roleCode}, #{permissionCode}, #{granted})
+	</insert>
+
+	<sql id="roleColumns">
+		r.id, r.name, r.data_scope, r.version,
+		(SELECT count(*) FROM platform.membership_tenant_roles a
+		 JOIN platform.memberships m ON m.id = a.membership_id
+		 WHERE a.tenant_role_id = r.id AND m.status = 'ACTIVE') AS member_count
+	</sql>
+
+	<select id="findRoles" resultType="com.classos.identity.membership.TenantRoleRow">
+		SELECT <include refid="roleColumns"/>
+		FROM platform.tenant_roles r
+		WHERE r.tenant_id = #{tenantId}
+		ORDER BY r.created_at, r.id
+	</select>
+
+	<select id="findRole" resultType="com.classos.identity.membership.TenantRoleRow">
+		SELECT <include refid="roleColumns"/>
+		FROM platform.tenant_roles r
+		WHERE r.tenant_id = #{tenantId} AND r.id = #{roleId}
+	</select>
+
+	<select id="findRolePermissions" resultType="string">
+		SELECT permission_code
+		FROM platform.tenant_role_permissions
+		WHERE tenant_role_id = #{roleId}
+		ORDER BY permission_code
+	</select>
+
+	<insert id="insertRole">
+		INSERT INTO platform.tenant_roles (id, tenant_id, name, data_scope)
+		VALUES (#{id}, #{tenantId}, #{name}, #{dataScope})
+	</insert>
+
+	<update id="updateRole">
+		UPDATE platform.tenant_roles
+		SET name = #{name}, updated_at = now(), version = version + 1
+		WHERE tenant_id = #{tenantId} AND id = #{roleId} AND version = #{version}
+	</update>
+
+	<insert id="insertRolePermission">
+		INSERT INTO platform.tenant_role_permissions (tenant_role_id, permission_code)
+		VALUES (#{roleId}, #{permissionCode})
+	</insert>
+
+	<delete id="deleteRolePermissions">
+		DELETE FROM platform.tenant_role_permissions WHERE tenant_role_id = #{roleId}
+	</delete>
+
+	<delete id="deleteRoleAssignments">
+		DELETE FROM platform.membership_tenant_roles WHERE tenant_role_id = #{roleId}
+	</delete>
+
+	<delete id="deleteRole">
+		DELETE FROM platform.tenant_roles WHERE tenant_id = #{tenantId} AND id = #{roleId}
+	</delete>
+
+</mapper>

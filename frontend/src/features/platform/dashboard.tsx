@@ -18,7 +18,7 @@ import { getPlatformDashboard } from "@/services/dashboard-service";
 import { getSystemHealth } from "@/services/system-service";
 import { listSubscriptions } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_BILLING_MANAGE, PLATFORM_DIAGNOSTICS_MANAGE, PLATFORM_SUPPORT_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
+import { PLATFORM_BILLING_READ, PLATFORM_DIAGNOSTICS_READ, PLATFORM_SUPPORT_MANAGE, PLATFORM_SUPPORT_READ, PLATFORM_SYSTEM_READ, PLATFORM_TENANT_READ } from "@/types/auth";
 import type { DueCareNotes } from "@/types/care";
 import type { Revenue } from "@/types/billing";
 import type { PlatformDashboard } from "@/types/dashboard";
@@ -72,6 +72,7 @@ function Alerts({ health, canSeeErrors, isBackupOld }: { health: SystemHealth; c
 
 /** Lịch hẹn chăm sóc đã đến ngày mà chưa làm. */
 function DueList({ due, onDone }: { due: DueCareNotes; onDone: () => void }) {
+  const canWrite = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
   const notify = useToast();
   const [error, setError] = useState<unknown>();
 
@@ -99,7 +100,7 @@ function DueList({ due, onDone }: { due: DueCareNotes; onDone: () => void }) {
                 <span className="text-sm"> · {note.body}</span>
                 <span className="block text-xs text-muted">{note.followUpOn ? formatDate(note.followUpOn) : ""}{note.contactPhone ? ` · ${formatPhone(note.contactPhone)}` : ""}</span>
               </span>
-              <Button variant="ghost" size="sm" onClick={() => void complete(note.id)}>Đã làm</Button>
+              {canWrite ? <Button variant="ghost" size="sm" onClick={() => void complete(note.id)}>Đã làm</Button> : null}
             </li>
           ))}
         </ul>
@@ -136,24 +137,25 @@ function SubscriptionTable({ items, onChanged }: { items: SubscriptionOverviewIt
 }
 
 export function Dashboard() {
-  const canSeeErrors = usePlatformPermission(PLATFORM_DIAGNOSTICS_MANAGE);
+  const canSeeErrors = usePlatformPermission(PLATFORM_DIAGNOSTICS_READ);
+  const canSeeSystem = usePlatformPermission(PLATFORM_SYSTEM_READ);
   const canView = usePlatformPermission(PLATFORM_TENANT_READ);
   const [data, setData] = useState<PlatformDashboard>();
   const [error, setError] = useState<unknown>();
   const [health, setHealth] = useState<{ value: SystemHealth; isBackupOld: boolean }>();
   const [expired, setExpired] = useState<PageResponse<SubscriptionOverviewItem>>();
-  const canCare = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
+  const canCare = usePlatformPermission(PLATFORM_SUPPORT_READ);
   const [due, setDue] = useState<DueCareNotes>();
-  const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
+  const canBill = usePlatformPermission(PLATFORM_BILLING_READ);
   const [revenue, setRevenue] = useState<Revenue>();
 
   const load = useCallback(() => {
     getPlatformDashboard().then(setData).catch(setError);
-    getSystemHealth().then((value) => setHealth({ value, isBackupOld: isOlderThanADay(value.lastBackupAt) })).catch(setError);
+    if (canSeeSystem) getSystemHealth().then((value) => setHealth({ value, isBackupOld: isOlderThanADay(value.lastBackupAt) })).catch(setError);
     listSubscriptions({ state: "EXPIRED", page: 0, size: 10 }).then(setExpired).catch(setError);
     if (canCare) getDueCareNotes().then(setDue).catch(setError);
     if (canBill) getRevenue(REVENUE_MONTHS).then(setRevenue).catch(setError);
-  }, [canBill, canCare]);
+  }, [canBill, canCare, canSeeSystem]);
 
   useEffect(() => {
     if (!canView) return;

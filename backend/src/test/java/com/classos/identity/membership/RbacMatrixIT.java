@@ -27,7 +27,7 @@ class RbacMatrixIT {
 
 	private static final Set<String> MANAGER = Set.of(
 			"branch.read", "branch.manage", "teacher.read", "teacher.manage",
-			"student.read", "student.create", "student.update", "guardian.manage",
+			"student.read", "student.create", "student.update", "guardian.read", "guardian.manage",
 			"class.read", "class.manage", "enrollment.manage", "schedule.manage",
 			"attendance.read", "attendance.write", "attendance.adjust",
 			"tuition.read", "payment.read", "report.read");
@@ -42,8 +42,11 @@ class RbacMatrixIT {
 			"ACCOUNTANT", Set.of("branch.read", "student.read", "class.read",
 					"tuition.read", "tuition.manage", "tuition.finalize", "payment.read", "payment.record", "report.read"),
 			"GUARDIAN", Set.of("parent.read"),
-			"PLATFORM_ADMIN", Set.of("platform.tenant.read", "platform.tenant.manage", "platform.user.manage", "platform.audit.read",
-					"platform.billing.manage", "platform.settings.manage", "platform.backup.manage", "platform.support.manage", "platform.diagnostics.manage"));
+			"PLATFORM_ADMIN", Set.of("platform.tenant.read", "platform.tenant.manage", "platform.subscription.manage", "platform.owner.manage",
+					"platform.billing.read", "platform.billing.record", "platform.billing.void", "platform.settings.manage",
+					"platform.user.read", "platform.user.manage", "platform.user.recover", "platform.support.read", "platform.support.manage",
+					"platform.announcement.manage", "platform.system.read", "platform.audit.read", "platform.diagnostics.read",
+					"platform.diagnostics.manage", "platform.backup.read", "platform.backup.manage", "platform.access.manage"));
 
 	private static final Map<String, String> EXPECTED_DATA_SCOPE = Map.of(
 			"OWNER", "ORGANIZATION",

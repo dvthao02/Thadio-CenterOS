@@ -35,7 +35,7 @@ public class TenantOwnerController {
 	}
 
 	@PostMapping
-	@RequirePlatformPermission(Permission.PLATFORM_TENANT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_OWNER_MANAGE)
 	public ResponseEntity<TenantOwnerResult> add(@PathVariable("id") UUID id, @Valid @RequestBody TenantOwnerRequests.Add request,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		authService.confirmIdentity(principal, request.confirmation().password(), request.confirmation().mfaCode());
@@ -44,7 +44,7 @@ public class TenantOwnerController {
 	}
 
 	@PostMapping("/{userId}/remove")
-	@RequirePlatformPermission(Permission.PLATFORM_TENANT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_OWNER_MANAGE)
 	public TenantDetailResponse remove(@PathVariable("id") UUID id, @PathVariable("userId") UUID userId,
 			@Valid @RequestBody TenantOwnerRequests.Remove request, @AuthenticationPrincipal AuthenticatedUser principal) {
 		authService.confirmIdentity(principal, request.confirmation().password(), request.confirmation().mfaCode());

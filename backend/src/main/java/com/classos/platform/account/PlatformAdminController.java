@@ -38,7 +38,7 @@ public class PlatformAdminController {
 	}
 
 	@PostMapping
-	@RequirePlatformPermission(Permission.PLATFORM_USER_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_ACCESS_MANAGE)
 	public ResponseEntity<CreatedAccount> add(@Valid @RequestBody AccountRequests.AddAdmin request,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		authService.confirmIdentity(principal, request.confirmation().password(), request.confirmation().mfaCode());
@@ -47,7 +47,7 @@ public class PlatformAdminController {
 	}
 
 	@PostMapping("/{userId}/remove")
-	@RequirePlatformPermission(Permission.PLATFORM_USER_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_ACCESS_MANAGE)
 	public AccountDetailResponse remove(@PathVariable("userId") UUID userId, @Valid @RequestBody AccountRequests.Confirm request,
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		authService.confirmIdentity(principal, request.confirmation().password(), request.confirmation().mfaCode());

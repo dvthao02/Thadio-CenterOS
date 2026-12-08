@@ -15,8 +15,17 @@ public class AccountRow {
 	private OffsetDateTime lastSignInAt;
 	private boolean hasMfa;
 	private boolean hasPlatformRole;
+	private boolean fullAdmin;
 	private int tenantCount;
 	private int activeSessionCount;
+
+	public boolean isFullAdmin() {
+		return fullAdmin;
+	}
+
+	public void setFullAdmin(boolean fullAdmin) {
+		this.fullAdmin = fullAdmin;
+	}
 
 	public UUID getId() {
 		return id;

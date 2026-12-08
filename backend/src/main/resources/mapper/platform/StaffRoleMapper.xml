@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...}. Không chọn mật khẩu, token hay bí mật MFA. -->
+<mapper namespace="com.classos.platform.role.StaffRoleMapper">
+
+	<sql id="roleColumns">
+		r.id, r.name, r.version,
+		(SELECT count(*) FROM platform.user_staff_roles a WHERE a.staff_role_id = r.id) AS member_count
+	</sql>
+
+	<select id="findRoles" resultType="com.classos.platform.role.StaffRoleRow">
+		SELECT <include refid="roleColumns"/>
+		FROM platform.staff_roles r
+		ORDER BY r.created_at, r.id
+	</select>
+
+	<select id="findRole" resultType="com.classos.platform.role.StaffRoleRow">
+		SELECT <include refid="roleColumns"/>
+		FROM platform.staff_roles r
+		WHERE r.id = #{id}
+	</select>
+
+	<select id="findPermissions" resultType="string">
+		SELECT permission_code
+		FROM platform.staff_role_permissions
+		WHERE staff_role_id = #{id}
+		ORDER BY permission_code
+	</select>
+
+	<insert id="insertRole">
+		INSERT INTO platform.staff_roles (id, name) VALUES (#{id}, #{name})
+	</insert>
+
+	<update id="updateRole">
+		UPDATE platform.staff_roles
+		SET name = #{name}, updated_at = now(), version = version + 1
+		WHERE id = #{id} AND version = #{version}
+	</update>
+
+	<insert id="insertPermission">
+		INSERT INTO platform.staff_role_permissions (staff_role_id, permission_code) VALUES (#{id}, #{permissionCode})
+	</insert>
+
+	<delete id="deletePermissions">
+		DELETE FROM platform.staff_role_permissions WHERE staff_role_id = #{id}
+	</delete>
+
+	<delete id="deleteRole">
+		DELETE FROM platform.staff_roles WHERE id = #{id}
+	</delete>
+
+	<sql id="staffColumns">
+		u.id AS user_id, u.display_name, u.email, u.phone_e164 AS phone, u.status,
+		EXISTS (SELECT 1 FROM platform.user_platform_roles p WHERE p.user_id = u.id) AS full_admin,
+		(SELECT count(*) FROM platform.memberships m WHERE m.user_id = u.id AND m.status = 'ACTIVE') AS tenant_count,
+		(SELECT string_agg(a.staff_role_id::text, ',' ORDER BY a.staff_role_id) FROM platform.user_staff_roles a WHERE a.user_id = u.id) AS role_ids
+	</sql>
+
+	<select id="findStaff" resultType="com.classos.platform.role.StaffRow">
+		SELECT <include refid="staffColumns"/>
+		FROM platform.users u
+		WHERE EXISTS (SELECT 1 FROM platform.user_platform_roles p WHERE p.user_id = u.id)
+		   OR EXISTS (SELECT 1 FROM platform.user_staff_roles a WHERE a.user_id = u.id)
+		ORDER BY u.display_name, u.id
+	</select>
+
+	<select id="findAccount" resultType="com.classos.platform.role.StaffRow">
+		SELECT <include refid="staffColumns"/>
+		FROM platform.users u
+		WHERE u.id = #{userId}
+	</select>
+
+	<insert id="insertAssignment">
+		INSERT INTO platform.user_staff_roles (user_id, staff_role_id) VALUES (#{userId}, #{roleId})
+	</insert>
+
+	<delete id="deleteAssignments">
+		DELETE FROM platform.user_staff_roles WHERE user_id = #{userId}
+	</delete>
+
+</mapper>

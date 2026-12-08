@@ -19,7 +19,7 @@ Cập nhật theo từng task backend. Nguồn chân lý là mã backend + test 
 | POST | `/login` | `{identifier, password, mfaCode?}` (email hoặc số điện thoại) → `{id, displayName, email, phone}` + cookie phiên; sai → 401 `INVALID_CREDENTIALS` (gộp mọi lý do). Tài khoản đã bật MFA: thiếu `mfaCode` → 401 `MFA_REQUIRED` (mật khẩu đúng; client hiện ô nhập mã rồi GỬI LẠI cả identifier + password + mfaCode); mã sai/đã dùng/hết hạn → 401 `INVALID_MFA_CODE` (tính vào bộ đếm khóa tạm như mật khẩu sai). `mfaCode` là mã TOTP 6 số HOẶC một mã khôi phục dạng `ABCDE-FGHIJ`. Quá `classos.security.login-rate-limit-per-minute` (mặc định 30) lần gọi/phút từ một IP → 429 `RATE_LIMITED` + header `Retry-After` (giây); client hiện thông báo chờ rồi thử lại |
 | POST | `/logout` | 204 |
 | GET | `/me` | `{id, displayName, email, phone}` |
-| GET | `/memberships` | `[{tenantId, slug, roles[], permissions[]}]` các tổ chức ACTIVE của tôi |
+| GET | `/memberships` | `[{tenantId, slug, roles[], customRoles[] (tên vai), permissions[]}]` các tổ chức ACTIVE của tôi |
 | POST | `/change-password` | `{currentPassword, newPassword}` → 204. Sai mật khẩu hiện tại → 400 (tính vào bộ đếm khóa tạm như đăng nhập sai); mật khẩu mới yếu hoặc trùng mật khẩu cũ → 400; thành công thu hồi MỌI phiên khác, giữ phiên hiện tại, có audit `user.password_changed` |
 | GET | `/platform-access` | `{permissions: ["platform.tenant.read", ...]}`; rỗng nếu không phải quản trị platform |
 | POST | `/password-link` | **Công khai** (vẫn cần CSRF, tính vào giới hạn theo IP). `{token, newPassword}` → 204: đặt mật khẩu mới, thu hồi MỌI phiên, xóa khóa tạm. Link sai, đã dùng, hết hạn hoặc bị thay → 410 `PASSWORD_LINK_INVALID`; mật khẩu yếu → 400 và link vẫn dùng được. Không tắt MFA. Audit `user.password_reset_by_link` |
@@ -44,7 +44,7 @@ Bắt buộc với quản trị platform: khi máy chủ cấu hình `classos.se
 - Chi tiết thêm `contactName, contactPhone, contactEmail, version` và `owners[].hasSignedIn`.
 - `PATCH /{id}` (`platform.tenant.manage`) body `{name, contactName?, contactPhone?, contactEmail?, version}`; thay toàn bộ (rỗng = xóa). Lệch phiên bản hoặc tổ chức đã lưu trữ → 409. `slug` không đổi được. Audit `tenant.updated` (không ghi giá trị liên hệ).
 
-**Link đặt mật khẩu (PA-02):** `POST /api/v1/platform/users/{userId}/password-link`, quyền `platform.user.manage` → 201 `{token, expiresAt}`, `Cache-Control: no-store`. Token chỉ trả đúng lần này (DB lưu SHA-256), dùng một lần, mặc định 24 giờ (`classos.security.password-link-lifetime`); cấp link mới thu hồi link cũ; tự đổi mật khẩu cũng thu hồi link. Tài khoản không tồn tại/không hoạt động → 404; tài khoản có quyền platform → 409. Audit `user.password_link_issued`. Frontend ghép link `https://center.<miền>/activate#token=…` (token sau `#` nên không gửi lên máy chủ web).
+**Link đặt mật khẩu (PA-02):** `POST /api/v1/platform/users/{userId}/password-link`, quyền `platform.user.recover` → 201 `{token, expiresAt}`, `Cache-Control: no-store`. Token chỉ trả đúng lần này (DB lưu SHA-256), dùng một lần, mặc định 24 giờ (`classos.security.password-link-lifetime`); cấp link mới thu hồi link cũ; tự đổi mật khẩu cũng thu hồi link. Tài khoản không tồn tại/không hoạt động → 404; tài khoản có quyền platform → 409. Audit `user.password_link_issued`. Frontend ghép link `https://center.<miền>/activate#token=…` (token sau `#` nên không gửi lên máy chủ web).
 
 **Tài khoản (PA-04)**, `/api/v1/platform/users`, mọi endpoint cần `platform.user.manage`:
 
@@ -58,14 +58,14 @@ Bắt buộc với quản trị platform: khi máy chủ cấu hình `classos.se
 
 **Dashboard:** `GET /api/v1/platform/dashboard`, quyền `platform.tenant.read` → `{tenants: {active, provisioning, failed, suspended, createdLast30Days}, subscriptions: {trial, active, expiring, expired}, upcoming: [mục như "Đăng ký gói", tối đa 5, còn hiệu lực, hết sớm nhất]}`. Số thuê bao dùng cùng điều kiện với danh sách nên khớp khi bấm vào.
 
-**Hệ thống (PA-07)**, `/api/v1/platform/system`, quyền `platform.tenant.read`, chỉ đọc, không trả tên schema:
+**Hệ thống (PA-07)**, `/api/v1/platform/system`, quyền `platform.system.read`, chỉ đọc, không trả tên schema:
 
 - `GET /health` → `{worker: {startedAt, lastSeenAt, isAlive} | null, jobs: {pending, running, failed}}`. `isAlive`: có nhịp trong 2 phút qua; `failed`: số trung tâm đang `FAILED`.
 - `GET /jobs?page&size` → trang `{tenantId, tenantName, slug, tenantStatus, status, attempts, errorCode, createdAt, finishedAt}`: lần tạo database gần nhất của mỗi trung tâm chưa lưu trữ; lỗi, đang làm, đang chờ xếp trước.
 - `GET /databases?page&size` → `{latestVersion, problemCount, tenants: trang {tenantId, tenantName, slug, tenantStatus, version, errorCode, state, checkedAt}}` cho trung tâm `ACTIVE`/`SUSPENDED`; `state=CURRENT|MISMATCH|ERROR|UNKNOWN`, có vấn đề xếp trước.
 - `POST /api/v1/platform/tenants/{id}/reactivate` trả 409 khi database của trung tâm không ở `CURRENT`.
 
-**Phân quyền:** `GET /api/v1/platform/roles`, quyền `platform.tenant.read`, chỉ đọc → `{roles: [{code, scope, dataScope, permissions[]}], permissions: [{code, scope}]}`. Trong cổng tổ chức, phạm vi dữ liệu của mỗi request chỉ lấy từ các vai cấp đúng quyền của endpoint (ADR-022).
+**Phân quyền:** xem mục "Hai bảng phân quyền" ở cuối tài liệu. Trong cổng tổ chức, phạm vi dữ liệu của mỗi request chỉ lấy từ các vai cấp đúng quyền của endpoint (ADR-022).
 
 **Nhật ký (PA-05):** `GET /api/v1/platform/audit-events`, quyền `platform.audit.read`. Chỉ có GET.
 
@@ -116,7 +116,7 @@ Thu tiền (TASK-022): phiếu thu nội bộ, KHÔNG phải hóa đơn điện 
 
 Báo cáo (TASK-023): `collections` và `attendance` bắt buộc `from`,`to` (YYYY-MM-DD, tối đa 366 ngày, 400 nếu thiếu/ngược). `collections` nhóm theo THÁNG của ngày thu, chỉ phiếu chưa hủy, có `totals` (month `TOTAL`). `attendance` chỉ đếm buổi đã chốt, theo ngày học (Asia/Ho_Chi_Minh). CSV: `text/csv; charset=UTF-8` có BOM, `Content-Disposition: attachment`, `Cache-Control: no-store`, tiêu đề cột tiếng Việt, tối đa 10.000 dòng (400 nếu vượt, hãy lọc), mọi ô văn bản bắt đầu bằng `= + - @` được thêm dấu nháy đơn để Excel không chạy như công thức; mỗi lần xuất ghi audit `report.exported`. Frontend tải CSV bằng `fetch` kèm cookie rồi tạo Blob (không mở bằng thẻ `<a href>` trực tiếp nếu cần CSRF/xử lý lỗi JSON).
 
-## Tài khoản người giám hộ (TASK-024, quyền `guardian.manage`: OWNER, MANAGER)
+## Tài khoản người giám hộ (TASK-024; đọc cần `guardian.read`, ghi cần `guardian.manage`; mặc định OWNER, MANAGER)
 | Method | Đường dẫn | Ghi chú |
 |---|---|---|
 | GET | `/guardians/{id}/account` | `{guardianId, linked, userId, displayName, email, phone, createdAccount}`; chưa có tài khoản → `linked:false`, các trường còn lại null |
@@ -185,17 +185,17 @@ Hạn mức học viên: thêm học viên (`POST /students`), khôi phục họ
 
 | Method | Đường dẫn | Quyền | Ghi chú |
 |---|---|---|---|
-| GET | `/payments?tenantId=&month=yyyy-MM&page=&size=` | `platform.billing.manage` | `{items[], page, size, totalItems, totalAmount}`; `totalAmount` chỉ tính khoản còn hiệu lực. Số tiền là chuỗi số nguyên đồng |
-| GET | `/tenants/{id}/payments/preview?planCode=&months=` | `platform.billing.manage` | Ngày hết hạn mới, giá niêm yết, có giữ được ngày còn lại không |
-| POST | `/tenants/{id}/payments` | `platform.billing.manage` | Header `Idempotency-Key`. `{planCode, months 1-36, amount, method CASH|BANK_TRANSFER, receivedOn?, note?}`. Ghi khoản thu và gia hạn trong một transaction. 201 mới, 200 gửi lại, 409 khóa dùng cho nội dung khác hoặc trung tâm đã lưu trữ |
-| POST | `/payments/{id}/void` | `platform.billing.manage` | `{reason: WRONG_AMOUNT|WRONG_CENTER|DUPLICATE|REFUNDED|OTHER}` → `{payment, subscriptionRestored}`. Không xóa. 409 nếu đã hủy hoặc có khoản mới hơn nối tiếp lên nó |
+| GET | `/payments?tenantId=&month=yyyy-MM&page=&size=` | `platform.billing.read` | `{items[], page, size, totalItems, totalAmount}`; `totalAmount` chỉ tính khoản còn hiệu lực. Số tiền là chuỗi số nguyên đồng |
+| GET | `/tenants/{id}/payments/preview?planCode=&months=` | `platform.billing.record` | Ngày hết hạn mới, giá niêm yết, có giữ được ngày còn lại không |
+| POST | `/tenants/{id}/payments` | `platform.billing.record` | Header `Idempotency-Key`. `{planCode, months 1-36, amount, method CASH|BANK_TRANSFER, receivedOn?, note?}`. Ghi khoản thu và gia hạn trong một transaction. 201 mới, 200 gửi lại, 409 khóa dùng cho nội dung khác hoặc trung tâm đã lưu trữ |
+| POST | `/payments/{id}/void` | `platform.billing.void` | `{reason: WRONG_AMOUNT|WRONG_CENTER|DUPLICATE|REFUNDED|OTHER}` → `{payment, subscriptionRestored}`. Không xóa. 409 nếu đã hủy hoặc có khoản mới hơn nối tiếp lên nó |
 | GET | `/settings` | `platform.tenant.read` | `{trialDays, trialPlanCode, expiringDays, version}` |
 | PUT | `/settings` | `platform.settings.manage` | Dùng thử 1-90 ngày, gói có thu phí; mốc sắp hết hạn 1-60. 409 khi `version` cũ |
 | PUT | `/plans/{code}` | `platform.settings.manage` | `{studentLimit|null, monthlyPrice, version, name?, isActive?}`. Hạn mức áp dụng ngay; gói FREE giá phải bằng 0. Không ngừng bán được gói FREE và gói đang dùng thử |
 | POST | `/plans` | `platform.settings.manage` | `{code, name, studentLimit|null, monthlyPrice > 0}` → 201; 409 trùng mã. Không xóa gói |
-| GET | `/backups?page=&size=` | `platform.backup.manage` | Lịch sử, `lastSuccessAt`, `stale` (quá 24 giờ), `workerAlive`. Chỉ có tên tệp |
+| GET | `/backups?page=&size=` | `platform.backup.read` | Lịch sử, `lastSuccessAt`, `stale` (quá 24 giờ), `workerAlive`. Chỉ có tên tệp |
 | POST | `/backups` | `platform.backup.manage` | Ghi yêu cầu cho worker; 409 nếu đang có yêu cầu chờ/chạy. Không có endpoint tải hay khôi phục |
-| GET | `/support-cases?status=&tenantId=` và `/support-cases/{id}` | `platform.support.manage` | Việc chưa xong lên trước |
+| GET | `/support-cases?status=&tenantId=` và `/support-cases/{id}` | `platform.support.read` | Việc chưa xong lên trước |
 | POST | `/support-cases`, `/support-cases/{id}/notes` | `platform.support.manage` | Ghi chú chỉ thêm |
 | PATCH | `/support-cases/{id}` | `platform.support.manage` | `{status: OPEN|IN_PROGRESS|DONE, version}` |
 
@@ -205,16 +205,16 @@ Hạn mức học viên: thêm học viên (`POST /students`), khôi phục họ
 
 | Method | Đường dẫn | Quyền | Ghi chú |
 |---|---|---|---|
-| GET | `/tenants/{id}/fee-reminder?planCode=&months=` | `platform.billing.manage` | Tin nhắc phí và `qrSvg` (VietQR; null khi chưa khai tài khoản nhận). Không gửi tin tự động |
-| GET | `/revenue?months=1..36` | `platform.billing.manage` | `{totalAmount, payments, months[], plans[]}`; tháng không thu vẫn có dòng 0 |
+| GET | `/tenants/{id}/fee-reminder?planCode=&months=` | `platform.billing.read` | Tin nhắc phí và `qrSvg` (VietQR; null khi chưa khai tài khoản nhận). Không gửi tin tự động |
+| GET | `/revenue?months=1..36` | `platform.billing.read` | `{totalAmount, payments, months[], plans[]}`; tháng không thu vẫn có dòng 0 |
 | PUT | `/settings/bank-account` | `platform.settings.manage` | `{bankBin, bankName, accountNumber, accountName, version}`; `version` dùng chung với `/settings` |
 | POST | `/users` | `platform.user.manage` | `{identifier, displayName}` → 201 `{account, passwordLink}`, `no-store` |
-| POST | `/admins` | `platform.user.manage` | `{identifier, displayName?, confirmation}`; chỉ tài khoản mới hoặc không thuộc trung tâm nào |
-| POST | `/admins/{userId}/remove` | `platform.user.manage` | `{confirmation}`; không gỡ chính mình; thu hồi phiên |
-| POST | `/tenants/{id}/owners` | `platform.tenant.manage` | `{identifier, displayName?, confirmation}` → `{tenant, passwordLink}`; trung tâm lưu trữ bị từ chối |
-| POST | `/tenants/{id}/owners/{userId}/remove` | `platform.tenant.manage` | `{confirmation}`; giữ ít nhất một chủ |
-| GET | `/errors?status=&source=&q=&page=&size=` | `platform.diagnostics.manage` | `q` 32 ký tự hex được hiểu là traceId |
-| GET | `/errors/{id}` | `platform.diagnostics.manage` | Nhóm lỗi và các lần xảy ra gần nhất |
+| POST | `/admins` | `platform.access.manage` | `{identifier, displayName?, confirmation}`; chỉ tài khoản mới hoặc không thuộc trung tâm nào |
+| POST | `/admins/{userId}/remove` | `platform.access.manage` | `{confirmation}`; không gỡ chính mình; thu hồi phiên |
+| POST | `/tenants/{id}/owners` | `platform.owner.manage` | `{identifier, displayName?, confirmation}` → `{tenant, passwordLink}`; trung tâm lưu trữ bị từ chối |
+| POST | `/tenants/{id}/owners/{userId}/remove` | `platform.owner.manage` | `{confirmation}`; giữ ít nhất một chủ |
+| GET | `/errors?status=&source=&q=&page=&size=` | `platform.diagnostics.read` | `q` 32 ký tự hex được hiểu là traceId |
+| GET | `/errors/{id}` | `platform.diagnostics.read` | Nhóm lỗi và các lần xảy ra gần nhất |
 | POST | `/errors/{id}/status` | `platform.diagnostics.manage` | `{status: OPEN|RESOLVED|IGNORED}`; lỗi đã xử lý mà tái diễn sẽ mở lại |
 
 `POST /api/v1/client-errors` (mọi tài khoản đã đăng nhập, cần CSRF): `{type?, message, stack?, path?, traceId?}` → 204; quá 10 lần/phút bị bỏ qua.
@@ -226,22 +226,22 @@ Danh sách thuê bao nay trả thêm `planCode`; `/settings` trả thêm bốn t
 | Method | Đường dẫn | Quyền | Ghi chú |
 |---|---|---|---|
 | GET | `/tenants/{id}/usage` | `platform.tenant.read` | `{activeStudents|null, studentLimit|null, planName, activeMembers, lastSignInAt|null}`; chỉ con số. `activeStudents` null khi trung tâm không hoạt động hoặc không đọc được |
-| GET | `/tenants/{id}/care-notes` | `platform.support.manage` | 100 ghi chú mới nhất |
+| GET | `/tenants/{id}/care-notes` | `platform.support.read` | 100 ghi chú mới nhất |
 | POST | `/tenants/{id}/care-notes` | `platform.support.manage` | `{body, followUpOn?}` → 201. Ngày hẹn từ hôm nay, trong 2 năm |
-| GET | `/care-notes/due` | `platform.support.manage` | `{items[≤20], total}`: lịch hẹn đã đến ngày, chưa làm, trừ trung tâm đã lưu trữ |
+| GET | `/care-notes/due` | `platform.support.read` | `{items[≤20], total}`: lịch hẹn đã đến ngày, chưa làm, trừ trung tâm đã lưu trữ |
 | POST | `/care-notes/{noteId}/done` | `platform.support.manage` | 409 nếu không có lịch hẹn đang chờ. Nội dung ghi chú không sửa, không xóa được |
 
 ## Phiếu thu, xuất CSV, thông báo (2026-12-08)
 
 | Method | Đường dẫn | Quyền | Ghi chú |
 |---|---|---|---|
-| GET | `/api/v1/platform/payments/{id}` | `platform.billing.manage` | Một khoản thu để in; có `code` (PT-xxxxxxxx) và `listAmount` (null với khoản cũ) |
-| GET | `/api/v1/platform/tenants/{id}/payments/preview?...&discountPercent=0..99` | `platform.billing.manage` | Thêm `listAmount`; `suggestedAmount` là giá sau giảm, làm tròn đến đồng |
-| GET | `/api/v1/platform/payments.csv?tenantId=&month=` | `platform.billing.manage` | UTF-8 có BOM, `no-store`, chống công thức; 400 khi quá 5000 dòng; audit `saas_payment.exported` |
+| GET | `/api/v1/platform/payments/{id}` | `platform.billing.read` | Một khoản thu để in; có `code` (PT-xxxxxxxx) và `listAmount` (null với khoản cũ) |
+| GET | `/api/v1/platform/tenants/{id}/payments/preview?...&discountPercent=0..99` | `platform.billing.record` | Thêm `listAmount`; `suggestedAmount` là giá sau giảm, làm tròn đến đồng |
+| GET | `/api/v1/platform/payments.csv?tenantId=&month=` | `platform.billing.read` | UTF-8 có BOM, `no-store`, chống công thức; 400 khi quá 5000 dòng; audit `saas_payment.exported` |
 | GET | `/api/v1/platform/subscriptions.csv?state=` | `platform.tenant.read` | Như trên, kèm người và số điện thoại liên hệ; audit `subscription.exported` |
-| GET | `/api/v1/platform/announcements?page=&size=` | `platform.support.manage` | `state`: SCHEDULED, ACTIVE, ENDED, STOPPED |
-| POST | `/api/v1/platform/announcements` | `platform.support.manage` | `{tenantId|null, audience STAFF|MANAGERS, level INFO|WARNING, title ≤150, body ≤1000, startsOn?, endsOn}` → 201 |
-| POST | `/api/v1/platform/announcements/{id}/stop` | `platform.support.manage` | 409 nếu đã gỡ. Không sửa, không xóa |
+| GET | `/api/v1/platform/announcements?page=&size=` | `platform.support.read` | `state`: SCHEDULED, ACTIVE, ENDED, STOPPED |
+| POST | `/api/v1/platform/announcements` | `platform.announcement.manage` | `{tenantId|null, audience STAFF|MANAGERS, level INFO|WARNING, title ≤150, body ≤1000, startsOn?, endsOn}` → 201 |
+| POST | `/api/v1/platform/announcements/{id}/stop` | `platform.announcement.manage` | 409 nếu đã gỡ. Không sửa, không xóa |
 | GET | `/api/v1/tenants/{tenantId}/announcements` | `branch.read` (mọi nhân sự, không gồm phụ huynh) | Tối đa 5 thông báo đang hiện `[{id, level, title, body, endsOn}]`; MANAGERS chỉ trả cho OWNER, MANAGER |
 
 ## Danh sách gộp cho Management Portal (2026-12-08, `/api/v1/tenants/{tenantId}`)
@@ -251,4 +251,31 @@ Chỉ đọc. Trường người gọi không được xem trả `null`. Giáo v
 | Phương thức | Đường dẫn | Quyền | Ghi chú |
 |---|---|---|---|
 | GET | `/classes/overview?status=&q=&page=&size=` | `class.read` | Mỗi lớp: `studentCount`, `teacherNames` (cần `teacher.read`), `nextSession`, `pendingSessionCount` và `oldestPendingSession` (buổi của ngày trước còn chưa chốt) |
-| GET | `/students/overview?status=&q=&classId=&hasDebt=&page=&size=` | `student.read` | `classes`, `guardian` (cần `guardian.manage`), `outstandingAmount` (cần `tuition.read`; `hasDebt=true` thiếu quyền → 403). `q` tìm tên, số học viên và số phụ huynh (khi có quyền) |
+| GET | `/students/overview?status=&q=&classId=&hasDebt=&page=&size=` | `student.read` | `classes`, `guardian` (cần `guardian.read`), `outstandingAmount` (cần `tuition.read`; `hasDebt=true` thiếu quyền → 403). `q` tìm tên, số học viên và số phụ huynh (khi có quyền) |
+
+## Hai bảng phân quyền (2026-12-08, ADR-028)
+
+Nhân viên ClassOS, tiền tố `/api/v1/platform/access`, quyền `platform.access.manage` (chỉ Toàn quyền). `confirmation` = `{password, mfaCode?}`.
+
+| Method | Đường dẫn | Ghi chú |
+|---|---|---|
+| GET | `` | `{items[{code, requires[]}], basePermission, roles[{id, name, permissions[], version, memberCount}], staff[{userId, displayName, email, phone, status, isFullAdmin, roleIds[]}]}` |
+| POST | `/roles` | `{name, confirmation}`; tối đa 20 vai; 409 trùng tên |
+| PUT | `/roles` | `{roles[{id, name, permissions[], version}], confirmation}`; lưu cả lô; 409 khi `version` cũ |
+| POST | `/roles/{id}/delete` | `{confirmation}`; 409 khi còn người giữ |
+| POST | `/staff` | `{identifier, displayName?, roleIds[], confirmation}` → 201 `{overview, passwordLink|null}`; 409 nếu đã là nhân viên hoặc đang thuộc một trung tâm |
+| PUT | `/staff/{userId}` | `{roleIds[], confirmation}`; rỗng = gỡ và đăng xuất |
+
+Trung tâm, tiền tố `/api/v1/tenants/{tenantId}/roles`, quyền `membership.manage` (chỉ Chủ). Mọi lời gọi trả cả bảng `{roles[{key, name|null, isSystem, isLocked, dataScope, permissions[], defaultPermissions[], version, memberCount}], organizationItems[], assignedClassItems[]}`.
+
+| Method | Đường dẫn | Ghi chú |
+|---|---|---|
+| GET | `` | Thứ tự: OWNER, MANAGER, TEACHER, ACCOUNTANT, vai tự thêm |
+| PUT | `/system/{MANAGER\|TEACHER\|ACCOUNTANT}` | `{permissions[], version}`; gửi đúng bộ mặc định = khôi phục |
+| POST | `` | `{name, dataScope: ORGANIZATION|ASSIGNED_CLASSES}`; tối đa 20 |
+| PUT | `/{roleId}` | `{name, permissions[], version}`; phạm vi không đổi được |
+| POST | `/{roleId}/delete` | 409 khi còn người giữ |
+
+Nhân sự: `POST /members` và `PUT /members/{userId}/roles` nhận thêm `customRoleIds[]`; mục thành viên trả thêm `customRoles[{id, name, dataScope}]`. `teacherId` hợp lệ với TEACHER hoặc vai tự thêm phạm vi lớp được giao.
+
+Quyền platform đổi so với các mục ở trên: thuê bao `platform.subscription.manage`; xem tài khoản `platform.user.read`; cấp link và gỡ MFA `platform.user.recover`; thêm gỡ quản trị `platform.access.manage`.

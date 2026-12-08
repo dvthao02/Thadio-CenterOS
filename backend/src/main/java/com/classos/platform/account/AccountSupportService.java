@@ -76,10 +76,7 @@ class AccountSupportService {
 
 	@Transactional(transactionManager = "platformTransactionManager")
 	AccountDetailResponse disable(UUID userId, UUID actorUserId, ReasonCode reason) {
-		AccountRow target = findOther(userId, actorUserId);
-		if (target.isHasPlatformRole() && !accountControl.lockActivePlatformAdmins().contains(actorUserId)) {
-			throw conflict("Tài khoản của bạn không còn là quản trị đang hoạt động.");
-		}
+		requireFullAdminForStaff(findOther(userId, actorUserId), actorUserId);
 		if (!accountControl.disable(userId, reason)) {
 			throw conflict("Tài khoản đã bị khóa từ trước.");
 		}
@@ -88,7 +85,7 @@ class AccountSupportService {
 
 	@Transactional(transactionManager = "platformTransactionManager")
 	AccountDetailResponse enable(UUID userId, UUID actorUserId, ReasonCode reason) {
-		findOther(userId, actorUserId);
+		requireFullAdminForStaff(findOther(userId, actorUserId), actorUserId);
 		if (!accountControl.enable(userId, reason)) {
 			throw conflict("Tài khoản đang hoạt động, không cần mở.");
 		}
@@ -97,7 +94,7 @@ class AccountSupportService {
 
 	@Transactional(transactionManager = "platformTransactionManager")
 	AccountDetailResponse revokeSessions(UUID userId, UUID actorUserId, ReasonCode reason) {
-		findOther(userId, actorUserId);
+		requireFullAdminForStaff(findOther(userId, actorUserId), actorUserId);
 		accountControl.revokeSessions(userId, reason);
 		return get(userId, actorUserId);
 	}
@@ -137,7 +134,7 @@ class AccountSupportService {
 		var existing = userService.findActiveByIdentifier(identifier);
 		if (existing.isPresent()) {
 			AccountRow account = find(existing.get().getId());
-			if (account.isHasPlatformRole()) {
+			if (account.isFullAdmin()) {
 				throw conflict("Tài khoản này đã là quản trị.");
 			}
 			if (account.getTenantCount() > 0) {
@@ -167,6 +164,13 @@ class AccountSupportService {
 		}
 		accountControl.revokeSessions(userId, ReasonCode.OTHER);
 		return get(userId, actorUserId);
+	}
+
+	/** Nhân viên ClassOS (mọi vai) chỉ bị khóa, mở, đăng xuất bởi người Toàn quyền: vai tự thêm không được đụng vào đồng nghiệp. */
+	private void requireFullAdminForStaff(AccountRow target, UUID actorUserId) {
+		if (target.isHasPlatformRole() && !accountControl.lockActivePlatformAdmins().contains(actorUserId)) {
+			throw conflict("Chỉ quản trị toàn quyền đang hoạt động mới thao tác được trên tài khoản nhân viên ClassOS.");
+		}
 	}
 
 	private User createUser(String identifier, String displayName) {

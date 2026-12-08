@@ -32,7 +32,7 @@ public class DiagnosticsController {
 	}
 
 	@GetMapping
-	@RequirePlatformPermission(Permission.PLATFORM_DIAGNOSTICS_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_DIAGNOSTICS_READ)
 	public PageResponse<DiagnosticsResponses.Item> list(@RequestParam(name = "status", required = false) ErrorStatus status,
 			@RequestParam(name = "source", required = false) ErrorSource source,
 			@RequestParam(name = "q", required = false) String query,
@@ -42,7 +42,7 @@ public class DiagnosticsController {
 	}
 
 	@GetMapping("/{id}")
-	@RequirePlatformPermission(Permission.PLATFORM_DIAGNOSTICS_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_DIAGNOSTICS_READ)
 	public DiagnosticsResponses.Detail detail(@PathVariable("id") UUID id) {
 		return service.detail(id);
 	}

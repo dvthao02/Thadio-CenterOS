@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
 import { getSchemaOverview } from "@/services/system-service";
-import { PLATFORM_TENANT_READ } from "@/types/auth";
+import { PLATFORM_SYSTEM_READ } from "@/types/auth";
 import type { SchemaOverview, SchemaState } from "@/types/system";
 
 import { usePlatformPermission } from "./platform-access";
@@ -32,7 +32,7 @@ const STATE_TONES: Record<SchemaState, BadgeTone> = {
 };
 
 export function DatabaseStatus() {
-  const canView = usePlatformPermission(PLATFORM_TENANT_READ);
+  const canView = usePlatformPermission(PLATFORM_SYSTEM_READ);
   const [overview, setOverview] = useState<SchemaOverview>();
   const [page, setPage] = useState(0);
   const [error, setError] = useState<unknown>();

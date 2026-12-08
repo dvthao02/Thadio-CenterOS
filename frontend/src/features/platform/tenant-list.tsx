@@ -18,7 +18,7 @@ import { formatDate, formatDateTime } from "@/lib/utils";
 import { getPlatformDashboard } from "@/services/dashboard-service";
 import { changeTenantStatus, downloadCentersCsv, listTenants } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
+import { PLATFORM_BILLING_RECORD, PLATFORM_TENANT_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
 import { TENANT_STATUSES, type ReasonCode, type TenantListItem, type TenantSort, type TenantStatus } from "@/types/tenant";
 
 import { BillingDialog } from "./billing-dialogs";
@@ -54,7 +54,7 @@ export function TenantList({ initialStatus = "" }: { initialStatus?: TenantStatu
   const [viewing, setViewing] = useState<TenantListItem>();
   const [paying, setPaying] = useState<TenantListItem>();
   const notify = useToast();
-  const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
+  const canBill = usePlatformPermission(PLATFORM_BILLING_RECORD);
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);

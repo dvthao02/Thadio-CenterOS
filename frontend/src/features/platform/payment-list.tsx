@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDate, formatDateTime, formatVndAmount } from "@/lib/utils";
 import { downloadPaymentsCsv, listSaasPayments, voidSaasPayment } from "@/services/payment-service";
-import { PLATFORM_BILLING_MANAGE } from "@/types/auth";
+import { PLATFORM_BILLING_READ, PLATFORM_BILLING_VOID } from "@/types/auth";
 import type { PaymentVoidReason, SaasPayment, SaasPaymentPage } from "@/types/payment";
 
 import { ExportButton } from "./export-button";
@@ -32,7 +32,8 @@ const VOID_REASONS: Record<PaymentVoidReason, string> = {
 
 /** `embedded` = nằm trong hồ sơ trung tâm: không có tiêu đề trang và liên kết "xem tất cả" riêng. */
 export function PaymentList({ tenantId, embedded = false }: { tenantId?: string; embedded?: boolean }) {
-  const canView = usePlatformPermission(PLATFORM_BILLING_MANAGE);
+  const canView = usePlatformPermission(PLATFORM_BILLING_READ);
+  const canVoid = usePlatformPermission(PLATFORM_BILLING_VOID);
   const [month, setMonth] = useState("");
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<SaasPaymentPage>();
@@ -161,9 +162,9 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
                       <Link className="ui-link mr-3" href={`/platform/payments/${item.id}`} aria-label={`Phiếu thu ${item.code}`}>Phiếu thu</Link>
                       {item.status === "VOIDED" ? (
                         <><Badge tone="danger">Đã hủy</Badge><span className="block text-muted">{item.voidReason ? VOID_REASONS[item.voidReason] : ""}</span></>
-                      ) : (
+                      ) : canVoid ? (
                         <Button variant="secondary" size="sm" onClick={() => { setVoiding(item); setVoidError(undefined); setNotice(undefined); }}>Hủy khoản này</Button>
-                      )}
+                      ) : null}
                     </td>
                   </tr>
                 ))}

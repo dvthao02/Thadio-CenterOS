@@ -78,7 +78,7 @@ public class OverviewService {
 			return new PageResponse<>(List.of(), page, size, 0);
 		}
 		StudentFilter filter = new StudentFilter(status, pattern, classId, onlyDebtors, visibility.assignedUserId(),
-				access.permissions().contains(Permission.GUARDIAN_MANAGE), withDebt);
+				access.permissions().contains(Permission.GUARDIAN_READ), withDebt);
 		List<StudentOverviewRow> rows = mapper.students(filter, size, Paging.offset(page, size));
 		Map<UUID, List<NamedLink>> classes = rows.isEmpty() ? Map.of()
 				: byOwner(mapper.classesOf(rows.stream().map(StudentOverviewRow::getId).toList(), visibility.assignedUserId()));

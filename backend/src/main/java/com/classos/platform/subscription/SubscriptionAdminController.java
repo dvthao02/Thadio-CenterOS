@@ -62,13 +62,13 @@ public class SubscriptionAdminController {
 	}
 
 	@PutMapping("/tenants/{id}/subscription")
-	@RequirePlatformPermission(Permission.PLATFORM_TENANT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_SUBSCRIPTION_MANAGE)
 	public SubscriptionView set(@PathVariable("id") UUID id, @Valid @RequestBody SubscriptionRequest request) {
 		return service.set(id, request);
 	}
 
 	@PostMapping("/tenants/{id}/subscription/cancel")
-	@RequirePlatformPermission(Permission.PLATFORM_TENANT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_SUBSCRIPTION_MANAGE)
 	public SubscriptionView cancel(@PathVariable("id") UUID id) {
 		return service.cancel(id);
 	}

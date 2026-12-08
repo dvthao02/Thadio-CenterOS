@@ -69,7 +69,7 @@ export function StudentList() {
 
   const can = (permission: string) => membership?.permissions.includes(permission) ?? false;
   const showDebt = can("tuition.read");
-  const showGuardian = can("guardian.manage");
+  const showGuardian = can("guardian.read");
   const tabs: Array<{ id: Filter; label: string }> = [
     { id: "ACTIVE", label: "Đang học" },
     ...(showDebt ? [{ id: "DEBT" as const, label: "Còn nợ học phí" }] : []),

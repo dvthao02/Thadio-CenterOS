@@ -14,7 +14,7 @@ vi.mock("./platform-access", () => ({ usePlatformPermission: () => true }));
 
 const account: AccountDetail = {
   id: "u-1", displayName: "Cô Mai", email: "mai@example.test", phone: null, status: "ACTIVE",
-  createdAt: "2030-01-01T00:00:00Z", lastSignInAt: null, hasMfa: true, hasPlatformRole: false,
+  createdAt: "2030-01-01T00:00:00Z", lastSignInAt: null, hasMfa: true, hasPlatformRole: false, isFullAdmin: false,
   isCurrentUser: false, activeSessionCount: 2,
   memberships: [{ tenantId: "t-1", tenantName: "Lớp mẫu", slug: "lop-mau", status: "ACTIVE", roles: ["OWNER"] }],
 };

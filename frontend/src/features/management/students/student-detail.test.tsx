@@ -15,7 +15,7 @@ vi.mock("@/hooks/use-selected-membership", () => ({ useSelectedMembership: () =>
 vi.mock("./student-check-in-card", () => ({ StudentCheckInCard: () => null }));
 
 const student = { id: "st1", fullName: "Nam", birthDate: null, phone: null, email: null, note: null, status: "ACTIVE", version: 0 };
-const manager = { permissions: ["student.read", "student.update", "guardian.manage"] };
+const manager = { permissions: ["student.read", "student.update", "guardian.read", "guardian.manage"] };
 
 describe("StudentDetail", () => {
   beforeEach(() => {

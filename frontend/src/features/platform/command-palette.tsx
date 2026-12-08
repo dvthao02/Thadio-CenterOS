@@ -7,7 +7,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { Dialog } from "@/components/ui/dialog";
 import { listAccounts } from "@/services/account-service";
 import { listTenants } from "@/services/tenant-service";
-import { PLATFORM_TENANT_READ, PLATFORM_USER_MANAGE } from "@/types/auth";
+import { PLATFORM_TENANT_READ, PLATFORM_USER_READ } from "@/types/auth";
 
 import { usePlatformPermission } from "./platform-access";
 
@@ -47,7 +47,7 @@ export function CommandPalette({ pages }: { pages: { href: string; label: string
 function Search({ pages, onClose }: { pages: { href: string; label: string }[]; onClose: () => void }) {
   const router = useRouter();
   const canSeeCenters = usePlatformPermission(PLATFORM_TENANT_READ);
-  const canSeeAccounts = usePlatformPermission(PLATFORM_USER_MANAGE);
+  const canSeeAccounts = usePlatformPermission(PLATFORM_USER_READ);
   const [query, setQuery] = useState("");
   const [remote, setRemote] = useState<{ query: string; results: Result[] }>();
   const [error, setError] = useState<unknown>();

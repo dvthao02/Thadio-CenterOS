@@ -78,4 +78,30 @@
 		WHERE membership_id = #{membershipId}
 	</delete>
 
+	<select id="findMemberCustomRoles" resultType="com.classos.identity.membership.MemberCustomRoleRow">
+		SELECT m.user_id, r.id AS role_id, r.name, r.data_scope
+		FROM platform.membership_tenant_roles a
+		JOIN platform.memberships m ON m.id = a.membership_id
+		JOIN platform.tenant_roles r ON r.id = a.tenant_role_id
+		WHERE a.tenant_id = #{tenantId}
+		ORDER BY r.name, r.id
+	</select>
+
+	<select id="findCustomRoleIds" resultType="java.util.UUID">
+		SELECT tenant_role_id
+		FROM platform.membership_tenant_roles
+		WHERE membership_id = #{membershipId}
+		ORDER BY tenant_role_id
+	</select>
+
+	<insert id="insertCustomRole">
+		INSERT INTO platform.membership_tenant_roles (membership_id, tenant_id, tenant_role_id)
+		VALUES (#{membershipId}, #{tenantId}, #{roleId})
+	</insert>
+
+	<delete id="deleteCustomRoles">
+		DELETE FROM platform.membership_tenant_roles
+		WHERE membership_id = #{membershipId}
+	</delete>
+
 </mapper>

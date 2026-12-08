@@ -11,11 +11,15 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
+import { STAFF_ROLE_LABELS } from "@/features/management/staff/staff-presenter";
+import { TENANT_PERMISSION_GROUPS } from "@/lib/tenant-permission-labels";
 import { listAuditEvents } from "@/services/audit-service";
 import type { AuditCategory, AuditEntry } from "@/types/audit";
 import type { PageResponse } from "@/types/api";
+import type { StaffRole } from "@/types/staff";
 import { PLATFORM_AUDIT_READ } from "@/types/auth";
 
+import { PLATFORM_PERMISSION_GROUPS } from "./permission-labels";
 import { usePlatformPermission } from "./platform-access";
 
 const ACTIONS: Record<string, string> = {
@@ -43,6 +47,14 @@ const ACTIONS: Record<string, string> = {
   "support_case.status_changed": "Đổi trạng thái hỗ trợ",
   "care_note.created": "Ghi chú chăm sóc",
   "care_note.follow_up_done": "Làm xong lịch hẹn",
+  "staff_role.created": "Thêm vai nhân viên ClassOS",
+  "staff_role.updated": "Đổi quyền vai nhân viên ClassOS",
+  "staff_role.deleted": "Xóa vai nhân viên ClassOS",
+  "staff_role.assigned": "Gán vai nhân viên ClassOS",
+  "tenant_role.permissions_changed": "Đổi quyền vai trong trung tâm",
+  "tenant_role.created": "Thêm vai trong trung tâm",
+  "tenant_role.updated": "Sửa vai trong trung tâm",
+  "tenant_role.deleted": "Xóa vai trong trung tâm",
   "membership.granted": "Cấp quyền vào trung tâm",
   "membership.roles_changed": "Đổi vai trò",
   "membership.revoked": "Thu hồi quyền vào trung tâm",
@@ -79,7 +91,20 @@ function actorLabel(entry: AuditEntry): string {
   return isSignIn(entry.action) || entry.action === "user.password_reset_by_link" ? "Chưa đăng nhập" : "Hệ thống";
 }
 
+const PERMISSION_LABELS = new Map([...PLATFORM_PERMISSION_GROUPS, ...TENANT_PERMISSION_GROUPS].flatMap((group) => group.items));
+
+/** `+student.create,-payment.read` thành chữ đọc được. */
+function permissionChanges(value: string): string {
+  return value.split(",").filter(Boolean).map((part) => `${part[0] === "+" ? "Thêm" : "Bỏ"}: ${PERMISSION_LABELS.get(part.slice(1)) ?? part.slice(1)}`).join("; ");
+}
+
 function detail(entry: AuditEntry): string {
+  if (entry.action === "staff_role.updated" || entry.action === "tenant_role.updated") return permissionChanges(entry.newValue ?? "");
+  if (entry.action === "tenant_role.permissions_changed") {
+    return [STAFF_ROLE_LABELS[entry.oldValue as StaffRole] ?? entry.oldValue, permissionChanges(entry.newValue ?? "")].filter(Boolean).join(" · ");
+  }
+  // Giá trị là mã vai nội bộ, người đọc không dùng được.
+  if (entry.action === "staff_role.assigned" || entry.action.startsWith("tenant_role.")) return "";
   if (entry.action === "user.login_failed") return entry.newValue === "MFA" ? "Sai mã hai lớp" : "Sai mật khẩu";
   if (entry.action === "user.login_succeeded") return entry.newValue === "MFA" ? "Có xác thực hai lớp" : "";
   const change = [entry.oldValue, entry.newValue].filter(Boolean).join(" → ");

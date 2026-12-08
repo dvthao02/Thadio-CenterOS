@@ -13,7 +13,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { formatDate, formatVndAmount, isIntegerVndAmount, toLocalDateInput } from "@/lib/utils";
 import { previewSaasPayment, recordSaasPayment } from "@/services/payment-service";
 import { getTenant, getTenantSubscription, listSubscriptionPlans } from "@/services/tenant-service";
-import { PLATFORM_BILLING_MANAGE } from "@/types/auth";
+import { PLATFORM_BILLING_RECORD } from "@/types/auth";
 import type { PaymentMethod, SaasPayment, SaasPaymentPreview } from "@/types/payment";
 import type { SubscriptionPlan } from "@/types/tenant";
 
@@ -23,7 +23,7 @@ import { usePlatformPermission } from "./platform-access";
 
 /** Có `onSaved` = đang nằm trong ngăn trượt: bỏ tiêu đề trang, cha lo thông báo và đóng. */
 export function RecordPaymentForm({ tenantId, onSaved }: { tenantId?: string; onSaved?: (payment: SaasPayment) => void }) {
-  const canRecord = usePlatformPermission(PLATFORM_BILLING_MANAGE);
+  const canRecord = usePlatformPermission(PLATFORM_BILLING_RECORD);
   const [center, setCenter] = useState<Center>();
   const [plans, setPlans] = useState<SubscriptionPlan[]>();
   const [pickedPlan, setPickedPlan] = useState<string>();

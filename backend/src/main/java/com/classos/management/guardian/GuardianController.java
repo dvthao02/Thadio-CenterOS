@@ -38,7 +38,7 @@ public class GuardianController {
 	}
 
 	@GetMapping
-	@RequireTenantPermission(Permission.GUARDIAN_MANAGE)
+	@RequireTenantPermission(Permission.GUARDIAN_READ)
 	public PageResponse<GuardianResponse> list(@PathVariable("tenantId") UUID tenantId,
 			@RequestParam(name = "status", required = false) RecordStatus status,
 			@RequestParam(name = "q", required = false) String query,
@@ -48,7 +48,7 @@ public class GuardianController {
 	}
 
 	@GetMapping("/{id}")
-	@RequireTenantPermission(Permission.GUARDIAN_MANAGE)
+	@RequireTenantPermission(Permission.GUARDIAN_READ)
 	public GuardianResponse get(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
 		return service.get(CurrentAccess.get(), id);
 	}
@@ -82,7 +82,7 @@ public class GuardianController {
 
 	/** Tình trạng tài khoản Learning Portal của người giám hộ. */
 	@GetMapping("/{id}/account")
-	@RequireTenantPermission(Permission.GUARDIAN_MANAGE)
+	@RequireTenantPermission(Permission.GUARDIAN_READ)
 	public GuardianAccountResponse account(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
 		return accountService.get(CurrentAccess.get(), id);
 	}

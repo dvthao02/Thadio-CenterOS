@@ -14,7 +14,7 @@ import { formatDate, formatPhone } from "@/lib/utils";
 import { getPlatformDashboard } from "@/services/dashboard-service";
 import { downloadCentersCsv, getPlatformSettings, listSubscriptions } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
+import { PLATFORM_BILLING_READ, PLATFORM_SUBSCRIPTION_MANAGE, PLATFORM_TENANT_READ } from "@/types/auth";
 import type { PlatformDashboard } from "@/types/dashboard";
 import type { SubscriptionFilter, SubscriptionOverviewItem } from "@/types/tenant";
 
@@ -27,8 +27,8 @@ const withCount = (label: string, count: number | undefined) => (count === undef
 
 export function SubscriptionList({ initialState = "" }: { initialState?: SubscriptionFilter | "" }) {
   const canView = usePlatformPermission(PLATFORM_TENANT_READ);
-  const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
-  const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
+  const canBill = usePlatformPermission(PLATFORM_BILLING_READ);
+  const canManage = usePlatformPermission(PLATFORM_SUBSCRIPTION_MANAGE);
   const [state, setState] = useState<SubscriptionFilter | "">(initialState);
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<PageResponse<SubscriptionOverviewItem>>();

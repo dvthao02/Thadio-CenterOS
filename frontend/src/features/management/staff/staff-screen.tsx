@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs } from "@/components/ui/tabs";
 import { useSelectedMembership } from "@/hooks/use-selected-membership";
 import { getSelectedTenantId } from "@/lib/selected-organization";
 import {
@@ -21,25 +22,35 @@ import {
   updateStaffMemberRoles,
   updateStaffMemberTeacher,
 } from "@/services/staff-service";
+import { getCenterRoles } from "@/services/role-service";
+import type { CenterRole, CenterRoleTable } from "@/types/role";
 import type { StaffMember, StaffRole, Teacher } from "@/types/staff";
 
-import { getStaffActionMessage, STAFF_ROLES, STAFF_ROLE_LABELS, STAFF_STATUS_LABELS, TEACHER_STATUS_LABELS } from "./staff-presenter";
+import { RolePermissions } from "./role-permissions";
+import { getStaffActionMessage, roleName, STAFF_ROLES, STAFF_ROLE_LABELS, STAFF_STATUS_LABELS, TEACHER_STATUS_LABELS } from "./staff-presenter";
 
 /** Người giám hộ (role GUARDIAN) cũng là thành viên của tổ chức nhưng được quản lý ở trang học viên, không phải nhân sự. */
 function staffOnly(members: StaffMember[]): StaffMember[] {
-  return members.filter((member) => member.roles.some((role) => (role as string) !== "GUARDIAN"));
+  return members.filter((member) => member.customRoles.length > 0 || member.roles.some((role) => (role as string) !== "GUARDIAN"));
+}
+
+/** Ô tích dùng chung một danh sách khóa: mã vai có sẵn hoặc id vai tự thêm. Khi gửi thì tách hai loại. */
+function splitRoles(keys: string[]): { roles: StaffRole[]; customRoleIds: string[] } {
+  const isSystem = (key: string) => key === "GUARDIAN" || (STAFF_ROLES as string[]).includes(key);
+  return { roles: keys.filter(isSystem) as StaffRole[], customRoleIds: keys.filter((key) => !isSystem(key)) };
 }
 
 const selectClass = "w-full";
 
-function RoleCheckboxes({ idPrefix, value, onChange, disabled }: { idPrefix: string; value: StaffRole[]; onChange: (roles: StaffRole[]) => void; disabled?: boolean }) {
+function RoleCheckboxes({ idPrefix, value, customRoles, onChange, disabled }: { idPrefix: string; value: string[]; customRoles: CenterRole[]; onChange: (roles: string[]) => void; disabled?: boolean }) {
+  const options = [...STAFF_ROLES.map((role) => ({ key: role as string, label: STAFF_ROLE_LABELS[role] })), ...customRoles.map((role) => ({ key: role.key, label: roleName(role) }))];
   return (
     <fieldset className="flex flex-wrap gap-3" disabled={disabled}>
       <legend className="sr-only">Vai trò</legend>
-      {STAFF_ROLES.map((role) => (
-        <label key={role} htmlFor={`${idPrefix}-${role}`} className="inline-flex min-h-11 items-center gap-2 text-sm">
-          <input id={`${idPrefix}-${role}`} type="checkbox" className="h-5 w-5" checked={value.includes(role)} onChange={(event) => onChange(event.target.checked ? [...value, role] : value.filter((item) => item !== role))} />
-          {STAFF_ROLE_LABELS[role]}
+      {options.map(({ key, label }) => (
+        <label key={key} htmlFor={`${idPrefix}-${key}`} className="inline-flex min-h-11 items-center gap-2 text-sm">
+          <input id={`${idPrefix}-${key}`} type="checkbox" className="h-5 w-5" checked={value.includes(key)} onChange={(event) => onChange(event.target.checked ? [...value, key] : value.filter((item) => item !== key))} />
+          {label}
         </label>
       ))}
     </fieldset>
@@ -59,12 +70,15 @@ export function StaffScreen() {
   const [actionError, setActionError] = useState<string>();
   const [message, setMessage] = useState("");
   const [editing, setEditing] = useState<string>();
-  const [editRoles, setEditRoles] = useState<StaffRole[]>([]);
+  const [editRoles, setEditRoles] = useState<string[]>([]);
+  const [tab, setTab] = useState<"members" | "permissions">("members");
+  const [roleTable, setRoleTable] = useState<CenterRoleTable>();
+  const [roleError, setRoleError] = useState<unknown>();
   // Form thêm nhân sự. Mật khẩu chỉ nằm trong state của form và bị xóa ngay sau khi gửi.
   const [identifier, setIdentifier] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [initialPassword, setInitialPassword] = useState("");
-  const [roles, setRoles] = useState<StaffRole[]>(["TEACHER"]);
+  const [roles, setRoles] = useState<string[]>(["TEACHER"]);
   const [teacherId, setTeacherId] = useState("");
   const [teacherName, setTeacherName] = useState("");
   const [teacherPhone, setTeacherPhone] = useState("");
@@ -88,6 +102,16 @@ export function StaffScreen() {
     return () => clearTimeout(timer);
   }, [reload]);
 
+  // Tải lại sau mỗi thay đổi nhân sự để số người giữ từng vai luôn đúng.
+  useEffect(() => {
+    if (!canManageMembers || !tenantId) return;
+    getCenterRoles(tenantId).then(setRoleTable).catch(setRoleError);
+  }, [canManageMembers, tenantId, members]);
+
+  const customRoles = roleTable?.roles.filter((role) => !role.isSystem) ?? [];
+  /** Vai chỉ thấy lớp được giao cần gắn hồ sơ giáo viên để biết là lớp nào. */
+  const usesTeacherProfile = (keys: string[]) => keys.includes("TEACHER") || customRoles.some((role) => role.dataScope === "ASSIGNED_CLASSES" && keys.includes(role.key));
+
   async function run(action: () => Promise<unknown>, success: string): Promise<boolean> {
     setIsBusy(true); setActionError(undefined); setMessage("");
     try { await action(); await reload(tenantId); setMessage(success); return true; }
@@ -99,11 +123,13 @@ export function StaffScreen() {
     event.preventDefault();
     const ok = await run(async () => {
       let linkId = teacherId || undefined;
-      if (roles.includes("TEACHER") && !linkId && teacherName.trim()) {
+      if (usesTeacherProfile(roles) && !linkId && teacherName.trim()) {
         linkId = (await createTeacherProfile(tenantId, { fullName: teacherName.trim(), phone: teacherPhone.trim() || undefined })).id;
       }
+      const chosen = splitRoles(roles);
       await addStaffMember(tenantId, {
-        identifier: identifier.trim(), roles, teacherId: roles.includes("TEACHER") ? linkId : undefined,
+        identifier: identifier.trim(), roles: chosen.roles, customRoleIds: chosen.customRoleIds.length ? chosen.customRoleIds : undefined,
+        teacherId: usesTeacherProfile(roles) ? linkId : undefined,
         displayName: displayName.trim() || undefined, initialPassword: initialPassword || undefined,
       });
     }, "Đã thêm nhân sự. Hãy trao mật khẩu khởi tạo (nếu có) riêng cho họ và nhắc đổi ngay sau khi đăng nhập.");
@@ -125,6 +151,14 @@ export function StaffScreen() {
   return (
     <div className="space-y-3">
       <PageHeader title="Nhân sự" />
+      {canManageMembers ? <Tabs label="Nhân sự" items={[{ id: "members", label: "Nhân sự" }, { id: "permissions", label: "Phân quyền" }]} active={tab} onChange={setTab} /> : null}
+      {roleError ? <ErrorNotice error={roleError} /> : null}
+      {canManageMembers ? (
+        <div hidden={tab !== "permissions"}>
+          {roleTable ? <RolePermissions tenantId={tenantId} table={roleTable} onChanged={setRoleTable} /> : roleError ? null : <Spinner label="Đang tải phân quyền" />}
+        </div>
+      ) : null}
+      <div className="space-y-3" hidden={tab !== "members"}>
       <p className="text-muted">Thêm giáo viên, kế toán, quản lý và cấp quyền đăng nhập. Phụ huynh được cấp tài khoản ở trang chi tiết học viên.</p>
       {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
       {message ? <Alert tone="success">{message}</Alert> : null}
@@ -144,16 +178,16 @@ export function StaffScreen() {
                     <td data-label="Vai trò">
                       {editing === member.userId ? (
                         <div>
-                          <RoleCheckboxes idPrefix={`edit-${member.userId}`} value={editRoles} onChange={setEditRoles} disabled={isBusy} />
+                          <RoleCheckboxes idPrefix={`edit-${member.userId}`} value={editRoles} customRoles={customRoles} onChange={setEditRoles} disabled={isBusy} />
                           <div className="mt-2 flex gap-2">
-                            <Button disabled={isBusy || editRoles.length === 0} onClick={() => void run(() => updateStaffMemberRoles(tenantId, member.userId, editRoles), "Đã đổi vai trò.").then((ok) => ok && setEditing(undefined))}>Lưu vai trò</Button>
+                            <Button disabled={isBusy || editRoles.length === 0} onClick={() => void run(() => { const chosen = splitRoles(editRoles); return updateStaffMemberRoles(tenantId, member.userId, chosen.roles, chosen.customRoleIds); }, "Đã đổi vai trò.").then((ok) => ok && setEditing(undefined))}>Lưu vai trò</Button>
                             <Button variant="secondary" onClick={() => setEditing(undefined)}>Hủy</Button>
                           </div>
                         </div>
-                      ) : member.roles.map((role) => STAFF_ROLE_LABELS[role]).join(", ")}
+                      ) : [...member.roles.map((role) => STAFF_ROLE_LABELS[role]), ...member.customRoles.map((role) => role.name)].filter(Boolean).join(", ")}
                     </td>
                     <td data-label="Hồ sơ giáo viên">
-                      {member.status === "ACTIVE" && member.roles.includes("TEACHER") ? (
+                      {member.status === "ACTIVE" && (member.roles.includes("TEACHER") || member.customRoles.some((role) => role.dataScope === "ASSIGNED_CLASSES")) ? (
                         <select aria-label={`Hồ sơ giáo viên của ${member.displayName}`} className={selectClass} value={member.teacherId ?? ""} disabled={isBusy}
                           onChange={(event) => void run(() => updateStaffMemberTeacher(tenantId, member.userId, event.target.value || null), "Đã cập nhật liên kết hồ sơ giáo viên.")}>
                           <option value="">Chưa gắn</option>
@@ -164,7 +198,7 @@ export function StaffScreen() {
                     <td>
                       {member.status === "ACTIVE" && editing !== member.userId ? (
                         <div className="flex flex-wrap gap-2">
-                          <Button variant="secondary" disabled={isBusy} onClick={() => { setEditing(member.userId); setEditRoles(member.roles); }}>Đổi vai trò</Button>
+                          <Button variant="secondary" disabled={isBusy} onClick={() => { setEditing(member.userId); setEditRoles([...member.roles, ...member.customRoles.map((role) => role.id)]); }}>Đổi vai trò</Button>
                           <Button variant="danger" disabled={isBusy} onClick={() => { if (window.confirm(`Thu hồi quyền truy cập của ${member.displayName}?`)) void run(() => revokeStaffMember(tenantId, member.userId), "Đã thu hồi quyền truy cập."); }}>Thu hồi</Button>
                         </div>
                       ) : null}
@@ -181,8 +215,8 @@ export function StaffScreen() {
               <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-identifier">Email hoặc số điện thoại</label><Input id="staff-identifier" required value={identifier} onChange={(event) => setIdentifier(event.target.value)} /></div>
               <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-display-name">Tên hiển thị (nếu tạo tài khoản mới)</label><Input id="staff-display-name" maxLength={100} value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></div>
             </div>
-            <div><span className="mb-1 block text-sm font-semibold">Vai trò</span><RoleCheckboxes idPrefix="add" value={roles} onChange={setRoles} disabled={isBusy} /></div>
-            {roles.includes("TEACHER") ? (
+            <div><span className="mb-1 block text-sm font-semibold">Vai trò</span><RoleCheckboxes idPrefix="add" value={roles} customRoles={customRoles} onChange={setRoles} disabled={isBusy} /></div>
+            {usesTeacherProfile(roles) ? (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-teacher">Gắn hồ sơ giáo viên có sẵn</label>
                   <select id="staff-teacher" className={selectClass} value={teacherId} onChange={(event) => setTeacherId(event.target.value)}><option value="">Không / tạo mới bên dưới</option>{activeTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.fullName}</option>)}</select></div>
@@ -217,6 +251,7 @@ export function StaffScreen() {
           </form>
         </Card>
       ) : null}
+      </div>
     </div>
   );
 }

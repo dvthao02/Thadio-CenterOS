@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs, type TabItem } from "@/components/ui/tabs";
 import { getTenant } from "@/services/tenant-service";
-import { PLATFORM_AUDIT_READ, PLATFORM_BILLING_MANAGE, PLATFORM_SUPPORT_MANAGE, PLATFORM_TENANT_MANAGE } from "@/types/auth";
+import { PLATFORM_ANNOUNCEMENT_MANAGE, PLATFORM_AUDIT_READ, PLATFORM_BILLING_READ, PLATFORM_BILLING_RECORD, PLATFORM_SUBSCRIPTION_MANAGE, PLATFORM_SUPPORT_READ, PLATFORM_TENANT_MANAGE } from "@/types/auth";
 import type { TenantDetail } from "@/types/tenant";
 
 import { AuditLog } from "./audit-log";
@@ -38,8 +38,11 @@ export function TenantDetailView({ id, initialTab = "overview" }: { id: string; 
   // Đổi số này để các khối thuê bao và khoản thu tải lại sau khi ghi thu.
   const [billingRevision, setBillingRevision] = useState(0);
   const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
-  const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
-  const canCare = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
+  const canBill = usePlatformPermission(PLATFORM_BILLING_READ);
+  const canRecord = usePlatformPermission(PLATFORM_BILLING_RECORD);
+  const canSubscribe = usePlatformPermission(PLATFORM_SUBSCRIPTION_MANAGE);
+  const canCare = usePlatformPermission(PLATFORM_SUPPORT_READ);
+  const canAnnounce = usePlatformPermission(PLATFORM_ANNOUNCEMENT_MANAGE);
   const canAudit = usePlatformPermission(PLATFORM_AUDIT_READ);
 
   const load = useCallback(async () => {
@@ -97,11 +100,11 @@ export function TenantDetailView({ id, initialTab = "overview" }: { id: string; 
           <>
             {canBill && tenant.status !== "ARCHIVED" ? (
               <div className="flex flex-wrap gap-2">
-                <Button onClick={() => setTask("pay")}>Ghi thu và gia hạn</Button>
+                {canRecord ? <Button onClick={() => setTask("pay")}>Ghi thu và gia hạn</Button> : null}
                 <Button variant="secondary" onClick={() => setTask("remind")}>Nhắc phí</Button>
               </div>
             ) : null}
-            <SubscriptionPanel key={`subscription-${billingRevision}`} tenantId={tenant.id} canManage={canManage} />
+            <SubscriptionPanel key={`subscription-${billingRevision}`} tenantId={tenant.id} canManage={canSubscribe} />
             {canBill ? <PaymentList key={`payments-${billingRevision}`} tenantId={tenant.id} embedded /> : null}
           </>
         ) : null}
@@ -110,7 +113,7 @@ export function TenantDetailView({ id, initialTab = "overview" }: { id: string; 
 
         {active === "care" ? (
           <div className="grid items-start gap-3 lg:grid-cols-2">
-            {tenant.status !== "ARCHIVED" ? (
+            {canAnnounce && tenant.status !== "ARCHIVED" ? (
               <p className="text-sm lg:col-span-2"><Link className="ui-link" href={`/platform/announcements?tenant=${tenant.id}`}>Gửi thông báo đến trung tâm này</Link></p>
             ) : null}
             <CareNotes tenantId={tenant.id} />

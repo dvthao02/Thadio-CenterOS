@@ -33,20 +33,20 @@ public class AnnouncementAdminController {
 	}
 
 	@GetMapping
-	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_READ)
 	public PageResponse<AdminItem> list(@RequestParam(name = "page", defaultValue = "0") int page,
 			@RequestParam(name = "size", defaultValue = "20") int size) {
 		return service.list(page, size);
 	}
 
 	@PostMapping
-	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_ANNOUNCEMENT_MANAGE)
 	public ResponseEntity<AdminItem> publish(@Valid @RequestBody AnnouncementRequests.Publish request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(service.publish(request));
 	}
 
 	@PostMapping("/{id}/stop")
-	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_ANNOUNCEMENT_MANAGE)
 	public AdminItem stop(@PathVariable("id") UUID id) {
 		return service.stop(id);
 	}

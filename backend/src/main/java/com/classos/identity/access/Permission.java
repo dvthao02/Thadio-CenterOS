@@ -20,6 +20,7 @@ public enum Permission {
 	STUDENT_READ("student.read"),
 	STUDENT_CREATE("student.create"),
 	STUDENT_UPDATE("student.update"),
+	GUARDIAN_READ("guardian.read"),
 	GUARDIAN_MANAGE("guardian.manage"),
 	CLASS_READ("class.read"),
 	CLASS_MANAGE("class.manage"),
@@ -40,13 +41,26 @@ public enum Permission {
 
 	PLATFORM_TENANT_READ("platform.tenant.read"),
 	PLATFORM_TENANT_MANAGE("platform.tenant.manage"),
-	PLATFORM_USER_MANAGE("platform.user.manage"),
-	PLATFORM_AUDIT_READ("platform.audit.read"),
-	PLATFORM_BILLING_MANAGE("platform.billing.manage"),
+	PLATFORM_SUBSCRIPTION_MANAGE("platform.subscription.manage"),
+	PLATFORM_OWNER_MANAGE("platform.owner.manage"),
+	PLATFORM_BILLING_READ("platform.billing.read"),
+	PLATFORM_BILLING_RECORD("platform.billing.record"),
+	PLATFORM_BILLING_VOID("platform.billing.void"),
 	PLATFORM_SETTINGS_MANAGE("platform.settings.manage"),
-	PLATFORM_BACKUP_MANAGE("platform.backup.manage"),
+	PLATFORM_USER_READ("platform.user.read"),
+	PLATFORM_USER_MANAGE("platform.user.manage"),
+	PLATFORM_USER_RECOVER("platform.user.recover"),
+	PLATFORM_SUPPORT_READ("platform.support.read"),
 	PLATFORM_SUPPORT_MANAGE("platform.support.manage"),
-	PLATFORM_DIAGNOSTICS_MANAGE("platform.diagnostics.manage");
+	PLATFORM_ANNOUNCEMENT_MANAGE("platform.announcement.manage"),
+	PLATFORM_SYSTEM_READ("platform.system.read"),
+	PLATFORM_AUDIT_READ("platform.audit.read"),
+	PLATFORM_DIAGNOSTICS_READ("platform.diagnostics.read"),
+	PLATFORM_DIAGNOSTICS_MANAGE("platform.diagnostics.manage"),
+	PLATFORM_BACKUP_READ("platform.backup.read"),
+	PLATFORM_BACKUP_MANAGE("platform.backup.manage"),
+	/** Phân quyền cho nhân viên ClassOS và thêm, gỡ Toàn quyền. Chỉ vai Toàn quyền có. */
+	PLATFORM_ACCESS_MANAGE("platform.access.manage");
 
 	private static final Map<String, Permission> BY_CODE = Arrays.stream(values())
 			.collect(Collectors.toUnmodifiableMap(Permission::code, Function.identity()));

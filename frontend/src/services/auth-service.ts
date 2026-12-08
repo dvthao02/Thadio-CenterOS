@@ -53,8 +53,8 @@ export function disableMfa(password: string, code: string): Promise<void> {
 }
 
 /** Vai trò nhân viên = bất kỳ role nào ngoài GUARDIAN; người giám hộ chỉ vào Learning Portal. */
-function isStaff(membership: Membership): boolean {
-  return membership.roles.some((role) => role !== "GUARDIAN");
+export function isStaffMembership(membership: Membership): boolean {
+  return (membership.customRoles?.length ?? 0) > 0 || membership.roles.some((role) => role !== "GUARDIAN");
 }
 
 function isGuardian(membership: Membership): boolean {
@@ -70,7 +70,7 @@ export async function resolveLandingPath(memberships: Membership[], portal: Port
   const wants = (target: Portal) => portal === null || portal === target;
 
   if (wants("platform") && (await getPlatformPermissions()).includes(PLATFORM_TENANT_READ)) return PORTAL_HOME.platform;
-  if (wants("management") && memberships.some(isStaff)) return "/select-organization";
+  if (wants("management") && memberships.some(isStaffMembership)) return "/select-organization";
   if (wants("learning") && memberships.some(isGuardian)) return PORTAL_HOME.learning;
   throw new ApiError({ message: "Tài khoản không có quyền vào cổng này", status: 403, code: "PORTAL_ACCESS_DENIED" });
 }

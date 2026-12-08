@@ -124,7 +124,9 @@ class MembershipMigrationIT {
 	@Test
 	@DisplayName("Role tenant không đọc được membership, role hay permission")
 	void shouldDenyTenantRoleAccessToAccessTables() {
-		for (String table : new String[] { "memberships", "membership_roles", "roles", "permissions", "role_permissions", "user_platform_roles" }) {
+		for (String table : new String[] { "memberships", "membership_roles", "roles", "permissions", "role_permissions", "user_platform_roles",
+				"tenant_roles", "tenant_role_permissions", "tenant_role_changes", "membership_tenant_roles", "membership_grants",
+				"staff_roles", "staff_role_permissions", "user_staff_roles", "user_platform_grants" }) {
 			assertSqlState(TENANT_USER, TENANT_PW, "SELECT * FROM platform." + table, INSUFFICIENT_PRIVILEGE);
 		}
 	}

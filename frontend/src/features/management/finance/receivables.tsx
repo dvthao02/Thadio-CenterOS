@@ -97,7 +97,7 @@ export function Receivables() {
           {report.totalItems > report.items.length ? <p className="mt-2 text-sm text-muted">Đang hiện {report.items.length} học viên nợ nhiều nhất trong {report.totalItems}. Tải CSV để xem đủ.</p> : null}
         </>
       ) : null}
-      {reminding ? <ReminderDialog tenantId={tenantId} studentId={reminding.studentId} studentName={reminding.studentName} canSeeGuardians={can("guardian.manage")} onClose={() => setReminding(undefined)} /> : null}
+      {reminding ? <ReminderDialog tenantId={tenantId} studentId={reminding.studentId} studentName={reminding.studentName} canSeeGuardians={can("guardian.read")} onClose={() => setReminding(undefined)} /> : null}
     </div>
   );
 }

@@ -1,4 +1,6 @@
 import { ApiError } from "@/lib/api-error";
+import type { Membership } from "@/types/auth";
+import type { CenterRole, RoleDataScope } from "@/types/role";
 import type { StaffRole, StaffStatus, TeacherStatus } from "@/types/staff";
 
 export const STAFF_ROLES: StaffRole[] = ["OWNER", "MANAGER", "TEACHER", "ACCOUNTANT"];
@@ -9,6 +11,20 @@ export const STAFF_ROLE_LABELS: Record<StaffRole, string> = {
   TEACHER: "Giáo viên",
   ACCOUNTANT: "Kế toán",
 };
+
+export const ROLE_SCOPE_LABELS: Record<RoleDataScope, string> = {
+  ORGANIZATION: "Toàn trung tâm",
+  ASSIGNED_CLASSES: "Chỉ lớp được giao",
+};
+
+/** Tên cột/vai: vai có sẵn theo nhãn tiếng Việt, vai tự thêm theo tên chủ trung tâm đặt. */
+export function roleName(role: CenterRole): string {
+  return role.name ?? STAFF_ROLE_LABELS[role.key as StaffRole] ?? role.key;
+}
+
+export function membershipRoleLabel(membership: Pick<Membership, "roles" | "customRoles">): string {
+  return [...membership.roles.map((role) => STAFF_ROLE_LABELS[role as StaffRole] ?? (role === "GUARDIAN" ? "Phụ huynh" : role)), ...(membership.customRoles ?? [])].join(", ");
+}
 
 export const STAFF_STATUS_LABELS: Record<StaffStatus, string> = {
   ACTIVE: "Đang hoạt động",

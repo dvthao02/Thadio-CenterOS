@@ -64,6 +64,11 @@
   .ui-table tbody tr:hover { background: var(--ui-subtle); }
   .ui-table tfoot td { border-top: 2px solid var(--ui-border); background: var(--ui-subtle); font-weight: 600; }
   .ui-table .ui-num { text-align: right; font-variant-numeric: tabular-nums; }
+  /* Bảng phân quyền: cột tên quyền đứng yên khi cuộn ngang. */
+  .ui-table--matrix th:first-child { position: sticky; left: 0; z-index: 1; white-space: normal; }
+  .ui-table--matrix tbody th[scope="row"] { background: var(--ui-card); color: inherit; font-size: var(--ui-text-sm); }
+  .ui-table--matrix tbody tr.ui-matrix-group > * { background: var(--ui-subtle); font-weight: 600; }
+  @media (max-width: 680px) { .ui-table--matrix th:first-child { min-width: 10rem; max-width: 10rem; } }
   /* Điện thoại: mỗi dòng thành một khối, nhãn cột lấy từ data-label. */
   @media (max-width: 680px) {
     .ui-table--stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

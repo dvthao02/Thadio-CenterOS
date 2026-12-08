@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { useSelectedMembership } from "@/hooks/use-selected-membership";
 
 import { AnnouncementBanner } from "./announcements/announcement-banner";
-import { STAFF_ROLE_LABELS } from "./staff/staff-presenter";
+import { membershipRoleLabel } from "./staff/staff-presenter";
 import { SubscriptionBanner } from "./subscription/subscription-banner";
 
 const nav: Array<PortalNavItem & { permission?: string }> = [
@@ -31,7 +31,7 @@ const nav: Array<PortalNavItem & { permission?: string }> = [
 export function ManagementShell({ children }: { children: ReactNode }) {
   const { membership, isLoading } = useSelectedMembership();
   const items = isLoading || !membership ? nav : nav.filter((item) => !item.permission || membership.permissions.includes(item.permission));
-  const roleLabel = membership?.roles.map((role) => STAFF_ROLE_LABELS[role as keyof typeof STAFF_ROLE_LABELS] ?? role).join(", ");
+  const roleLabel = membership ? membershipRoleLabel(membership) : "";
   return (
     <PortalShell
       portalName="Management Portal"

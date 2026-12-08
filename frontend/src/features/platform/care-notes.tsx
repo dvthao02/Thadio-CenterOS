@@ -13,11 +13,15 @@ import { formatDate, formatDateTime, toLocalDateInput } from "@/lib/utils";
 import { addCareNote, completeFollowUp, listCareNotes } from "@/services/care-service";
 import type { CareNote } from "@/types/care";
 
+import { PLATFORM_SUPPORT_MANAGE } from "@/types/auth";
+
+import { usePlatformPermission } from "./platform-access";
 import { SUPPORT_PRIVACY_HINT } from "./support-list";
 
 /** Ghi chú chăm sóc của một trung tâm; ghi kèm ngày hẹn thì đến ngày sẽ hiện trên Dashboard. */
 export function CareNotes({ tenantId }: { tenantId: string }) {
   const notify = useToast();
+  const canWrite = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
   const [notes, setNotes] = useState<CareNote[]>();
   const [body, setBody] = useState("");
   const [followUpOn, setFollowUpOn] = useState("");
@@ -62,7 +66,7 @@ export function CareNotes({ tenantId }: { tenantId: string }) {
   return (
     <Card className="p-4">
       <h2>Chăm sóc</h2>
-      <form onSubmit={submit} className="mt-3" aria-label="Thêm ghi chú chăm sóc">
+      {canWrite ? <form onSubmit={submit} className="mt-3" aria-label="Thêm ghi chú chăm sóc">
         <label htmlFor="care-body" className="mb-1 block text-sm font-semibold">Ghi chú</label>
         <textarea id="care-body" required maxLength={2000} className="w-full" value={body} onChange={(event) => setBody(event.target.value)} disabled={isSubmitting} />
         <p className="mt-1 text-xs text-muted">{SUPPORT_PRIVACY_HINT}</p>
@@ -73,7 +77,7 @@ export function CareNotes({ tenantId }: { tenantId: string }) {
           </div>
           <Button type="submit" disabled={isSubmitting || !body.trim()}>{isSubmitting ? "Đang lưu…" : "Lưu ghi chú"}</Button>
         </div>
-      </form>
+      </form> : null}
       {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
       {!notes && !error ? <Spinner label="Đang tải ghi chú" /> : null}
       {notes?.length === 0 ? <p className="mt-3 text-sm text-muted">Chưa có ghi chú nào.</p> : null}
@@ -85,7 +89,7 @@ export function CareNotes({ tenantId }: { tenantId: string }) {
             {note.followUpOn ? (
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <Badge tone={note.doneAt ? "success" : "warning"}>{note.doneAt ? "Đã làm" : "Hẹn"} {formatDate(note.followUpOn)}</Badge>
-                {note.doneAt ? null : <Button variant="ghost" size="sm" onClick={() => void complete(note.id)}>Đánh dấu đã làm</Button>}
+                {note.doneAt || !canWrite ? null : <Button variant="ghost" size="sm" onClick={() => void complete(note.id)}>Đánh dấu đã làm</Button>}
               </div>
             ) : null}
           </li>

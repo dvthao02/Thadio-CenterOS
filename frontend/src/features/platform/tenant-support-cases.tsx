@@ -11,8 +11,10 @@ import { Dialog } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
 import { listSupportCases } from "@/services/support-service";
+import { PLATFORM_SUPPORT_MANAGE } from "@/types/auth";
 import type { SupportCase } from "@/types/support";
 
+import { usePlatformPermission } from "./platform-access";
 import { NewSupportCase, SUPPORT_STATUS } from "./support-list";
 
 /** Yêu cầu hỗ trợ của một trung tâm, đọc từ cùng sổ hỗ trợ. */
@@ -20,6 +22,7 @@ export function TenantSupportCases({ tenantId, tenantName }: { tenantId: string;
   const [cases, setCases] = useState<SupportCase[]>();
   const [error, setError] = useState<unknown>();
   const [isCreating, setIsCreating] = useState(false);
+  const canWrite = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
 
   useEffect(() => {
     let isCurrent = true;
@@ -33,7 +36,7 @@ export function TenantSupportCases({ tenantId, tenantName }: { tenantId: string;
     <Card className="p-4">
       <div className="flex items-center justify-between gap-3">
         <h2>Yêu cầu hỗ trợ</h2>
-        <Button size="sm" variant="secondary" onClick={() => setIsCreating(true)}>Ghi yêu cầu mới</Button>
+        {canWrite ? <Button size="sm" variant="secondary" onClick={() => setIsCreating(true)}>Ghi yêu cầu mới</Button> : null}
       </div>
       {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
       {!cases && !error ? <Spinner label="Đang tải yêu cầu hỗ trợ" /> : null}

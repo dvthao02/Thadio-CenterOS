@@ -21,7 +21,7 @@ describe("StaffScreen", () => {
   beforeEach(() => {
     sessionStorage.setItem("classos.selectedTenantId", "tenant-1");
     Object.values(mocks).forEach((mock) => mock.mockReset());
-    mocks.members.mockResolvedValue([{ userId: "u1", displayName: "Cô Lan", email: "lan@example.com", phone: null, status: "ACTIVE", roles: ["OWNER"], teacherId: null, teacherName: null }]);
+    mocks.members.mockResolvedValue([{ userId: "u1", displayName: "Cô Lan", email: "lan@example.com", phone: null, status: "ACTIVE", roles: ["OWNER"], customRoles: [], teacherId: null, teacherName: null }]);
     mocks.teachers.mockResolvedValue({ items: [], page: 0, size: 100, totalItems: 0 });
     mocks.add.mockResolvedValue({});
     mocks.createTeacher.mockResolvedValue({ id: "t-new" });
@@ -35,8 +35,8 @@ describe("StaffScreen", () => {
 
   it("không liệt kê người giám hộ trong danh sách nhân sự", async () => {
     mocks.members.mockResolvedValue([
-      { userId: "u1", displayName: "Cô Lan", email: "lan@example.com", phone: null, status: "ACTIVE", roles: ["OWNER"], teacherId: null, teacherName: null },
-      { userId: "u2", displayName: "Mẹ của An", email: "me@example.com", phone: null, status: "ACTIVE", roles: ["GUARDIAN"], teacherId: null, teacherName: null },
+      { userId: "u1", displayName: "Cô Lan", email: "lan@example.com", phone: null, status: "ACTIVE", roles: ["OWNER"], customRoles: [], teacherId: null, teacherName: null },
+      { userId: "u2", displayName: "Mẹ của An", email: "me@example.com", phone: null, status: "ACTIVE", roles: ["GUARDIAN"], customRoles: [], teacherId: null, teacherName: null },
     ]);
     render(<StaffScreen />);
     await screen.findByText("Cô Lan");

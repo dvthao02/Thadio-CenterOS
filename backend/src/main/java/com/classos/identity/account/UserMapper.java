@@ -23,6 +23,9 @@ public interface UserMapper {
 
 	int deletePlatformRoles(@Param("userId") UUID userId);
 
+	/** Bỏ mọi vai tự thêm của nhân viên ClassOS (khi đã là Toàn quyền thì không cần nữa). */
+	int deleteStaffRoles(@Param("userId") UUID userId);
+
 	/** So-sánh-và-đặt trạng thái; trả 0 nếu hiện tại không phải {@code expected}. */
 	int updateStatus(@Param("id") UUID id, @Param("expected") UserStatus expected, @Param("target") UserStatus target,
 			@Param("updatedAt") java.time.OffsetDateTime updatedAt);

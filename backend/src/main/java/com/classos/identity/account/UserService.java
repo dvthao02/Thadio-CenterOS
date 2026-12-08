@@ -101,6 +101,7 @@ public class UserService {
 				.orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Không tìm thấy người dùng."));
 		boolean granted = userMapper.insertPlatformRole(userId, "PLATFORM_ADMIN") > 0;
 		if (granted) {
+			userMapper.deleteStaffRoles(userId);
 			auditService.record(AuditAction.PLATFORM_ADMIN_GRANTED, userId, null, null, "PLATFORM_ADMIN", null);
 		}
 		return granted;

@@ -37,4 +37,13 @@ public interface MembershipMapper {
 
 	int deleteRoles(@Param("membershipId") UUID membershipId);
 
+	/** Vai tự thêm đang gán cho thành viên của tổ chức. */
+	List<MemberCustomRoleRow> findMemberCustomRoles(@Param("tenantId") UUID tenantId);
+
+	List<UUID> findCustomRoleIds(@Param("membershipId") UUID membershipId);
+
+	int insertCustomRole(@Param("membershipId") UUID membershipId, @Param("tenantId") UUID tenantId, @Param("roleId") UUID roleId);
+
+	int deleteCustomRoles(@Param("membershipId") UUID membershipId);
+
 }

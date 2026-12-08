@@ -259,3 +259,12 @@ Reviewer đọc mã (không chạy test) và nêu 5 phát hiện; kết luận c
 - **Quyết định:** gói không bao giờ bị xóa, chỉ ngừng bán, và ngừng bán không đụng thuê bao đang có. Giảm giá là phần trăm lúc ghi thu, lưu giá niêm yết vào khoản thu, không có mã khuyến mãi. Thông báo chỉ hiện trong ứng dụng, quyền soạn dùng chung `platform.support.manage`, không sửa nội dung đã đăng. Phiếu thu dùng mã suy từ mã khoản thu.
 - **Lý do:** đủ cho giai đoạn một người vận hành, không thêm hạ tầng gửi thư hay bảng khuyến mãi.
 - **Đánh đổi:** role platform nay thêm được gói và đổi tên gói (trước chỉ sửa giá, hạn mức). Mã phiếu không liên tục nên không dùng làm chứng từ kế toán. Ai cũng có thể tắt thông báo trên máy mình, không biết được trung tâm đã đọc chưa.
+
+## ADR-028 — Hai bảng phân quyền tích chọn (2026-12-08)
+
+- Trạng thái: Product Owner duyệt "ok duyệt, làm hai bảng phân quyền đi". Thay phần "vai chỉ đổi bằng migration" của ADR-010 đối với vai tự thêm và quyền mặc định của Quản lý, Giáo viên, Kế toán.
+- **Quyết định:** hai bảng độc lập. (1) Nhân viên ClassOS: người Toàn quyền tạo vai và tích quyền `platform.*`; mọi thay đổi phải nhập lại mật khẩu. (2) Trung tâm: chủ trung tâm đổi quyền của Quản lý, Giáo viên, Kế toán và thêm vai riêng, chỉ trong trung tâm mình. Toàn quyền và Chủ không sửa được.
+- **Cách lưu:** `role_permissions` giữ nguyên là mặc định, runtime chỉ đọc. Trung tâm chỉ lưu phần khác mặc định (`tenant_role_changes`), nên quyền mới thêm sau này vẫn đến được các trung tâm đã tùy chỉnh. Quyền hiệu lực đọc qua view `membership_grants` và `user_platform_grants`.
+- **Giới hạn (kiểm ở service và ràng buộc DB):** `membership.manage`, `settings.manage`, `data.export`, `parent.read`, `platform.access.manage` không tích được; vai "chỉ lớp được giao" chỉ nhận quyền mà API đã lọc theo lớp, nên không có quyền tiền và không xem danh bạ giáo viên; tích quyền ghi tự kèm quyền xem.
+- **Quyền chi tiết hơn:** `platform.billing.manage` tách thành xem, ghi thu, hủy; thêm quyền riêng cho thuê bao, chủ trung tâm, khôi phục tài khoản, thông báo, tình trạng hệ thống, sao lưu; `guardian.read` tách khỏi `guardian.manage`.
+- **Đánh đổi:** quyền của một người không còn đọc được chỉ từ migration, phải xem DB; `RbacMatrixIT` chỉ khóa phần mặc định, giới hạn do `PermissionTablesIT` giữ. Thêm quyền vào vai "lớp được giao" phải kèm test phạm vi.

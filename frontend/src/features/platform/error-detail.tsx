@@ -12,14 +12,15 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
 import { changeErrorStatus, getErrorDetail } from "@/services/diagnostics-service";
-import { PLATFORM_DIAGNOSTICS_MANAGE } from "@/types/auth";
+import { PLATFORM_DIAGNOSTICS_MANAGE, PLATFORM_DIAGNOSTICS_READ } from "@/types/auth";
 import type { ErrorEventDetail, ErrorStatus } from "@/types/diagnostics";
 
 import { buildErrorReport, ERROR_SOURCE, ERROR_STATUS } from "./error-presenter";
 import { usePlatformPermission } from "./platform-access";
 
 export function ErrorDetail({ id }: { id: string }) {
-  const canView = usePlatformPermission(PLATFORM_DIAGNOSTICS_MANAGE);
+  const canView = usePlatformPermission(PLATFORM_DIAGNOSTICS_READ);
+  const canTriage = usePlatformPermission(PLATFORM_DIAGNOSTICS_MANAGE);
   const [detail, setDetail] = useState<ErrorEventDetail>();
   const [error, setError] = useState<unknown>();
   const [report, setReport] = useState<string>();
@@ -89,7 +90,7 @@ export function ErrorDetail({ id }: { id: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={ERROR_STATUS[item.status].tone}>{ERROR_STATUS[item.status].label}</Badge>
           {item.severity === "FATAL" ? <Badge tone="danger">FATAL</Badge> : null}
-          {(["RESOLVED", "IGNORED", "OPEN"] as ErrorStatus[]).filter((status) => status !== item.status).map((status) => (
+          {(["RESOLVED", "IGNORED", "OPEN"] as ErrorStatus[]).filter((status) => canTriage && status !== item.status).map((status) => (
             <Button key={status} size="sm" variant="secondary" disabled={isSaving} onClick={() => void setStatus(status)}>
               {status === "RESOLVED" ? "Đánh dấu đã sửa" : status === "IGNORED" ? "Bỏ qua lỗi này" : "Mở lại"}
             </Button>

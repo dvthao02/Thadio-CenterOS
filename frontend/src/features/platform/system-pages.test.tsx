@@ -43,7 +43,7 @@ describe("SystemHealth", () => {
   });
 
   it("không có quyền quản lý thì không có nút thử lại", async () => {
-    mocks.usePlatformPermission.mockImplementation((permission: string) => permission === "platform.tenant.read");
+    mocks.usePlatformPermission.mockImplementation((permission: string) => permission === "platform.system.read");
     render(<SystemHealth />);
 
     expect(await screen.findByRole("link", { name: "Lớp mẫu" })).toBeInTheDocument();

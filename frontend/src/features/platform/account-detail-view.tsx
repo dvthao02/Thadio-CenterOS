@@ -14,7 +14,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
 import { getAccount, removePlatformAdmin, runAccountAction } from "@/services/account-service";
 import type { AccountAction, AccountDetail } from "@/types/account";
-import { PLATFORM_USER_MANAGE } from "@/types/auth";
+import { PLATFORM_ACCESS_MANAGE, PLATFORM_USER_MANAGE, PLATFORM_USER_READ, PLATFORM_USER_RECOVER } from "@/types/auth";
 import type { ReasonCode } from "@/types/tenant";
 
 import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "./identity-fields";
@@ -74,8 +74,15 @@ function RemoveAdmin({ userId, name, onRemoved }: { userId: string; name: string
   );
 }
 
+const ROLE_LABELS: Record<string, string> = {
+  OWNER: "Chủ trung tâm", MANAGER: "Quản lý", TEACHER: "Giáo viên", ACCOUNTANT: "Kế toán", GUARDIAN: "Phụ huynh", CUSTOM: "Vai riêng",
+};
+
 export function AccountDetailView({ id }: { id: string }) {
-  const canManage = usePlatformPermission(PLATFORM_USER_MANAGE);
+  const canManage = usePlatformPermission(PLATFORM_USER_READ);
+  const canAct = usePlatformPermission(PLATFORM_USER_MANAGE);
+  const canRecover = usePlatformPermission(PLATFORM_USER_RECOVER);
+  const canAccess = usePlatformPermission(PLATFORM_ACCESS_MANAGE);
   const [account, setAccount] = useState<AccountDetail>();
   const [reason, setReason] = useState<ReasonCode>("REQUESTED_BY_OWNER");
   const [confirming, setConfirming] = useState<AccountAction>();
@@ -117,10 +124,11 @@ export function AccountDetailView({ id }: { id: string }) {
 
   const isActive = account.status === "ACTIVE";
   const ownedTenants = account.memberships.filter((item) => item.roles.includes("OWNER")).map((item) => item.tenantName);
+  // Tài khoản nhân viên ClassOS chỉ người toàn quyền thao tác được.
+  const mayAct = canAct && (!account.hasPlatformRole || canAccess);
   const actions: AccountAction[] = [
-    isActive ? "disable" : "enable",
-    "revoke-sessions",
-    ...(account.hasMfa && !account.hasPlatformRole ? (["mfa/reset"] as const) : []),
+    ...(mayAct ? [isActive ? "disable" : "enable", "revoke-sessions"] as const : []),
+    ...(canRecover && account.hasMfa && !account.hasPlatformRole ? (["mfa/reset"] as const) : []),
   ];
 
   return (
@@ -148,7 +156,7 @@ export function AccountDetailView({ id }: { id: string }) {
               {account.memberships.map((item) => (
                 <li key={item.tenantId}>
                   <Link className="ui-link font-semibold" href={`/platform/tenants/${item.tenantId}`}>{item.tenantName}</Link>
-                  <span className="block text-sm text-muted">{item.roles.join(", ") || "Không có vai trò"}{item.status === "ACTIVE" ? "" : " · đã ngừng"}</span>
+                  <span className="block text-sm text-muted">{item.roles.map((role) => ROLE_LABELS[role] ?? role).join(", ") || "Không có vai trò"}{item.status === "ACTIVE" ? "" : " · đã ngừng"}</span>
                 </li>
               ))}
             </ul>
@@ -156,7 +164,7 @@ export function AccountDetailView({ id }: { id: string }) {
         </Card>
       </div>
 
-      {account.hasPlatformRole && !account.isCurrentUser ? <RemoveAdmin userId={account.id} name={account.displayName} onRemoved={(next) => { setAccount(next); setMessage("Đã gỡ quyền quản trị."); }} /> : null}
+      {account.isFullAdmin && !account.isCurrentUser && canAccess ? <RemoveAdmin userId={account.id} name={account.displayName} onRemoved={(next) => { setAccount(next); setMessage("Đã gỡ quyền quản trị."); }} /> : null}
 
       <Card className="mt-3 p-4">
         <h2>Hỗ trợ tài khoản</h2>
@@ -165,8 +173,8 @@ export function AccountDetailView({ id }: { id: string }) {
           <p className="mt-2 text-sm text-muted">Đây là tài khoản của bạn. Đổi mật khẩu và xác thực hai lớp ở trang <Link className="ui-link" href="/account/security">Bảo mật tài khoản</Link>.</p>
         ) : (
           <>
-            {account.hasPlatformRole ? <p className="mt-2 text-sm text-muted">Tài khoản quản trị: không cấp link đặt mật khẩu và không gỡ xác thực hai lớp ở đây.</p> : null}
-            {isActive && !account.hasPlatformRole ? <OwnerPasswordLink userId={account.id} name={account.displayName} /> : null}
+            {account.hasPlatformRole ? <p className="mt-2 text-sm text-muted">Tài khoản nhân viên ClassOS: không cấp link đặt mật khẩu và không gỡ xác thực hai lớp ở đây.</p> : null}
+            {canRecover && isActive && !account.hasPlatformRole ? <OwnerPasswordLink userId={account.id} name={account.displayName} /> : null}
             <label htmlFor="account-reason" className="mt-4 block text-sm font-semibold">Lý do</label>
             <select id="account-reason" className="mt-1 w-full sm:max-w-md" value={reason} onChange={(event) => setReason(event.target.value as ReasonCode)}>
               {REASONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}

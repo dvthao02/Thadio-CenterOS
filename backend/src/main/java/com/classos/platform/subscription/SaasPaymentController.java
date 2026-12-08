@@ -40,7 +40,7 @@ public class SaasPaymentController {
 	}
 
 	@GetMapping("/tenants/{id}/fee-reminder")
-	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_READ)
 	public SubscriptionResponses.FeeReminder reminder(@PathVariable("id") UUID id,
 			@RequestParam(name = "planCode", required = false) String planCode,
 			@RequestParam(name = "months", defaultValue = "1") int months) {
@@ -48,13 +48,13 @@ public class SaasPaymentController {
 	}
 
 	@GetMapping("/revenue")
-	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_READ)
 	public SubscriptionResponses.Revenue revenue(@RequestParam(name = "months", defaultValue = "12") int months) {
 		return revenue.report(months);
 	}
 
 	@GetMapping("/payments")
-	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_READ)
 	public PaymentPage list(@RequestParam(name = "tenantId", required = false) UUID tenantId,
 			@RequestParam(name = "month", required = false) String month,
 			@RequestParam(name = "page", defaultValue = "0") int page,
@@ -63,7 +63,7 @@ public class SaasPaymentController {
 	}
 
 	@GetMapping("/payments.csv")
-	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_READ)
 	public ResponseEntity<byte[]> export(@RequestParam(name = "tenantId", required = false) UUID tenantId,
 			@RequestParam(name = "month", required = false) String month) {
 		return service.export(tenantId, month).toResponse();
@@ -71,13 +71,13 @@ public class SaasPaymentController {
 
 	/** Một khoản thu, để in phiếu. */
 	@GetMapping("/payments/{id}")
-	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_READ)
 	public PaymentItem get(@PathVariable("id") UUID id) {
 		return service.get(id);
 	}
 
 	@GetMapping("/tenants/{id}/payments/preview")
-	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_RECORD)
 	public Preview preview(@PathVariable("id") UUID id, @RequestParam("planCode") String planCode, @RequestParam("months") int months,
 			@RequestParam(name = "discountPercent", defaultValue = "0") int discountPercent) {
 		return service.preview(id, planCode, months, discountPercent);
@@ -85,7 +85,7 @@ public class SaasPaymentController {
 
 	/** 201 khi ghi mới, 200 khi gửi lại cùng Idempotency-Key. */
 	@PostMapping("/tenants/{id}/payments")
-	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_RECORD)
 	public ResponseEntity<PaymentItem> record(@PathVariable("id") UUID id,
 			@RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
 			@Valid @RequestBody SaasPaymentRequests.Record request) {
@@ -94,7 +94,7 @@ public class SaasPaymentController {
 	}
 
 	@PostMapping("/payments/{id}/void")
-	@RequirePlatformPermission(Permission.PLATFORM_BILLING_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_VOID)
 	public VoidResult voidPayment(@PathVariable("id") UUID id, @Valid @RequestBody SaasPaymentRequests.Void request) {
 		return service.voidPayment(id, request.reason());
 	}

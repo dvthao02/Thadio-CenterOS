@@ -50,7 +50,7 @@ public class StaffController {
 	@RequireTenantPermission(Permission.MEMBERSHIP_MANAGE)
 	public MemberResponse changeRoles(@PathVariable("tenantId") UUID tenantId, @PathVariable("userId") UUID userId,
 			@Valid @RequestBody ChangeMemberRolesRequest request) {
-		return service.changeRoles(tenantId, userId, request.roles());
+		return service.changeRoles(tenantId, userId, request.roles(), request.customRoleIds());
 	}
 
 	@PutMapping("/{userId}/teacher")

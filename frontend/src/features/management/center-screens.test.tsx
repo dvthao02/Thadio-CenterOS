@@ -78,7 +78,7 @@ describe("Các màn của trung tâm", () => {
 
   it("chủ trung tâm lọc được học viên còn nợ và đi thẳng tới thu tiền", async () => {
     const user = userEvent.setup();
-    as("student.read", "tuition.read", "guardian.manage", "payment.record");
+    as("student.read", "tuition.read", "guardian.read", "payment.record");
     mocks.studentOverview.mockResolvedValue({ page: 0, size: 20, totalItems: 1, items: [
       { id: "st1", fullName: "Học viên Một", birthDate: null, phone: null, status: "ACTIVE", classes: [], guardian: { fullName: "Phụ huynh Một", phone: "0903000003", relationship: "MOTHER" }, outstandingAmount: "300000" },
     ] });
@@ -116,7 +116,7 @@ describe("Các màn của trung tâm", () => {
 
   it("nhắc phí hiện phụ huynh, hóa đơn còn nợ và tin nhắn soạn từ số của máy chủ", async () => {
     const user = userEvent.setup();
-    as("report.read", "tuition.read", "guardian.manage");
+    as("report.read", "tuition.read", "guardian.read");
     mocks.invoices.mockResolvedValue({ items: [
       { id: "i1", period: "2026-10", invoiceNumber: "HD-1", total: "600000", outstandingTotal: "300000", paymentStatus: "PARTIAL" },
       { id: "i0", period: "2026-09", invoiceNumber: "HD-0", total: "600000", outstandingTotal: "0", paymentStatus: "PAID" },

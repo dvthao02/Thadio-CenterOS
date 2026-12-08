@@ -12,14 +12,15 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
 import { addSupportNote, changeSupportStatus, getSupportCase } from "@/services/support-service";
-import { PLATFORM_SUPPORT_MANAGE } from "@/types/auth";
+import { PLATFORM_SUPPORT_MANAGE, PLATFORM_SUPPORT_READ } from "@/types/auth";
 import type { SupportCaseDetail, SupportStatus } from "@/types/support";
 
 import { usePlatformPermission } from "./platform-access";
 import { SUPPORT_PRIVACY_HINT, SUPPORT_STATUS } from "./support-list";
 
 export function SupportDetail({ id }: { id: string }) {
-  const canManage = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
+  const canManage = usePlatformPermission(PLATFORM_SUPPORT_READ);
+  const canWrite = usePlatformPermission(PLATFORM_SUPPORT_MANAGE);
   const [detail, setDetail] = useState<SupportCaseDetail>();
   const [note, setNote] = useState("");
   const [error, setError] = useState<unknown>();
@@ -68,7 +69,7 @@ export function SupportDetail({ id }: { id: string }) {
         </p>
         <p className="mt-1 text-sm text-muted">Ghi bởi {item.createdByName ?? "tài khoản không còn"} lúc {formatDateTime(item.createdAt)}</p>
         <div className="mt-3 flex flex-wrap gap-3">
-          {(Object.keys(SUPPORT_STATUS) as SupportStatus[]).filter((status) => status !== item.status).map((status) => (
+          {(Object.keys(SUPPORT_STATUS) as SupportStatus[]).filter((status) => canWrite && status !== item.status).map((status) => (
             <Button key={status} variant="secondary" size="sm" disabled={isSubmitting} onClick={() => void run(() => changeSupportStatus(id, status, item.version))}>
               Chuyển sang {SUPPORT_STATUS[status].label}
             </Button>
@@ -90,12 +91,12 @@ export function SupportDetail({ id }: { id: string }) {
             ))}
           </ul>
         )}
-        <form className="mt-4" onSubmit={submitNote}>
+        {canWrite ? <form className="mt-4" onSubmit={submitNote}>
           <label htmlFor="support-new-note" className="mb-1 block text-sm font-semibold">Thêm ghi chú</label>
           <textarea id="support-new-note" className="w-full" maxLength={2000} value={note} onChange={(event) => setNote(event.target.value)} disabled={isSubmitting} />
           <p className="mt-1 text-xs text-muted">{SUPPORT_PRIVACY_HINT} Ghi chú đã lưu không sửa hay xóa được.</p>
           <div className="mt-2"><Button type="submit" disabled={isSubmitting || !note.trim()}>Lưu ghi chú</Button></div>
-        </form>
+        </form> : null}
       </Card>
     </div>
   );

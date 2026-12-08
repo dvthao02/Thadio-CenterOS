@@ -184,6 +184,22 @@ Lỗi audit: AUD-035 giữ nguyên là **hạn mức mềm** đã ghi trong mã 
 | Cổng | Việc |
 |---|---|
 | Trung tâm | Tổng quan có việc cần làm, buổi hôm nay, học phí đã thu 6 tháng, nợ nhiều nhất. Lớp có sĩ số, giáo viên, buổi tiếp theo, buổi chưa chốt, nút điểm danh. Học viên có lớp, phụ huynh, còn nợ. Công nợ có "Nhắc phí" (soạn tin để sao chép, không tự gửi) và "Thu tiền" chọn sẵn học viên. Lập hóa đơn nháp theo lớp |
-| Quản trị | Tổng quan có tiền đã thu và biểu đồ; trung tâm và đăng ký gói lọc bằng tab có số đếm; mỗi dòng một nút chính và menu ⋯; nhóm "Hệ thống" đóng sẵn |
+| Quản trị | Tổng quan có tiền đã thu và biểu đồ; trung tâm và đăng ký gói lọc bằng tab có số đếm; mỗi dòng một nút chính và menu ⋯; nhóm menu mở sẵn (ban đầu "Hệ thống" đóng sẵn, bỏ vì tự đóng lại khi chuyển trang) |
 
 Chưa làm: ước tính tiền sắp thu (Tổng quan chỉ đếm trung tâm cần gia hạn), gửi tin nhắc qua SMS/Zalo, làm lại các màn kỹ thuật.
+
+## 13. Hai bảng phân quyền (2026-12-08, Product Owner duyệt; thay §8)
+
+| | Bảng ClassOS | Bảng trung tâm |
+|---|---|---|
+| Ở đâu | Admin Portal, Phân quyền | Cổng quản lý, Nhân sự, tab Phân quyền |
+| Ai tích | Người Toàn quyền | Chủ trung tâm |
+| Áp dụng cho | Nhân viên ClassOS | Nhân sự của trung tâm đó |
+| Cột | Toàn quyền (khóa), vai tự thêm | Chủ (khóa), Quản lý, Giáo viên, Kế toán, vai tự thêm |
+
+- Thêm hoặc gỡ người Toàn quyền vẫn ở màn Tài khoản (có sẵn từ trước, nhập lại mật khẩu), nay cần `platform.access.manage`. Màn Phân quyền chỉ gán vai tự thêm.
+- Nhân viên ClassOS dùng tài khoản riêng, không thuộc trung tâm nào. Gỡ hết vai thì bị đăng xuất.
+- Menu và tìm nhanh của Admin Portal chỉ hiện trang tài khoản dùng được.
+- Thêm vai được ở cả hai tab; chưa có vai nào thì tab Nhân viên hiện nút "Tạo vai" thay cho nút "Thêm nhân viên".
+- Quy tắc và giới hạn: ADR-028.
+- Hạn chế: nhân viên mới làm mất link đặt mật khẩu thì phải gỡ vai, cấp link ở màn Tài khoản, rồi gán lại.

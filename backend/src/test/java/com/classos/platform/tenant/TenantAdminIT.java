@@ -119,7 +119,11 @@ class TenantAdminIT extends AbstractIntegrationTest {
 	void shouldExposePlatformAccessOnlyToPlatformAdmin() throws Exception {
 		Response admin = loggedIn("admin@example.com").get("/api/v1/auth/platform-access");
 		assertThat(admin.status()).isEqualTo(200);
-		assertThat(admin.<List<String>>json("$.permissions")).containsExactly("platform.audit.read", "platform.backup.manage", "platform.billing.manage", "platform.diagnostics.manage", "platform.settings.manage", "platform.support.manage", "platform.tenant.manage", "platform.tenant.read", "platform.user.manage");
+		assertThat(admin.<List<String>>json("$.permissions")).containsExactly("platform.access.manage", "platform.announcement.manage", "platform.audit.read",
+				"platform.backup.manage", "platform.backup.read", "platform.billing.read", "platform.billing.record", "platform.billing.void",
+				"platform.diagnostics.manage", "platform.diagnostics.read", "platform.owner.manage", "platform.settings.manage", "platform.subscription.manage",
+				"platform.support.manage", "platform.support.read", "platform.system.read", "platform.tenant.manage", "platform.tenant.read",
+				"platform.user.manage", "platform.user.read", "platform.user.recover");
 
 		Response owner = loggedIn("chu@example.com").get("/api/v1/auth/platform-access");
 		assertThat(owner.status()).isEqualTo(200);

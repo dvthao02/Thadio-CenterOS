@@ -36,21 +36,23 @@ public class MembershipService {
 
 	private static final Logger log = LoggerFactory.getLogger(MembershipService.class);
 
-	/** Một tổ chức của người dùng hiện tại: role và permission suy ra từ role. */
-	public record MyMembership(UUID tenantId, String slug, List<String> roles, List<String> permissions) {
+	/** Một tổ chức của người dùng hiện tại: vai có sẵn, tên vai tự thêm và quyền hiệu lực. */
+	public record MyMembership(UUID tenantId, String slug, List<String> roles, List<String> customRoles, List<String> permissions) {
 	}
 
 	private final MembershipMapper membershipMapper;
 	private final AccessMapper accessMapper;
+	private final TenantRoleMapper tenantRoleMapper;
 	private final TenantMapper tenantMapper;
 	private final UserMapper userMapper;
 	private final AuditService auditService;
 	private final Clock clock;
 
-	MembershipService(MembershipMapper membershipMapper, AccessMapper accessMapper, TenantMapper tenantMapper,
+	MembershipService(MembershipMapper membershipMapper, AccessMapper accessMapper, TenantRoleMapper tenantRoleMapper, TenantMapper tenantMapper,
 			UserMapper userMapper, AuditService auditService, Clock clock) {
 		this.membershipMapper = membershipMapper;
 		this.accessMapper = accessMapper;
+		this.tenantRoleMapper = tenantRoleMapper;
 		this.tenantMapper = tenantMapper;
 		this.userMapper = userMapper;
 		this.auditService = auditService;
@@ -60,7 +62,13 @@ public class MembershipService {
 	/** Cấp membership với các role. Đã là thành viên ACTIVE thì 409; từng bị thu hồi/tạm khóa thì kích hoạt lại với role mới. */
 	@Transactional(transactionManager = "platformTransactionManager")
 	public Membership grant(UUID tenantId, UUID userId, Set<TenantRole> roles) {
-		requireRoles(roles);
+		return grant(tenantId, userId, roles, Set.of());
+	}
+
+	/** Như trên, kèm các vai tự thêm của tổ chức. */
+	@Transactional(transactionManager = "platformTransactionManager")
+	public Membership grant(UUID tenantId, UUID userId, Set<TenantRole> roles, Set<UUID> customRoleIds) {
+		requireRoles(roles, customRoleIds);
 		tenantMapper.findById(tenantId)
 				.orElseThrow(() -> new ApiException(ErrorCode.TENANT_NOT_FOUND, "Không tìm thấy tổ chức."));
 		userMapper.findById(userId)
@@ -84,28 +92,38 @@ public class MembershipService {
 			membership.setStatus(MembershipStatus.ACTIVE);
 			membershipMapper.insert(membership);
 		}
-		replaceRoleRows(membership.getId(), roles);
+		requireCustomRoles(tenantId, customRoleIds);
+		replaceRoleRows(tenantId, membership.getId(), roles, customRoleIds);
 		auditService.record(AuditAction.MEMBERSHIP_GRANTED, membership.getId(), tenantId, null,
-				String.join(",", sorted(roles)), null);
+				describe(sorted(roles), customRoleIds), null);
 		log.info("Cấp membership: tenantId={} userId={} roles={}", tenantId, userId, sorted(roles));
 		return membershipMapper.findByTenantAndUser(tenantId, userId).orElseThrow();
 	}
 
-	/** Thay toàn bộ role của một thành viên ACTIVE. Không được bỏ role OWNER của OWNER cuối cùng. */
+	/** Thay các vai có sẵn của một thành viên ACTIVE, giữ nguyên vai tự thêm. Không được bỏ role OWNER của OWNER cuối cùng. */
 	@Transactional(transactionManager = "platformTransactionManager")
 	public void replaceRoles(UUID tenantId, UUID userId, Set<TenantRole> roles) {
-		requireRoles(roles);
+		membershipMapper.lockByTenant(tenantId);
+		replaceRoles(tenantId, userId, roles, customRoleIdsOf(activeMembership(tenantId, userId)));
+	}
+
+	/** Thay toàn bộ vai của một thành viên ACTIVE. */
+	@Transactional(transactionManager = "platformTransactionManager")
+	public void replaceRoles(UUID tenantId, UUID userId, Set<TenantRole> roles, Set<UUID> customRoleIds) {
+		requireRoles(roles, customRoleIds);
 		membershipMapper.lockByTenant(tenantId);
 		Membership membership = activeMembership(tenantId, userId);
+		requireCustomRoles(tenantId, customRoleIds);
+		Set<UUID> oldCustom = customRoleIdsOf(membership);
 
 		java.util.List<String> oldRoles = membershipMapper.findRoleCodes(membership.getId()).stream().sorted().toList();
 		boolean isOwnerNow = oldRoles.contains(TenantRole.OWNER.name());
 		if (isOwnerNow && !roles.contains(TenantRole.OWNER)) {
 			requireAnotherOwner(tenantId, userId);
 		}
-		replaceRoleRows(membership.getId(), roles);
+		replaceRoleRows(tenantId, membership.getId(), roles, customRoleIds);
 		auditService.record(AuditAction.MEMBERSHIP_ROLES_CHANGED, membership.getId(), tenantId,
-				String.join(",", oldRoles), String.join(",", sorted(roles)), null);
+				describe(oldRoles, oldCustom), describe(sorted(roles), customRoleIds), null);
 		log.info("Đổi role: tenantId={} userId={} roles={}", tenantId, userId, sorted(roles));
 	}
 
@@ -149,11 +167,12 @@ public class MembershipService {
 	@Transactional(transactionManager = "platformTransactionManager")
 	public void removeOwner(UUID tenantId, UUID userId) {
 		membershipMapper.lockByTenant(tenantId);
-		Set<TenantRole> roles = rolesOf(activeMembership(tenantId, userId));
+		Membership membership = activeMembership(tenantId, userId);
+		Set<TenantRole> roles = rolesOf(membership);
 		if (!roles.remove(TenantRole.OWNER)) {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Người này không phải chủ của tổ chức.");
 		}
-		if (roles.isEmpty()) {
+		if (roles.isEmpty() && customRoleIdsOf(membership).isEmpty()) {
 			revoke(tenantId, userId);
 		}
 		else {
@@ -166,41 +185,51 @@ public class MembershipService {
 				.collect(java.util.stream.Collectors.toCollection(() -> java.util.EnumSet.noneOf(TenantRole.class)));
 	}
 
+	/** Vai tự thêm của một thành viên; {@code dataScope} là phạm vi dữ liệu của vai đó. */
+	public record CustomRole(UUID id, String name, String dataScope) {
+	}
+
 	/** Một thành viên của tổ chức (để Management Portal quản lý nhân sự). */
-	public record Member(UUID userId, String displayName, String email, String phone, MembershipStatus status, List<TenantRole> roles) {
+	public record Member(UUID userId, String displayName, String email, String phone, MembershipStatus status, List<TenantRole> roles,
+			List<CustomRole> customRoles) {
 	}
 
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
 	public List<Member> listMembers(UUID tenantId) {
+		Map<UUID, List<CustomRole>> custom = membershipMapper.findMemberCustomRoles(tenantId).stream()
+				.collect(Collectors.groupingBy(MemberCustomRoleRow::getUserId,
+						Collectors.mapping(row -> new CustomRole(row.getRoleId(), row.getName(), row.getDataScope()), Collectors.toList())));
 		return membershipMapper.findMembers(tenantId).stream()
 				.map(row -> new Member(row.getUserId(), row.getDisplayName(), row.getEmail(), row.getPhone(), row.getStatus(),
 						row.getRoles().isEmpty() ? List.of()
-								: java.util.Arrays.stream(row.getRoles().split(",")).map(TenantRole::valueOf).toList()))
+								: java.util.Arrays.stream(row.getRoles().split(",")).map(TenantRole::valueOf).toList(),
+						custom.getOrDefault(row.getUserId(), List.of())))
 				.toList();
 	}
 
 	/** Các tổ chức đang hoạt động của người dùng, kèm role và permission (để frontend chọn tổ chức và ẩn/hiện chức năng). */
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
 	public List<MyMembership> listMine(UUID userId) {
-		Map<String, Set<String>> permissionsByRole = new LinkedHashMap<>();
-		for (RolePermissionRow row : accessMapper.findTenantRolePermissions()) {
-			permissionsByRole.computeIfAbsent(row.getRoleCode(), key -> new TreeSet<>()).add(row.getPermissionCode());
-		}
-
 		Map<UUID, String> slugs = new LinkedHashMap<>();
-		Map<UUID, List<String>> rolesByTenant = new LinkedHashMap<>();
+		Map<UUID, List<String>> roles = new LinkedHashMap<>();
+		Map<UUID, List<String>> customRoles = new LinkedHashMap<>();
 		for (MyMembershipRow row : accessMapper.findMyMemberships(userId)) {
 			slugs.putIfAbsent(row.getTenantId(), row.getSlug());
-			rolesByTenant.computeIfAbsent(row.getTenantId(), key -> new ArrayList<>()).add(row.getRoleCode());
+			if (row.getRoleCode() != null) {
+				roles.computeIfAbsent(row.getTenantId(), key -> new ArrayList<>()).add(row.getRoleCode());
+			}
+			else {
+				customRoles.computeIfAbsent(row.getTenantId(), key -> new ArrayList<>()).add(row.getCustomRoleName());
+			}
 		}
-		return rolesByTenant.entrySet().stream()
-				.map(entry -> new MyMembership(
-						entry.getKey(),
-						slugs.get(entry.getKey()),
-						entry.getValue(),
-						entry.getValue().stream()
-								.flatMap(role -> permissionsByRole.getOrDefault(role, Set.of()).stream())
-								.distinct().sorted().toList()))
+		Map<UUID, Set<String>> permissions = new LinkedHashMap<>();
+		for (MyPermissionRow row : accessMapper.findMyPermissions(userId)) {
+			permissions.computeIfAbsent(row.getTenantId(), key -> new TreeSet<>()).add(row.getPermissionCode());
+		}
+		return slugs.entrySet().stream()
+				.map(entry -> new MyMembership(entry.getKey(), entry.getValue(), roles.getOrDefault(entry.getKey(), List.of()),
+						customRoles.getOrDefault(entry.getKey(), List.of()),
+						List.copyOf(permissions.getOrDefault(entry.getKey(), Set.of()))))
 				.toList();
 	}
 
@@ -224,17 +253,38 @@ public class MembershipService {
 		}
 	}
 
-	private void replaceRoleRows(UUID membershipId, Set<TenantRole> roles) {
+	private void replaceRoleRows(UUID tenantId, UUID membershipId, Set<TenantRole> roles, Set<UUID> customRoleIds) {
 		membershipMapper.deleteRoles(membershipId);
 		for (TenantRole role : roles) {
 			membershipMapper.insertRole(membershipId, role.name());
 		}
+		membershipMapper.deleteCustomRoles(membershipId);
+		for (UUID roleId : customRoleIds) {
+			membershipMapper.insertCustomRole(membershipId, tenantId, roleId);
+		}
 	}
 
-	private static void requireRoles(Set<TenantRole> roles) {
-		if (roles == null || roles.isEmpty()) {
+	private Set<UUID> customRoleIdsOf(Membership membership) {
+		return Set.copyOf(membershipMapper.findCustomRoleIds(membership.getId()));
+	}
+
+	private void requireCustomRoles(UUID tenantId, Set<UUID> customRoleIds) {
+		for (UUID roleId : customRoleIds) {
+			if (tenantRoleMapper.findRole(tenantId, roleId).isEmpty()) {
+				throw new ApiException(ErrorCode.VALIDATION_FAILED, "Vai không tồn tại trong tổ chức này.");
+			}
+		}
+	}
+
+	private static void requireRoles(Set<TenantRole> roles, Set<UUID> customRoleIds) {
+		if (roles == null || customRoleIds == null || (roles.isEmpty() && customRoleIds.isEmpty())) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Cần ít nhất một role.");
 		}
+	}
+
+	private static String describe(List<String> roles, Set<UUID> customRoleIds) {
+		return java.util.stream.Stream.concat(roles.stream(), customRoleIds.stream().map(id -> "CUSTOM:" + id).sorted())
+				.collect(Collectors.joining(","));
 	}
 
 	private static List<String> sorted(Set<TenantRole> roles) {

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { PLATFORM_BILLING_MANAGE } from "@/types/auth";
+import { PLATFORM_BILLING_READ, PLATFORM_BILLING_RECORD } from "@/types/auth";
 import type { TenantListItem } from "@/types/tenant";
 
 import { BillingDialog, type BillingTask } from "./billing-dialogs";
@@ -22,7 +22,8 @@ export function TenantQuickView({ tenant, plan, owner, onClose, onChanged }: {
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
+  const canBill = usePlatformPermission(PLATFORM_BILLING_READ);
+  const canRecord = usePlatformPermission(PLATFORM_BILLING_RECORD);
   const [task, setTask] = useState<BillingTask>();
 
   // Mỗi lúc một ngăn: đang ghi thu hoặc nhắc phí thì thay chỗ phần xem nhanh.
@@ -38,7 +39,7 @@ export function TenantQuickView({ tenant, plan, owner, onClose, onChanged }: {
       <UsageCard tenantId={tenant.id} />
       <div className="mt-4 flex flex-wrap gap-2">
         <Link className={buttonClass("primary")} href={`/platform/tenants/${tenant.id}`}>Mở hồ sơ đầy đủ</Link>
-        {canBill && tenant.status !== "ARCHIVED" ? <Button variant="secondary" onClick={() => setTask("pay")}>Ghi thu</Button> : null}
+        {canRecord && tenant.status !== "ARCHIVED" ? <Button variant="secondary" onClick={() => setTask("pay")}>Ghi thu</Button> : null}
         {canBill && tenant.status !== "ARCHIVED" ? <Button variant="secondary" onClick={() => setTask("remind")}>Nhắc phí</Button> : null}
       </div>
     </Dialog>

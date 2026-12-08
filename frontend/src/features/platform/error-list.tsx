@@ -14,14 +14,14 @@ import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
 import { listErrors } from "@/services/diagnostics-service";
 import type { PageResponse } from "@/types/api";
-import { PLATFORM_DIAGNOSTICS_MANAGE } from "@/types/auth";
+import { PLATFORM_DIAGNOSTICS_READ } from "@/types/auth";
 import type { ErrorItem, ErrorSource, ErrorStatus } from "@/types/diagnostics";
 
 import { ERROR_SOURCE, ERROR_STATUS } from "./error-presenter";
 import { usePlatformPermission } from "./platform-access";
 
 export function ErrorList() {
-  const canView = usePlatformPermission(PLATFORM_DIAGNOSTICS_MANAGE);
+  const canView = usePlatformPermission(PLATFORM_DIAGNOSTICS_READ);
   const [status, setStatus] = useState<ErrorStatus | "">("OPEN");
   const [source, setSource] = useState<ErrorSource | "">("");
   const [term, setTerm] = useState("");

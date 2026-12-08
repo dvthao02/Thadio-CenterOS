@@ -10,7 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
 import { listBackups, requestBackup } from "@/services/backup-service";
-import { PLATFORM_BACKUP_MANAGE } from "@/types/auth";
+import { PLATFORM_BACKUP_MANAGE, PLATFORM_BACKUP_READ } from "@/types/auth";
 import type { BackupOverview, BackupRun } from "@/types/backup";
 
 import { usePlatformPermission } from "./platform-access";
@@ -35,7 +35,8 @@ function formatSize(bytes: number): string {
 }
 
 export function Backups() {
-  const canManage = usePlatformPermission(PLATFORM_BACKUP_MANAGE);
+  const canManage = usePlatformPermission(PLATFORM_BACKUP_READ);
+  const canRequest = usePlatformPermission(PLATFORM_BACKUP_MANAGE);
   const [page, setPage] = useState(0);
   const [result, setResult] = useState<BackupOverview>();
   const [error, setError] = useState<unknown>();
@@ -86,7 +87,7 @@ export function Backups() {
       <PageHeader
         title="Backup"
         meta={result?.lastSuccessAt ? `Thành công gần nhất ${formatDateTime(result.lastSuccessAt)}` : undefined}
-        actions={<Button size="sm" disabled={isSubmitting || isOpen || !result} onClick={() => void backUp()}>{isSubmitting ? "Đang gửi…" : "Sao lưu ngay"}</Button>}
+        actions={canRequest && <Button size="sm" disabled={isSubmitting || isOpen || !result} onClick={() => void backUp()}>{isSubmitting ? "Đang gửi…" : "Sao lưu ngay"}</Button>}
       />
 
       <Alert>

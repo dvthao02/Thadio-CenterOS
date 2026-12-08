@@ -33,7 +33,7 @@ public class SupportController {
 	}
 
 	@GetMapping
-	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_READ)
 	public PageResponse<SupportResponses.Item> list(@RequestParam(name = "status", required = false) SupportStatus status,
 			@RequestParam(name = "tenantId", required = false) UUID tenantId,
 			@RequestParam(name = "page", defaultValue = "0") int page,
@@ -42,7 +42,7 @@ public class SupportController {
 	}
 
 	@GetMapping("/{id}")
-	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_MANAGE)
+	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_READ)
 	public SupportResponses.Detail detail(@PathVariable("id") UUID id) {
 		return service.detail(id);
 	}

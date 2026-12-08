@@ -25,6 +25,16 @@ public class MyMembershipRow {
 		this.slug = slug;
 	}
 
+	private String customRoleName;
+
+	public String getCustomRoleName() {
+		return customRoleName;
+	}
+
+	public void setCustomRoleName(String customRoleName) {
+		this.customRoleName = customRoleName;
+	}
+
 	public String getRoleCode() {
 		return roleCode;
 	}

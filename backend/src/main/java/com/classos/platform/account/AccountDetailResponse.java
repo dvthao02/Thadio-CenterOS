@@ -16,6 +16,7 @@ public record AccountDetailResponse(
 		OffsetDateTime lastSignInAt,
 		boolean hasMfa,
 		boolean hasPlatformRole,
+		boolean isFullAdmin,
 		boolean isCurrentUser,
 		int activeSessionCount,
 		List<Membership> memberships) {
@@ -25,7 +26,7 @@ public record AccountDetailResponse(
 
 	static AccountDetailResponse of(AccountRow row, boolean isCurrentUser, List<AccountMembershipRow> memberships) {
 		return new AccountDetailResponse(row.getId(), row.getDisplayName(), row.getEmail(), row.getPhone(), row.getStatus(),
-				row.getCreatedAt(), row.getLastSignInAt(), row.isHasMfa(), row.isHasPlatformRole(), isCurrentUser,
+				row.getCreatedAt(), row.getLastSignInAt(), row.isHasMfa(), row.isHasPlatformRole(), row.isFullAdmin(), isCurrentUser,
 				row.getActiveSessionCount(),
 				memberships.stream().map(item -> new Membership(item.getTenantId(), item.getTenantName(), item.getSlug(),
 						item.getStatus(), item.getRoles().isEmpty() ? List.of() : Arrays.asList(item.getRoles().split(","))))

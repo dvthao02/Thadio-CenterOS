@@ -32,7 +32,7 @@ public class GuardianLinkController {
 	}
 
 	@GetMapping
-	@RequireTenantPermission(Permission.GUARDIAN_MANAGE)
+	@RequireTenantPermission(Permission.GUARDIAN_READ)
 	public List<GuardianLinkResponse> list(@PathVariable("tenantId") UUID tenantId, @PathVariable("studentId") UUID studentId) {
 		return service.list(CurrentAccess.get(), studentId);
 	}

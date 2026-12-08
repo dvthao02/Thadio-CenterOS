@@ -7,7 +7,9 @@
 		u.id, u.display_name, u.email, u.phone_e164 AS phone, u.status, u.created_at,
 		(SELECT max(s.created_at) FROM platform.sessions s WHERE s.user_id = u.id) AS last_sign_in_at,
 		EXISTS (SELECT 1 FROM platform.user_mfa f WHERE f.user_id = u.id AND f.confirmed_at IS NOT NULL) AS has_mfa,
-		EXISTS (SELECT 1 FROM platform.user_platform_roles r WHERE r.user_id = u.id) AS has_platform_role,
+		(EXISTS (SELECT 1 FROM platform.user_platform_roles r WHERE r.user_id = u.id)
+		 OR EXISTS (SELECT 1 FROM platform.user_staff_roles s WHERE s.user_id = u.id)) AS has_platform_role,
+		EXISTS (SELECT 1 FROM platform.user_platform_roles r WHERE r.user_id = u.id) AS full_admin,
 		(SELECT count(*) FROM platform.memberships m WHERE m.user_id = u.id AND m.status = 'ACTIVE') AS tenant_count,
 		(SELECT count(*) FROM platform.sessions s
 		 WHERE s.user_id = u.id AND s.revoked_at IS NULL AND s.expires_at &gt; #{now} AND s.absolute_expires_at &gt; #{now}) AS active_session_count
@@ -45,12 +47,13 @@
 
 	<select id="findMemberships" resultType="com.classos.platform.account.AccountMembershipRow">
 		SELECT t.id AS tenant_id, t.name AS tenant_name, t.slug, m.status,
-		       COALESCE(string_agg(mr.role_code, ',' ORDER BY mr.role_code), '') AS roles
+		       concat_ws(',', string_agg(mr.role_code, ',' ORDER BY mr.role_code),
+		                 CASE WHEN EXISTS (SELECT 1 FROM platform.membership_tenant_roles a WHERE a.membership_id = m.id) THEN 'CUSTOM' END) AS roles
 		FROM platform.memberships m
 		JOIN platform.tenants t ON t.id = m.tenant_id
 		LEFT JOIN platform.membership_roles mr ON mr.membership_id = m.id
 		WHERE m.user_id = #{userId}
-		GROUP BY t.id, t.name, t.slug, m.status
+		GROUP BY m.id, t.id, t.name, t.slug, m.status
 		ORDER BY t.name, t.id
 	</select>
 

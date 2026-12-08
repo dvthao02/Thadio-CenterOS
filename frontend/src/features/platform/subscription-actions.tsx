@@ -8,7 +8,7 @@ import { RowMenu } from "@/components/ui/row-menu";
 import { useToast } from "@/components/ui/toast";
 import { formatDate } from "@/lib/utils";
 import { changeTenantSubscription } from "@/services/tenant-service";
-import { PLATFORM_BILLING_MANAGE, PLATFORM_TENANT_MANAGE } from "@/types/auth";
+import { PLATFORM_BILLING_READ, PLATFORM_BILLING_RECORD, PLATFORM_SUBSCRIPTION_MANAGE } from "@/types/auth";
 import type { SubscriptionOverviewItem } from "@/types/tenant";
 
 import { BillingDialog, type BillingTask } from "./billing-dialogs";
@@ -28,8 +28,9 @@ export function extendedTrialEnd(endsOn: string | null, now = new Date()): strin
 export function SubscriptionActions({ item, onChanged }: { item: SubscriptionOverviewItem; onChanged: () => void }) {
   const notify = useToast();
   const [task, setTask] = useState<BillingTask>();
-  const canBill = usePlatformPermission(PLATFORM_BILLING_MANAGE);
-  const canManage = usePlatformPermission(PLATFORM_TENANT_MANAGE);
+  const canBill = usePlatformPermission(PLATFORM_BILLING_READ);
+  const canRecord = usePlatformPermission(PLATFORM_BILLING_RECORD);
+  const canManage = usePlatformPermission(PLATFORM_SUBSCRIPTION_MANAGE);
   const [extendTo, setExtendTo] = useState<string>();
   const canExtend = canManage && item.planCode !== null && (item.state === "TRIAL" || item.state === "EXPIRED");
 
@@ -43,7 +44,7 @@ export function SubscriptionActions({ item, onChanged }: { item: SubscriptionOve
 
   return (
     <div className="flex items-center justify-end gap-1">
-      {canBill ? <Button variant="secondary" size="sm" onClick={() => setTask("pay")}>Ghi thu</Button> : null}
+      {canRecord ? <Button variant="secondary" size="sm" onClick={() => setTask("pay")}>Ghi thu</Button> : null}
       <RowMenu
         label={`Thao tác khác: ${item.tenantName}`}
         items={[

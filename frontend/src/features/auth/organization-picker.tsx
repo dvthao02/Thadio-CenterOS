@@ -7,8 +7,10 @@ import { ErrorNotice } from "@/components/error-notice";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { selectOrganization } from "@/lib/selected-organization";
-import { listMemberships } from "@/services/auth-service";
+import { isStaffMembership, listMemberships } from "@/services/auth-service";
 import type { Membership } from "@/types/auth";
+
+import { membershipRoleLabel } from "@/features/management/staff/staff-presenter";
 
 export function OrganizationPicker() {
   const router = useRouter();
@@ -18,7 +20,7 @@ export function OrganizationPicker() {
 
   useEffect(() => {
     listMemberships()
-      .then((all) => setMemberships(all.filter((membership) => membership.roles.some((role) => role !== "GUARDIAN"))))
+      .then((all) => setMemberships(all.filter(isStaffMembership)))
       .catch(setError)
       .finally(() => setIsLoading(false));
   }, []);
@@ -40,7 +42,7 @@ export function OrganizationPicker() {
         >
           <Card className="p-4 transition hover:border-primary hover:shadow-md">
             <p className="text-lg font-semibold">{membership.slug}</p>
-            <p className="mt-1 text-sm text-muted">Vai trò: {membership.roles.join(", ")}</p>
+            <p className="mt-1 text-sm text-muted">Vai trò: {membershipRoleLabel(membership)}</p>
           </Card>
         </button>
       ))}
