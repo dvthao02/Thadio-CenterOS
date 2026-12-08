@@ -28,6 +28,7 @@
 - **Quản trị platform gỡ được MFA rồi cấp link đặt mật khẩu** (PA-04) cho tài khoản không phải quản trị, tức chiếm được cả tài khoản đã bật MFA. Bù: mỗi bước có audit (gỡ MFA kèm lý do), phiên bị thu hồi, MFA bắt buộc với quản trị ở `prod`. Không có thông báo cho chủ tài khoản và không có duyệt hai người. Phải xác minh đúng người trước khi gỡ.
 - **Quản trị platform thấy tên, email, số điện thoại của mọi tài khoản**, gồm phụ huynh (PA-04), nhưng không thấy hồ sơ học viên. Cần Product Owner xác nhận khi rà soát quyền riêng tư.
 - **Quản trị duy nhất mất thiết bị MFA và mã khôi phục** thì chưa có cách khôi phục trong ứng dụng hay bằng lệnh. Nên có ít nhất hai quản trị.
+- **Nhật ký đăng nhập không có IP, thiết bị hay định danh đã gõ** (PA-05): không lưu thêm dữ liệu cá nhân, đổi lại không biết đăng nhập sai đến từ đâu và không thấy dò tài khoản không tồn tại. Chưa có thời hạn lưu, bảng chỉ tăng; cần chốt khi rà soát lưu giữ dữ liệu. Nhật ký trong schema tổ chức (điểm danh, học phí) không hiện ở màn quản trị.
 - **Số điện thoại/email của chủ do quản trị gõ và không được xác minh** (PA-03): gõ nhầm sang một tài khoản có sẵn thì người đó thành chủ tổ chức mới. Màn chi tiết hiện tên chủ để kiểm tra trước khi gửi link.
 - **Tài khoản quản trị platform không khôi phục được bằng link**; quên mật khẩu thì chưa có đường khôi phục trong ứng dụng.
 - **Chưa xác minh số điện thoại/email** (không có OTP/email): chưa mở đăng ký công khai; tài khoản do nhân viên tạo.

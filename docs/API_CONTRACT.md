@@ -54,6 +54,12 @@ Bắt buộc với quản trị platform: khi máy chủ cấu hình `classos.se
 - Từ chối bằng 409: thao tác trên chính mình; gỡ MFA của tài khoản quản trị; khóa tài khoản đã khóa, mở tài khoản đang hoạt động, gỡ MFA khi chưa bật. Khóa, mở, đăng xuất quản trị khác được phép; hai quản trị khóa nhau đồng thời thì vẫn còn một.
 - Audit: `user.disabled`, `user.enabled`, `user.sessions_revoked`, `user.mfa_reset` (kèm mã lý do).
 
+**Nhật ký (PA-05):** `GET /api/v1/platform/audit-events`, quyền `platform.audit.read`. Chỉ có GET.
+
+- Lọc (đều không bắt buộc): `category=CHANGES|SIGN_IN`, `action` (mã hành động), `userId` (người làm hoặc người bị tác động), `tenantId`, `from`/`to` (`YYYY-MM-DD`, giờ Việt Nam, tính cả hai ngày), `page`, `size` ≤ 100. Tham số sai → 400.
+- Mục: `{id, occurredAt, action, actorUserId, actorName, subjectUserId, subjectName, tenantId, tenantName, oldValue, newValue, reason, traceId}`, mới nhất trước.
+- Sự kiện đăng nhập: `user.login_succeeded` (`newValue=MFA` nếu có hai lớp), `user.login_failed` (`PASSWORD|MFA`), `user.login_locked`. Chỉ ghi cho tài khoản đang hoạt động; định danh không tồn tại, tài khoản đã khóa và lần thử trong lúc khóa tạm không ghi.
+
 ## Management Portal (`/api/v1/tenants/{tenantId}/...`)
 Role → quyền: OWNER mọi quyền; MANAGER vận hành (không chốt hóa đơn/thu tiền); ACCOUNTANT xem học viên/lớp + tài chính; TEACHER điểm danh, xem chi nhánh (KHÔNG xem danh bạ giáo viên; chỉ thấy học viên/người giám hộ thuộc lớp được phân công — hiện chưa có lớp nên danh sách rỗng).
 

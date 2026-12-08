@@ -1,6 +1,6 @@
 # Platform Admin — Giai đoạn 0: hiện trạng và kế hoạch
 
-2026-12-08 · Trạng thái: **PA-01 đến PA-04 đã commit**; database dev ở platform V014; PA-05 trở đi chờ duyệt · Phần hiện trạng xét tại nhánh `feature/TASK-013-frontend`, commit `34adca3`
+2026-12-08 · Trạng thái: **PA-01 đến PA-05 đã commit**; database dev ở platform V015; làm tiếp từng bước theo §7 · Phần hiện trạng xét tại nhánh `feature/TASK-013-frontend`, commit `34adca3`
 
 ## 1. Hiện trạng
 
@@ -88,6 +88,7 @@ Dữ liệu: migration platform mới (token kích hoạt; thêm quyền `UPDATE
 | PA-02 | Xong, đã commit | Migration platform V012; `PasswordLinkApiIT` (7 test), `LoginRateLimitIT`; `activate-form.test.tsx`, `owner-password-link.test.tsx` |
 | PA-03 | Xong, đã commit | Migration platform V013; `TenantOnboardingIT` (7 test, gồm trọn đường tạo → đặt mật khẩu → vào tổ chức và gửi hai lần đồng thời); `tenant-onboarding.test.tsx` |
 | PA-04 | Xong, đã commit | Migration platform V014; `AccountAdminIT` (7 test, gồm hai quản trị khóa nhau đồng thời); `account-admin.test.tsx` |
+| PA-05 | Xong, đã commit | Migration platform V015; `AuditLogIT` (3 test); `audit-log.test.tsx` |
 
 Kiểm tra thật: backend 212 unit + 378 integration, frontend lint, typecheck, 86 test, build đều đạt. Thử trình duyệt trên database tạm (đã xóa): quản trị tạo tổ chức → tạo link → chủ đặt mật khẩu → mật khẩu cũ bị từ chối, mật khẩu mới vào được; dùng lại link bị từ chối; chủ tổ chức mở `/platform` bị chặn. Chưa thử MFA quản trị trên trình duyệt với profile `prod`.
 
@@ -96,3 +97,21 @@ Lỗi audit: AUD-007 **mới một phần** (đặt lại mật khẩu cho chủ
 **PA-03 (2026-12-08):** backend 212 unit + 385 integration, frontend lint, typecheck, 90 test, build đều đạt; bản dev chạy cùng worker tạo schema. Màn PA-03 chưa được bấm thử trên trình duyệt. Liên hệ của tổ chức gồm người, điện thoại, email (đều không bắt buộc) — chọn tạm, chờ Product Owner xác nhận. AUD-025 đóng được phần tạo chủ không cần lệnh; tạo **quản trị platform** vẫn bằng lệnh theo ADR-015.
 
 **PA-04 (2026-12-08):** backend 212 unit + 392 integration, frontend lint, typecheck, 94 test, build đều đạt; bản dev đã chạy ở V014, thử đọc danh sách và chi tiết tài khoản qua API đạt. Màn PA-04 chưa được bấm thử trên trình duyệt và chưa thử thao tác ghi trên dữ liệu dev. Một khẳng định của `IdentityMigrationIT` đổi có chủ đích: vai platform nay sửa được cột `status` của người dùng. AUD-007: đã có tìm, khóa, mở, thu hồi phiên, đặt lại mật khẩu, gỡ MFA; còn thiếu thông báo cho chủ tài khoản, tự khôi phục qua email/SMS và khôi phục quản trị duy nhất. Rủi ro mới xem SECURITY.md.
+
+**PA-05 (2026-12-08):** backend 212 unit + 395 integration, frontend lint, typecheck, 96 test, build đều đạt; bản dev chạy ở V015, đọc nhật ký qua API đạt. Màn Nhật ký chưa được bấm thử trên trình duyệt. `TenantAdminIT` đổi có chủ đích: đếm nhật ký không tính sự kiện đăng nhập, danh sách quyền quản trị thêm `platform.audit.read`. AUD-023: đã ghi đăng nhập và có API, màn xem cho nhật ký platform; còn thiếu IP/thiết bị, thời hạn lưu và màn xem nhật ký trong từng tổ chức.
+
+## 7. Menu quản trị (Product Owner đưa ngày 2026-12-08), làm từng bước
+
+Mục chỉ lên menu khi đã dùng được.
+
+| Bước | Việc | Trạng thái |
+|---|---|---|
+| 1 | Chốt PA-05 (Nhật ký) | Xong |
+| 2 | Xếp menu theo nhóm: Tổng quan, Kinh doanh, Quản trị, Hệ thống | Chờ duyệt |
+| 3 | Gói dịch vụ (chỉ xem) | |
+| 4 | Đăng ký gói: danh sách thuê bao, lọc sắp hết hạn | |
+| 5 | Dashboard (cùng bước 4 là PA-06) | |
+| 6 | System Health và Database (PA-07) | |
+| 7 | Phân quyền: trình thiết kế trước khi code | |
+
+Để sau, chờ chốt nghiệp vụ: Thanh toán, Hỗ trợ, Backup, Cài đặt.
