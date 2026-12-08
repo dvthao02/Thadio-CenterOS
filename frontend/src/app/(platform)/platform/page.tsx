@@ -20,6 +20,13 @@ export default function PlatformHomePage() {
               <small>Danh sách, trạng thái, gói và tạo mới.</small>
             </span>
           </Link>
+          <Link href="/platform/plans">
+            <Icon name="box" />
+            <span>
+              <strong className="font-medium">Gói dịch vụ</strong>
+              <small>Giá tham khảo và giới hạn học viên.</small>
+            </span>
+          </Link>
           <Link href="/platform/accounts">
             <Icon name="users" />
             <span>
