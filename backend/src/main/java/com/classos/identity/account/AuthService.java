@@ -3,6 +3,7 @@ package com.classos.identity.account;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -82,18 +83,20 @@ public class AuthService {
 		}
 
 		if (!matches(password, credential.getPasswordHash())) {
-			credentialMapper.recordFailure(user.getId(), properties.maxFailedLogins(),
-					now.plus(properties.loginLockDuration()));
+			auditService.recordAs(null, AuditAction.LOGIN_FAILED, user.getId(), "PASSWORD");
+			countFailure(user.getId(), now);
 			throw invalidCredentials();
 		}
 
 		// Mật khẩu đúng. Tài khoản bật MFA còn phải qua mã thứ hai; mã sai tính vào bộ đếm khóa như mật khẩu sai (6 chữ số dễ dò hơn mật khẩu).
-		if (mfaService.isEnabled(user.getId())) {
+		boolean hasMfa = mfaService.isEnabled(user.getId());
+		if (hasMfa) {
 			if (mfaCode == null || mfaCode.isBlank()) {
 				throw new ApiException(ErrorCode.MFA_REQUIRED, "Nhập mã xác thực hai lớp để tiếp tục.");
 			}
 			if (!mfaService.verify(user.getId(), mfaCode)) {
-				credentialMapper.recordFailure(user.getId(), properties.maxFailedLogins(), now.plus(properties.loginLockDuration()));
+				auditService.recordAs(null, AuditAction.LOGIN_FAILED, user.getId(), "MFA");
+				countFailure(user.getId(), now);
 				throw new ApiException(ErrorCode.INVALID_MFA_CODE, "Mã xác thực không đúng hoặc đã hết hạn.");
 			}
 		}
@@ -103,6 +106,7 @@ public class AuthService {
 		if (passwordEncoder.upgradeEncoding(credential.getPasswordHash())) {
 			credentialMapper.updatePasswordHash(user.getId(), passwordEncoder.encode(password), now);
 		}
+		auditService.recordAs(user.getId(), AuditAction.LOGIN_SUCCEEDED, user.getId(), hasMfa ? "MFA" : null);
 		return new LoginResult(user, sessionService.issue(user.getId()));
 	}
 
@@ -120,7 +124,7 @@ public class AuthService {
 			throw wrongCurrentPassword();
 		}
 		if (!matches(currentPassword, credential.getPasswordHash())) {
-			credentialMapper.recordFailure(principal.userId(), properties.maxFailedLogins(), now.plus(properties.loginLockDuration()));
+			countFailure(principal.userId(), now);
 			throw wrongCurrentPassword();
 		}
 		PasswordPolicy.validate(newPassword);
@@ -132,6 +136,14 @@ public class AuthService {
 		sessionService.revokeOthers(principal.userId(), principal.sessionId());
 		passwordLinkMapper.revokeOpen(principal.userId(), now);
 		auditService.record(AuditAction.PASSWORD_CHANGED, principal.userId(), null, null, null, null);
+	}
+
+	/** Đếm một lần sai; đúng lần chạm ngưỡng thì ghi thêm sự kiện khóa tạm (UPDATE giữ khóa dòng nên chỉ một bên thấy đúng ngưỡng). */
+	private void countFailure(UUID userId, OffsetDateTime now) {
+		credentialMapper.recordFailure(userId, properties.maxFailedLogins(), now.plus(properties.loginLockDuration()));
+		if (credentialMapper.findByUserId(userId).orElseThrow().getFailedAttempts() == properties.maxFailedLogins()) {
+			auditService.recordAs(null, AuditAction.LOGIN_LOCKED, userId, null);
+		}
 	}
 
 	private static ApiException wrongCurrentPassword() {
@@ -152,11 +164,11 @@ public class AuthService {
 			throw wrongCurrentPassword();
 		}
 		if (!matches(password, credential.getPasswordHash())) {
-			credentialMapper.recordFailure(principal.userId(), properties.maxFailedLogins(), now.plus(properties.loginLockDuration()));
+			countFailure(principal.userId(), now);
 			throw wrongCurrentPassword();
 		}
 		if (!mfaService.verify(principal.userId(), mfaCode)) {
-			credentialMapper.recordFailure(principal.userId(), properties.maxFailedLogins(), now.plus(properties.loginLockDuration()));
+			countFailure(principal.userId(), now);
 			throw new ApiException(ErrorCode.INVALID_MFA_CODE, "Mã xác thực không đúng hoặc đã hết hạn.");
 		}
 		mfaService.disable(principal.userId());

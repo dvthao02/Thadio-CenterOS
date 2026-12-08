@@ -34,10 +34,21 @@ public class AuditService {
 
 	@Transactional(transactionManager = "platformTransactionManager", propagation = Propagation.MANDATORY)
 	public void record(AuditAction action, UUID targetId, UUID tenantId, String oldValue, String newValue, ReasonCode reason) {
+		insert(currentActor(), action, targetId, tenantId, oldValue, newValue, reason);
+	}
+
+	/** Dùng khi người thực hiện không phải phiên hiện tại, ví dụ lúc đăng nhập; {@code actorUserId} null = chưa xác định được ai. */
+	@Transactional(transactionManager = "platformTransactionManager", propagation = Propagation.MANDATORY)
+	public void recordAs(UUID actorUserId, AuditAction action, UUID targetId, String newValue) {
+		insert(actorUserId, action, targetId, null, null, newValue, null);
+	}
+
+	private void insert(UUID actorUserId, AuditAction action, UUID targetId, UUID tenantId, String oldValue, String newValue,
+			ReasonCode reason) {
 		AuditEvent event = new AuditEvent();
 		event.setId(UUID.randomUUID());
 		event.setOccurredAt(OffsetDateTime.now(clock));
-		event.setActorUserId(currentActor());
+		event.setActorUserId(actorUserId);
 		event.setAction(action.code());
 		event.setTargetType(action.targetType());
 		event.setTargetId(targetId);

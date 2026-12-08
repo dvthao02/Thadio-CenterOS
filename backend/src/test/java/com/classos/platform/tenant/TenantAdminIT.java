@@ -119,7 +119,7 @@ class TenantAdminIT extends AbstractIntegrationTest {
 	void shouldExposePlatformAccessOnlyToPlatformAdmin() throws Exception {
 		Response admin = loggedIn("admin@example.com").get("/api/v1/auth/platform-access");
 		assertThat(admin.status()).isEqualTo(200);
-		assertThat(admin.<List<String>>json("$.permissions")).containsExactly("platform.tenant.manage", "platform.tenant.read", "platform.user.manage");
+		assertThat(admin.<List<String>>json("$.permissions")).containsExactly("platform.audit.read", "platform.tenant.manage", "platform.tenant.read", "platform.user.manage");
 
 		Response owner = loggedIn("chu@example.com").get("/api/v1/auth/platform-access");
 		assertThat(owner.status()).isEqualTo(200);
@@ -166,7 +166,7 @@ class TenantAdminIT extends AbstractIntegrationTest {
 		TestHttpClient admin = loggedIn("admin@example.com");
 		assertThat(admin.post(BASE, createBody("lop-trung", "Lớp 1", "chu@example.com")).status()).isEqualTo(201);
 		long memberships = countRows("platform.memberships");
-		long audits = countRows("platform.audit_events");
+		long audits = countChangeAudits();
 
 		Response second = admin.post(BASE, createBody("LOP-TRUNG", "Lớp 2", "khac@example.com"));
 
@@ -174,7 +174,7 @@ class TenantAdminIT extends AbstractIntegrationTest {
 		assertThat(second.<String>json("$.code")).isEqualTo("SLUG_UNAVAILABLE");
 		assertThat(countTenants()).isEqualTo(1);
 		assertThat(countRows("platform.memberships")).isEqualTo(memberships);
-		assertThat(countRows("platform.audit_events")).isEqualTo(audits);
+		assertThat(countChangeAudits()).isEqualTo(audits);
 	}
 
 	@Test
@@ -206,7 +206,7 @@ class TenantAdminIT extends AbstractIntegrationTest {
 		assertThat(disabled.status()).isEqualTo(404);
 		assertThat(garbage.status()).isEqualTo(404);
 		assertThat(countTenants()).isZero();
-		assertThat(countRows("platform.audit_events")).isZero();
+		assertThat(countChangeAudits()).isZero();
 	}
 
 	@Test
@@ -343,7 +343,7 @@ class TenantAdminIT extends AbstractIntegrationTest {
 		assertThat(status(active)).isEqualTo("ACTIVE");
 		assertThat(status(provisioning)).isEqualTo("PROVISIONING");
 		assertThat(status(archived)).isEqualTo("ARCHIVED");
-		assertThat(countRows("platform.audit_events")).isZero();
+		assertThat(countChangeAudits()).isZero();
 	}
 
 	@Test
@@ -356,7 +356,7 @@ class TenantAdminIT extends AbstractIntegrationTest {
 		assertThat(admin.post(BASE + "/" + tenant + "/suspend", "{\"reason\":\"Khách ơi, nợ tiền quá lâu rồi\"}").status())
 				.isEqualTo(400);
 		assertThat(status(tenant)).isEqualTo("ACTIVE");
-		assertThat(countRows("platform.audit_events")).isZero();
+		assertThat(countChangeAudits()).isZero();
 	}
 
 	@Test
@@ -401,7 +401,7 @@ class TenantAdminIT extends AbstractIntegrationTest {
 					() -> second.post(BASE + "/" + tenant + "/archive", reason("OTHER")).status());
 
 			assertThat(statuses).as("vòng %d", round).containsExactlyInAnyOrder(200, 409);
-			assertThat(countRows("platform.audit_events")).as("vòng %d", round).isEqualTo(1);
+			assertThat(countChangeAudits()).as("vòng %d", round).isEqualTo(1);
 		}
 	}
 
@@ -533,6 +533,11 @@ class TenantAdminIT extends AbstractIntegrationTest {
 		finally {
 			executor.shutdownNow();
 		}
+	}
+
+	/** Không tính sự kiện đăng nhập: các test chỉ quan tâm thao tác có làm thay đổi gì hay không. */
+	private static long countChangeAudits() throws SQLException {
+		return ((Number) TestPostgres.scalar("SELECT count(*) FROM platform.audit_events WHERE action NOT LIKE 'user.login%'")).longValue();
 	}
 
 }

@@ -40,7 +40,8 @@ public enum Permission {
 
 	PLATFORM_TENANT_READ("platform.tenant.read"),
 	PLATFORM_TENANT_MANAGE("platform.tenant.manage"),
-	PLATFORM_USER_MANAGE("platform.user.manage");
+	PLATFORM_USER_MANAGE("platform.user.manage"),
+	PLATFORM_AUDIT_READ("platform.audit.read");
 
 	private static final Map<String, Permission> BY_CODE = Arrays.stream(values())
 			.collect(Collectors.toUnmodifiableMap(Permission::code, Function.identity()));

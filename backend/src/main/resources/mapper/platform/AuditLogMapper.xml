@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ đọc, chỉ dùng #{...}. "Chủ thể" là người bị tác động: đích là user, hoặc user của membership. -->
+<mapper namespace="com.classos.platform.audit.AuditLogMapper">
+
+	<sql id="filter">
+		<where>
+			<if test="filter.category == 'SIGN_IN'">a.action LIKE 'user.login%'</if>
+			<if test="filter.category == 'CHANGES'">a.action NOT LIKE 'user.login%'</if>
+			<if test="filter.action != null">AND a.action = #{filter.action}</if>
+			<if test="filter.tenantId != null">AND a.tenant_id = #{filter.tenantId}</if>
+			<if test="filter.userId != null">
+				AND (a.actor_user_id = #{filter.userId}
+				     OR a.target_id = #{filter.userId}
+				     OR a.target_id IN (SELECT own.id FROM platform.memberships own WHERE own.user_id = #{filter.userId}))
+			</if>
+			<if test="filter.since != null">AND a.occurred_at &gt;= #{filter.since}</if>
+			<if test="filter.until != null">AND a.occurred_at &lt; #{filter.until}</if>
+		</where>
+	</sql>
+
+	<select id="search" resultType="com.classos.platform.audit.AuditLogEntry">
+		SELECT a.id, a.occurred_at, a.action, a.actor_user_id, actor.display_name AS actor_name,
+		       coalesce(subject.id, member.id) AS subject_user_id,
+		       coalesce(subject.display_name, member.display_name) AS subject_name,
+		       a.tenant_id, t.name AS tenant_name, a.old_value, a.new_value, a.reason, a.trace_id
+		FROM platform.audit_events a
+		LEFT JOIN platform.users actor ON actor.id = a.actor_user_id
+		LEFT JOIN platform.users subject ON a.target_type = 'user' AND subject.id = a.target_id
+		LEFT JOIN platform.memberships m ON a.target_type = 'membership' AND m.id = a.target_id
+		LEFT JOIN platform.users member ON member.id = m.user_id
+		LEFT JOIN platform.tenants t ON t.id = a.tenant_id
+		<include refid="filter"/>
+		ORDER BY a.occurred_at DESC, a.id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*)
+		FROM platform.audit_events a
+		<include refid="filter"/>
+	</select>
+
+</mapper>
