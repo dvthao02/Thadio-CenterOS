@@ -45,7 +45,7 @@ class TenantPermissionAuthorizationManager implements AuthorizationManager<Metho
 		UUID tenantId = tenantIdOf(method, invocation.getArguments());
 
 		// Ném ApiException (404/403) thay vì trả false để phân biệt được "không thấy tổ chức" và "thiếu quyền".
-		AccessContext context = accessService.loadTenantAccess(user.userId(), tenantId);
+		AccessContext context = accessService.loadTenantAccess(user.userId(), tenantId, required.value());
 		if (!context.has(required.value())) {
 			throw new ApiException(ErrorCode.ACCESS_DENIED, "Bạn không có quyền thực hiện thao tác này.");
 		}

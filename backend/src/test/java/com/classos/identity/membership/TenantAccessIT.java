@@ -96,8 +96,8 @@ class TenantAccessIT extends AbstractIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("Một người mang hai role (gia sư: OWNER + TEACHER) được hợp quyền và hợp phạm vi dữ liệu")
-	void shouldUnionPermissionsAndScopesWhenUserHasTwoRoles() throws Exception {
+	@DisplayName("Một người mang hai role (gia sư: OWNER + TEACHER) được hợp quyền; phạm vi dữ liệu chỉ lấy từ các role cấp quyền đang dùng (ADR-022)")
+	void shouldUnionPermissionsAndScopeByRequiredPermission() throws Exception {
 		UUID tutor = newUser("tutor@example.com");
 		membershipService.grant(tenantA, tutor, Set.of(TenantRole.OWNER, TenantRole.TEACHER));
 		TestHttpClient client = loggedIn("tutor@example.com");
@@ -106,7 +106,9 @@ class TenantAccessIT extends AbstractIntegrationTest {
 
 		assertThat(response.status()).isEqualTo(200);
 		assertThat(response.<List<String>>json("$.roles")).containsExactly("OWNER", "TEACHER");
-		assertThat(response.<List<String>>json("$.dataScopes")).containsExactly("ASSIGNED_CLASSES", "ORGANIZATION");
+		// Ghi thu chỉ do OWNER cấp; xem học viên do cả hai role cấp.
+		assertThat(response.<List<String>>json("$.dataScopes")).containsExactly("ORGANIZATION");
+		assertThat(client.get(studentsPath(tenantA)).<List<String>>json("$.dataScopes")).containsExactly("ASSIGNED_CLASSES", "ORGANIZATION");
 	}
 
 	// ---------- Cách ly giữa các tổ chức (SEC-002) ----------

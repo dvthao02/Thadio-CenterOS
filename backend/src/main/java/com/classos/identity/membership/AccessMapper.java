@@ -14,7 +14,7 @@ public interface AccessMapper {
 	/** Membership ACTIVE của người dùng trong tenant; rỗng nếu không có (kể cả tenant không tồn tại). */
 	Optional<TenantAccessRow> findActiveMembership(@Param("tenantId") UUID tenantId, @Param("userId") UUID userId);
 
-	List<RoleScopeRow> findRoleScopes(@Param("membershipId") UUID membershipId);
+	List<RoleScopeRow> findRoleScopes(@Param("membershipId") UUID membershipId, @Param("permissionCode") String permissionCode);
 
 	List<String> findPermissionCodes(@Param("membershipId") UUID membershipId);
 

@@ -8,7 +8,8 @@ import com.classos.tenancy.TenantScoped;
 /**
  * Kết quả kiểm tra quyền của request hiện tại trong một tenant. Chỉ được tạo từ DB (membership + role),
  * không bao giờ từ dữ liệu client gửi. Lưu ở request attribute {@link TenantScoped#REQUEST_ATTRIBUTE} để service dùng lại
- * (ví dụ lọc dữ liệu theo {@code dataScopes}) mà không truy vấn lần hai.
+ * (ví dụ lọc dữ liệu theo {@code dataScopes}) mà không truy vấn lần hai. {@code dataScopes} là phạm vi của đúng quyền mà
+ * endpoint yêu cầu, không phải hợp của mọi role.
  */
 public record AccessContext(
 		UUID tenantId,

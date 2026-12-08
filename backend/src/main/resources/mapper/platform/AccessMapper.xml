@@ -13,7 +13,10 @@
 	</select>
 
 	<select id="findRoleScopes" resultType="com.classos.identity.membership.RoleScopeRow">
-		SELECT r.code AS role_code, r.data_scope
+		SELECT r.code AS role_code, r.data_scope,
+		       EXISTS (SELECT 1 FROM platform.role_permissions rp
+		               WHERE rp.role_code = mr.role_code AND rp.scope = mr.role_scope
+		                 AND rp.permission_code = #{permissionCode}) AS granting
 		FROM platform.membership_roles mr
 		JOIN platform.roles r ON r.code = mr.role_code AND r.scope = mr.role_scope
 		WHERE mr.membership_id = #{membershipId}

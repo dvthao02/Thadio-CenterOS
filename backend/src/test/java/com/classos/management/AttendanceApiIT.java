@@ -257,6 +257,30 @@ class AttendanceApiIT extends AbstractTenantIT {
 	}
 
 	@Test
+	@DisplayName("Vừa giáo viên vừa kế toán: điểm danh vẫn chỉ lớp mình dạy, phần tài chính vẫn toàn tổ chức")
+	void shouldNotWidenTeacherScopeByAnotherRole() throws Exception {
+		Fixture f = fixture();
+		String otherClass = activeClass("Lớp người khác");
+		String otherSession = ownerA.post(sessions(a, otherClass), session(SESSION_DATE, "18:00", "19:00")).json("$.id");
+		grant(a, "gvkt@example.com", TenantRole.TEACHER);
+		String userId = userService.findActiveByIdentifier("gvkt@example.com").orElseThrow().getId().toString();
+		String teacherId = ownerA.post(base(a) + "/teachers", "{\"fullName\":\"Cô Lan\"}").json("$.id");
+		ownerA.put(base(a) + "/members/" + userId + "/teacher", "{\"teacherId\":\"" + teacherId + "\"}");
+		ownerA.put(classes(a) + "/" + f.classId + "/teachers/" + teacherId, "{}");
+		membershipService.replaceRoles(a.id(), UUID.fromString(userId), Set.of(TenantRole.TEACHER, TenantRole.ACCOUNTANT));
+		TestHttpClient both = loggedIn("gvkt@example.com");
+
+		assertThat(both.get(f.attendance()).status()).isEqualTo(200);
+		assertThat(both.put(f.attendance(), marks(f.an, "PRESENT", null)).status()).isEqualTo(200);
+		assertThat(both.get(attendance(a, otherClass, otherSession)).status()).isEqualTo(404);
+		assertThat(both.put(attendance(a, otherClass, otherSession), marks(f.an, "PRESENT", null)).status()).isEqualTo(404);
+		assertThat(both.post(attendanceBase(a, otherClass, otherSession) + "/complete", "{}").status()).isEqualTo(404);
+		// Quyền do vai kế toán cấp (xem lớp, hóa đơn) vẫn theo phạm vi toàn tổ chức.
+		assertThat(both.get(classes(a)).<Integer>json("$.totalItems")).isEqualTo(2);
+		assertThat(both.get(base(a) + "/invoices").status()).isEqualTo(200);
+	}
+
+	@Test
 	@DisplayName("Cách ly tenant: không xem/điểm danh/chốt buổi của lớp tổ chức khác dù biết id")
 	void shouldIsolateTenants() throws Exception {
 		Fixture f = fixture();

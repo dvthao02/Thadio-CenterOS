@@ -35,18 +35,22 @@ public class AccessService {
 	/**
 	 * Thứ tự kiểm tra cố ý: membership trước, trạng thái tenant sau, để người ngoài không dò được trạng thái tenant.
 	 * Tenant không tồn tại và "không phải thành viên" cho cùng một phản hồi 404.
+	 *
+	 * <p>{@code roles} và {@code permissions} là của mọi role; {@code dataScopes} chỉ lấy từ các role cấp {@code required}.
+	 * Nhờ vậy một role rộng (ví dụ kế toán) không nới phạm vi cho quyền do role hẹp cấp (giáo viên điểm danh).
 	 */
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
-	public AccessContext loadTenantAccess(UUID userId, UUID tenantId) {
+	public AccessContext loadTenantAccess(UUID userId, UUID tenantId, Permission required) {
 		TenantAccessRow membership = accessMapper.findActiveMembership(tenantId, userId)
 				.orElseThrow(() -> new ApiException(ErrorCode.TENANT_NOT_FOUND, "Không tìm thấy tổ chức."));
 		if (membership.getTenantStatus() != TenantStatus.ACTIVE) {
 			throw new ApiException(ErrorCode.TENANT_UNAVAILABLE, "Tổ chức hiện không hoạt động.");
 		}
 
-		List<RoleScopeRow> roleScopes = accessMapper.findRoleScopes(membership.getMembershipId());
+		List<RoleScopeRow> roleScopes = accessMapper.findRoleScopes(membership.getMembershipId(), required.code());
 		Set<String> roles = roleScopes.stream().map(RoleScopeRow::getRoleCode).collect(Collectors.toUnmodifiableSet());
 		Set<DataScope> dataScopes = roleScopes.stream()
+				.filter(RoleScopeRow::isGranting)
 				.map(row -> DataScope.valueOf(row.getDataScope()))
 				.collect(Collectors.toCollection(() -> EnumSet.noneOf(DataScope.class)));
 		return new AccessContext(tenantId, userId, membership.getMembershipId(), roles,
