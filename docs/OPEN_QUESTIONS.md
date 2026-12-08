@@ -11,6 +11,17 @@ Quy ước: **Đã trả lời** = Product Owner xác nhận; **Mở** = chưa q
 | Q-P3 | Thu trước hay thu sau? | Có cả hai |
 | Q-P4 | Phụ huynh xác thực thế nào? | Lời mời từ giáo viên |
 
+## Đã trả lời (2026-12-08)
+
+Các câu này **thay** quyết định cũ ở Q3, Q4, Q10 bên dưới. Quy tắc chi tiết và câu hỏi còn mở: [BRD.md](BRD.md).
+
+| ID | Câu hỏi | Trả lời |
+|---|---|---|
+| Q-S1 | Bản đầy đủ cần cách tính và thu nào? | Theo buổi và theo tháng; thu trước và thu sau |
+| Q-S2 | Tình huống nào cần hỗ trợ? | Học bù; giảm học phí; hoàn tiền, tiền thừa; chuyển lớp, bảo lưu; và bổ sung các trường hợp cần thiết khác (đề xuất ở BRD mục 5, chờ chọn) |
+| Q-S3 | Lưu trữ học viên hoặc kết thúc lớp thì ghi danh ra sao? | Tự đóng ghi danh theo ngày người dùng chọn |
+| Q-S4 | Gửi thông báo học phí thế nào? | Sao chép tin nhắn và QR, tự gửi qua Zalo |
+
 ## Mở — cần chốt trước khi code phần liên quan
 
 | ID | Câu hỏi | Chặn task | Gợi ý/giả định |
