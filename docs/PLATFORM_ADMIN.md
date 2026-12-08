@@ -110,7 +110,7 @@ Mục chỉ lên menu khi đã dùng được.
 | 2 | Xếp menu theo nhóm: Tổng quan, Kinh doanh, Quản trị, Hệ thống | Xong, đã commit (2026-12-08: frontend 97 test, build đạt; xem 4 màn trên trình duyệt). Cổng quản trị gọi tenant là "trung tâm" |
 | 3 | Gói dịch vụ (chỉ xem) | Xong, đã commit (2026-12-08: frontend 98 test, build đạt; xem trên trình duyệt) |
 | 4 | Đăng ký gói: danh sách thuê bao, lọc sắp hết hạn (còn ≤ 14 ngày) | Xong, đã commit (2026-12-08: backend 212 unit + 396 integration, frontend 99 test, build đạt; bản dev đã build lại, xem trên trình duyệt) |
-| 5 | Dashboard (cùng bước 4 là PA-06) | |
+| 5 | Dashboard (cùng bước 4 là PA-06) | Xong, đã commit (2026-12-08: backend 212 unit + 397 integration, frontend 100 test, build đạt; bản dev đã build lại, số trên Dashboard khớp danh sách đã lọc) |
 | 6 | System Health và Database (PA-07) | |
 | 7 | Phân quyền: trình thiết kế trước khi code | |
 
