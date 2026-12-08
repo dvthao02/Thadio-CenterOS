@@ -92,14 +92,14 @@ class TenantProvisioningFailureIT extends AbstractIntegrationTest {
 
 		// Worker cũ báo thất bại muộn, rồi báo thành công muộn: cả hai đều bị bỏ qua.
 		store.markFailed(first.job(), ProvisionErrorCode.MIGRATION_FAILED);
-		assertThat(store.markSucceeded(first.job())).isFalse();
+		assertThat(store.markSucceeded(first.job(), "001")).isFalse();
 
 		assertThat(latestJobStatus(id)).isEqualTo("RUNNING");
 		assertThat(tenantStatus(id)).isEqualTo("PROVISIONING");
 		assertThat(count("platform", "audit_events WHERE action IN ('tenant.provisioning_failed', 'tenant.provisioned')")).isZero();
 
 		// Worker mới (đang giữ lần nhận hiện tại) vẫn ghi được bình thường.
-		assertThat(store.markSucceeded(second.job())).isTrue();
+		assertThat(store.markSucceeded(second.job(), "001")).isTrue();
 		assertThat(latestJobStatus(id)).isEqualTo("SUCCEEDED");
 		assertThat(tenantStatus(id)).isEqualTo("ACTIVE");
 	}

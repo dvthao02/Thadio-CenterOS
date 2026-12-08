@@ -44,7 +44,10 @@ class ProvisionWorkerRunnerIT {
 			assertThat(tenantStatus(id)).isEqualTo("ACTIVE");
 			assertThat(latestJobStatus(id)).isEqualTo("SUCCEEDED");
 			assertThat(count(schemaOf(id), "branches")).isEqualTo(1);
+			assertThat(TestPostgres.scalar("SELECT version FROM platform.tenant_schema_states WHERE tenant_id = ?", id))
+					.isEqualTo(com.classos.support.ProvisioningTestSupport.latestTenantVersion());
 		}
+		assertThat(TestPostgres.scalar("SELECT name FROM platform.worker_heartbeats")).isEqualTo("provision-worker");
 	}
 
 	@Test

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). -->
+<mapper namespace="com.classos.platform.provisioning.WorkerHeartbeatMapper">
+
+	<select id="find" resultType="com.classos.platform.provisioning.WorkerHeartbeat">
+		SELECT started_at, last_seen_at
+		FROM platform.worker_heartbeats
+		WHERE name = #{name}
+	</select>
+
+	<insert id="insertIfAbsent">
+		INSERT INTO platform.worker_heartbeats (name, started_at, last_seen_at)
+		VALUES (#{name}, #{now}, #{now})
+		ON CONFLICT (name) DO NOTHING
+	</insert>
+
+	<update id="setStarted">
+		UPDATE platform.worker_heartbeats
+		SET started_at = #{now}, last_seen_at = #{now}
+		WHERE name = #{name}
+	</update>
+
+	<update id="beat">
+		UPDATE platform.worker_heartbeats
+		SET last_seen_at = #{now}
+		WHERE name = #{name}
+	</update>
+
+</mapper>

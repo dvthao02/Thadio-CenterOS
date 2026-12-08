@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...} (bind parameter). -->
+<mapper namespace="com.classos.platform.provisioning.SchemaStateMapper">
+
+	<select id="find" resultType="com.classos.platform.provisioning.TenantSchemaState">
+		SELECT tenant_id, version, error_code, checked_at
+		FROM platform.tenant_schema_states
+		WHERE tenant_id = #{tenantId}
+	</select>
+
+	<insert id="insertIfAbsent">
+		INSERT INTO platform.tenant_schema_states (tenant_id, checked_at)
+		VALUES (#{tenantId}, #{now})
+		ON CONFLICT (tenant_id) DO NOTHING
+	</insert>
+
+	<update id="setMigrated">
+		UPDATE platform.tenant_schema_states
+		SET version = #{version}, error_code = NULL, checked_at = #{now}
+		WHERE tenant_id = #{tenantId}
+	</update>
+
+	<update id="setSeen">
+		UPDATE platform.tenant_schema_states
+		SET version = #{version}, checked_at = #{now}
+		WHERE tenant_id = #{tenantId}
+	</update>
+
+	<update id="setFailed">
+		UPDATE platform.tenant_schema_states
+		SET error_code = #{errorCode}, checked_at = #{now}
+		WHERE tenant_id = #{tenantId}
+	</update>
+
+</mapper>

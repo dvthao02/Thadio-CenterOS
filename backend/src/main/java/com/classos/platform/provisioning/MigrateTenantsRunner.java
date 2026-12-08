@@ -17,7 +17,7 @@ class MigrateTenantsRunner implements CommandLineRunner {
 
 	@Override
 	public void run(String... args) {
-		TenantMigrationService.Report report = service.migrateAllActive();
+		TenantMigrationService.Report report = service.migrateAll();
 		if (!report.isSuccessful()) {
 			throw new IllegalStateException("Có " + report.failed().size() + " tổ chức migration thất bại: " + report.failed());
 		}

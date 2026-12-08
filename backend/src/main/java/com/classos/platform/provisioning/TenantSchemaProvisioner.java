@@ -54,8 +54,10 @@ class TenantSchemaProvisioner {
 	/**
 	 * Tạo (hoặc hoàn tất) schema của tenant. Trả khi schema đã sẵn sàng và qua kiểm tra; ném {@link ProvisioningException}
 	 * với mã lỗi cố định nếu không.
+	 *
+	 * @return phiên bản migration của schema sau khi xong
 	 */
-	void provision(UUID tenantId, String schemaName) {
+	String provision(UUID tenantId, String schemaName) {
 		String quoted = TenantSchemaName.quoted(schemaName);
 		try (Connection connection = DriverManager.getConnection(jdbcUrl, migrationUser, migrationPassword)) {
 			connection.setAutoCommit(true);
@@ -67,7 +69,7 @@ class TenantSchemaProvisioner {
 			migrate(schemaName);
 			// Flyway tạo bảng lịch sử sau khi đã đặt quyền mặc định, nên bảng này cũng bị cấp DML: thu lại, runtime không được sửa lịch sử migration.
 			execute(connection, "REVOKE ALL ON TABLE " + quoted + "." + HISTORY_TABLE + " FROM " + TENANT_RUNTIME_ROLE);
-			verify(connection, schemaName, quoted);
+			return verify(connection, schemaName, quoted);
 		}
 		catch (ProvisioningException ex) {
 			throw ex;
@@ -82,7 +84,7 @@ class TenantSchemaProvisioner {
 	 * song song với việc tạo schema; schema phải do hệ thống tạo (có lịch sử Flyway), nếu không thì từ chối. Kiểm tra sau cùng
 	 * như khi tạo mới.
 	 */
-	void migrateExisting(UUID tenantId, String schemaName) {
+	String migrateExisting(UUID tenantId, String schemaName) {
 		String quoted = TenantSchemaName.quoted(schemaName);
 		try (Connection connection = DriverManager.getConnection(jdbcUrl, migrationUser, migrationPassword)) {
 			connection.setAutoCommit(true);
@@ -91,13 +93,31 @@ class TenantSchemaProvisioner {
 				throw new ProvisioningException(ProvisionErrorCode.SCHEMA_CONFLICT, "Schema chưa được tạo bởi hệ thống; không migrate.");
 			}
 			migrate(schemaName);
-			verify(connection, schemaName, quoted);
+			return verify(connection, schemaName, quoted);
 		}
 		catch (ProvisioningException ex) {
 			throw ex;
 		}
 		catch (SQLException ex) {
 			throw new ProvisioningException(ProvisionErrorCode.UNEXPECTED, "Lỗi cơ sở dữ liệu khi migrate schema", ex);
+		}
+	}
+
+	/** Chỉ đọc: phiên bản migration cao nhất đã áp trong schema. Không tạo hay sửa gì. */
+	String currentVersion(String schemaName) {
+		String quoted = TenantSchemaName.quoted(schemaName);
+		try (Connection connection = DriverManager.getConnection(jdbcUrl, migrationUser, migrationPassword)) {
+			if (!scalarBoolean(connection, "SELECT to_regclass(?) IS NOT NULL", quoted + "." + HISTORY_TABLE)) {
+				throw new ProvisioningException(ProvisionErrorCode.SCHEMA_CONFLICT, "Schema chưa được tạo bởi hệ thống.");
+			}
+			MigrationInfo current = flyway(schemaName).info().current();
+			if (current == null) {
+				throw failed("Schema chưa áp migration nào.");
+			}
+			return current.getVersion().getVersion();
+		}
+		catch (SQLException ex) {
+			throw new ProvisioningException(ProvisionErrorCode.UNEXPECTED, "Lỗi cơ sở dữ liệu khi đọc phiên bản schema", ex);
 		}
 	}
 
@@ -176,7 +196,7 @@ class TenantSchemaProvisioner {
 	}
 
 	/** Kiểm tra sau cùng: chỉ khi tất cả đạt, tenant mới được chuyển ACTIVE. */
-	private void verify(Connection connection, String schemaName, String quoted) throws SQLException {
+	private String verify(Connection connection, String schemaName, String quoted) throws SQLException {
 		MigrationInfoService info = flyway(schemaName).info();
 		if (info.pending().length > 0 || info.current() == null) {
 			throw failed("Còn migration chưa áp dụng.");
@@ -199,6 +219,7 @@ class TenantSchemaProvisioner {
 		}
 		require(connection, "SELECT NOT has_table_privilege('" + TENANT_RUNTIME_ROLE + "', ?, 'SELECT, INSERT, UPDATE, DELETE')",
 				quoted + "." + HISTORY_TABLE, "Role tenant không được đụng vào lịch sử migration.");
+		return info.current().getVersion().getVersion();
 	}
 
 	private static void require(Connection connection, String sql, String message) throws SQLException {

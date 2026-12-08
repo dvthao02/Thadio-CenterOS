@@ -56,6 +56,7 @@ public class TenantProvisioningService {
 
 	private void run(ProvisionJob job, Tenant tenant) {
 		log.info("Bắt đầu tạo schema cho tenant {} (job {}, lần {})", tenant.getId(), job.getId(), job.getAttempts());
+		String schemaVersion;
 		try {
 			if (job.getAttempts() > properties.maxAttempts()) {
 				throw new ProvisioningException(ProvisionErrorCode.ATTEMPTS_EXCEEDED, "Job bị nhận quá số lần cho phép.");
@@ -63,7 +64,7 @@ public class TenantProvisioningService {
 			if (tenant.getStatus() != TenantStatus.PROVISIONING) {
 				throw new ProvisioningException(ProvisionErrorCode.TENANT_STATE_CHANGED, "Tenant không còn ở PROVISIONING.");
 			}
-			provisioner.provision(tenant.getId(), tenant.getSchemaName());
+			schemaVersion = provisioner.provision(tenant.getId(), tenant.getSchemaName());
 		}
 		catch (ProvisioningException ex) {
 			fail(job, tenant, ex.getErrorCode(), ex);
@@ -73,7 +74,7 @@ public class TenantProvisioningService {
 			fail(job, tenant, ProvisionErrorCode.UNEXPECTED, ex);
 			return;
 		}
-		if (store.markSucceeded(job)) {
+		if (store.markSucceeded(job, schemaVersion)) {
 			log.info("Đã tạo xong schema, tenant {} chuyển ACTIVE", tenant.getId());
 		}
 		else {

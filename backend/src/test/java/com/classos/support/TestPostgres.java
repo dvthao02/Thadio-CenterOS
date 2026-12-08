@@ -108,6 +108,8 @@ public final class TestPostgres {
 				java.sql.Statement statement = connection.createStatement()) {
 			statement.executeUpdate("DELETE FROM platform.audit_events");
 			statement.executeUpdate("DELETE FROM platform.provision_jobs");
+			statement.executeUpdate("DELETE FROM platform.tenant_schema_states");
+			statement.executeUpdate("DELETE FROM platform.worker_heartbeats");
 			statement.executeUpdate("DELETE FROM platform.subscriptions");
 			// Membership tham chiếu tenant bằng khóa ngoại nên phải xóa trước.
 			statement.executeUpdate("DELETE FROM platform.membership_roles");

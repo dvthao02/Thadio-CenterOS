@@ -21,7 +21,7 @@ import com.classos.support.TestPostgres;
 import com.classos.tenancy.registry.TenantMapper;
 import com.classos.tenancy.registry.TenantStatus;
 
-/** Áp migration tenant mới cho mọi tổ chức ACTIVE (nợ ADR-016): đúng tổ chức, đúng quyền, lỗi một nơi không lan sang nơi khác. */
+/** Áp migration tenant mới cho mọi tổ chức ACTIVE và SUSPENDED (nợ ADR-016, PA-07): đúng tổ chức, đúng quyền, lỗi một nơi không lan sang nơi khác. */
 class TenantMigrationIT extends AbstractTenantIT {
 
 	private static final String WITH_V002 = "classpath:db/migration/tenant,classpath:db/test-migration/upgrade";
@@ -31,6 +31,9 @@ class TenantMigrationIT extends AbstractTenantIT {
 
 	@Value("${classos.db.url}")
 	private String url;
+
+	@Autowired
+	private SchemaStateMapper schemaStates;
 
 	private ProvisionedTenant a;
 	private ProvisionedTenant b;
@@ -48,7 +51,7 @@ class TenantMigrationIT extends AbstractTenantIT {
 	void shouldMigrateAllActiveTenants() throws SQLException {
 		TenantMigrationService service = serviceWith(WITH_V002);
 
-		TenantMigrationService.Report report = service.migrateAllActive();
+		TenantMigrationService.Report report = service.migrateAll();
 
 		assertThat(report.isSuccessful()).isTrue();
 		assertThat(report.succeeded()).containsExactlyInAnyOrder(a.id(), b.id());
@@ -63,26 +66,32 @@ class TenantMigrationIT extends AbstractTenantIT {
 			}
 		}
 
-		assertThat(service.migrateAllActive().isSuccessful()).isTrue();
+		assertThat(service.migrateAll().isSuccessful()).isTrue();
 		assertThat(count(a.schema(), "flyway_schema_history")).isEqualTo(com.classos.support.ProvisioningTestSupport.tenantMigrationCount() + 1);
 	}
 
 	@Test
-	@DisplayName("Tổ chức không ACTIVE bị bỏ qua; một tổ chức lỗi được báo riêng, tổ chức kia vẫn migrate xong và không bị đổi")
-	void shouldSkipInactiveAndIsolateFailures() throws SQLException {
+	@DisplayName("Tổ chức tạm khóa cũng được cập nhật, tổ chức đã lưu trữ bị bỏ qua; một tổ chức lỗi được báo riêng và ghi lại, tổ chức kia vẫn xong")
+	void shouldIncludeSuspendedSkipArchivedAndIsolateFailures() throws SQLException {
 		TestPostgres.execute("UPDATE platform.tenants SET status = 'SUSPENDED' WHERE id = ?", b.id());
 		UUID c = provisionTenant("to-chuc-c", "chu.c@example.com").id();
 		String cSchema = (String) TestPostgres.scalar("SELECT schema_name FROM platform.tenants WHERE id = ?", c);
+		ProvisionedTenant d = provisionTenant("to-chuc-d", "chu.d@example.com");
+		TestPostgres.execute("UPDATE platform.tenants SET status = 'ARCHIVED' WHERE id = ?", d.id());
 		// Bảng trùng tên làm V002 hỏng ở đúng tổ chức C.
 		TestPostgres.execute("CREATE TABLE \"" + cSchema + "\".migrate_probe (x int)");
 
-		TenantMigrationService.Report report = serviceWith(WITH_V002).migrateAllActive();
+		TenantMigrationService.Report report = serviceWith(WITH_V002).migrateAll();
 
 		assertThat(report.isSuccessful()).isFalse();
-		assertThat(report.succeeded()).containsExactly(a.id());
+		assertThat(report.succeeded()).containsExactlyInAnyOrder(a.id(), b.id());
 		assertThat(report.failed()).containsExactly(c);
 		assertThat(count(a.schema(), "migrate_probe")).isEqualTo(1);
-		assertThatThrownBy(() -> count(b.schema(), "migrate_probe")).isInstanceOf(SQLException.class);
+		assertThat(count(b.schema(), "migrate_probe")).isEqualTo(1);
+		assertThatThrownBy(() -> count(d.schema(), "migrate_probe")).isInstanceOf(SQLException.class);
+		assertThat(schemaStates.find(a.id()).orElseThrow().version).isEqualTo("900");
+		assertThat(schemaStates.find(c).orElseThrow().errorCode).isEqualTo(ProvisionErrorCode.MIGRATION_FAILED);
+		assertThat(schemaStates.find(c).orElseThrow().version).isEqualTo(com.classos.support.ProvisioningTestSupport.latestTenantVersion());
 		assertThat(count(cSchema, "flyway_schema_history")).isEqualTo(com.classos.support.ProvisioningTestSupport.tenantMigrationCount());
 		assertThat(tenantMapper.findById(b.id()).orElseThrow().getStatus()).isEqualTo(TenantStatus.SUSPENDED);
 	}
@@ -92,7 +101,7 @@ class TenantMigrationIT extends AbstractTenantIT {
 	void shouldRefuseSchemaWithoutMigrationHistory() throws SQLException {
 		TestPostgres.execute("DROP TABLE \"" + a.schema() + "\".flyway_schema_history");
 
-		TenantMigrationService.Report report = serviceWith(WITH_V002).migrateAllActive();
+		TenantMigrationService.Report report = serviceWith(WITH_V002).migrateAll();
 
 		assertThat(report.failed()).containsExactly(a.id());
 		assertThat(report.succeeded()).containsExactly(b.id());
@@ -102,7 +111,8 @@ class TenantMigrationIT extends AbstractTenantIT {
 	private TenantMigrationService serviceWith(String migrationLocation) {
 		ProvisioningProperties properties = new ProvisioningProperties(true, Duration.ofSeconds(5), false, Duration.ofMinutes(10), 3, migrationLocation);
 		return new TenantMigrationService(tenantMapper,
-				new TenantSchemaProvisioner(url, TestPostgres.MIGRATION_USER, TestPostgres.MIGRATION_PW, properties));
+				new TenantSchemaProvisioner(url, TestPostgres.MIGRATION_USER, TestPostgres.MIGRATION_PW, properties),
+				schemaStates, java.time.Clock.systemUTC());
 	}
 
 }

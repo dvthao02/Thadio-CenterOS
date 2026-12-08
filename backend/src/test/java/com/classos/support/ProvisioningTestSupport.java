@@ -41,6 +41,11 @@ public final class ProvisioningTestSupport {
 		return ((Number) TestPostgres.scalar("SELECT count(*) FROM \"" + schemaName + "\"." + table)).longValue();
 	}
 
+	/** Phiên bản migration tenant mới nhất, đúng cách viết trong lịch sử Flyway (V001, V002... liên tiếp). */
+	public static String latestTenantVersion() {
+		return String.format("%03d", tenantMigrationCount());
+	}
+
 	/** Số migration tenant thật hiện có: test không được cứng "1" để thêm migration mới không làm vỡ test cũ. */
 	public static long tenantMigrationCount() {
 		try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files

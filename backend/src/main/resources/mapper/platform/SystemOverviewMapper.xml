@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ đọc, chỉ dùng #{...}. Không trả tên schema ra ngoài. -->
+<mapper namespace="com.classos.platform.system.SystemOverviewMapper">
+
+	<select id="countJobs" resultType="com.classos.platform.system.JobCounts">
+		SELECT (SELECT count(*) FROM platform.provision_jobs j WHERE j.status = 'PENDING') AS pending,
+		       (SELECT count(*) FROM platform.provision_jobs j WHERE j.status = 'RUNNING') AS running,
+		       (SELECT count(*) FROM platform.tenants t WHERE t.status = 'FAILED') AS failed
+	</select>
+
+	<sql id="latestJobPerTenant">
+		FROM platform.tenants t
+		JOIN (SELECT DISTINCT ON (tenant_id) tenant_id, status, attempts, error_code, created_at, finished_at
+		      FROM platform.provision_jobs
+		      ORDER BY tenant_id, created_at DESC, id DESC) j ON j.tenant_id = t.id
+		WHERE t.status &lt;&gt; 'ARCHIVED'
+	</sql>
+
+	<select id="latestJobs" resultType="com.classos.platform.system.ProvisionJobRow">
+		SELECT t.id AS tenant_id, t.name AS tenant_name, t.slug, t.status AS tenant_status,
+		       j.status, j.attempts, j.error_code, j.created_at, j.finished_at
+		<include refid="latestJobPerTenant"/>
+		ORDER BY CASE j.status WHEN 'FAILED' THEN 0 WHEN 'RUNNING' THEN 1 WHEN 'PENDING' THEN 2 ELSE 3 END,
+		         j.created_at DESC, t.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countLatestJobs" resultType="long">
+		SELECT count(*)
+		<include refid="latestJobPerTenant"/>
+	</select>
+
+	<select id="schemas" resultType="com.classos.platform.system.SchemaRow">
+		SELECT t.id AS tenant_id, t.name AS tenant_name, t.slug, t.status AS tenant_status,
+		       s.version, s.error_code, s.checked_at,
+		       CASE WHEN s.error_code IS NOT NULL THEN 'ERROR'
+		            WHEN s.version IS NULL THEN 'UNKNOWN'
+		            WHEN s.version = #{latest} THEN 'CURRENT'
+		            ELSE 'MISMATCH' END AS state
+		FROM platform.tenants t
+		LEFT JOIN platform.tenant_schema_states s ON s.tenant_id = t.id
+		WHERE t.status IN ('ACTIVE', 'SUSPENDED')
+		ORDER BY CASE WHEN s.error_code IS NOT NULL THEN 0 WHEN s.version = #{latest} THEN 2 ELSE 1 END,
+		         t.name, t.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countSchemas" resultType="com.classos.platform.system.SchemaCounts">
+		SELECT count(*) AS total,
+		       count(*) FILTER (WHERE s.error_code IS NOT NULL OR s.version IS DISTINCT FROM #{latest}) AS problems
+		FROM platform.tenants t
+		LEFT JOIN platform.tenant_schema_states s ON s.tenant_id = t.id
+		WHERE t.status IN ('ACTIVE', 'SUSPENDED')
+	</select>
+
+</mapper>

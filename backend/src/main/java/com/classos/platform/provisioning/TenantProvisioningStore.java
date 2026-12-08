@@ -34,14 +34,16 @@ class TenantProvisioningStore {
 	private final AuditService auditService;
 	private final ProvisioningProperties properties;
 	private final Clock clock;
+	private final SchemaStateMapper schemaStates;
 
 	TenantProvisioningStore(ProvisionJobMapper jobMapper, TenantMapper tenantMapper, AuditService auditService,
-			ProvisioningProperties properties, Clock clock) {
+			ProvisioningProperties properties, Clock clock, SchemaStateMapper schemaStates) {
 		this.jobMapper = jobMapper;
 		this.tenantMapper = tenantMapper;
 		this.auditService = auditService;
 		this.properties = properties;
 		this.clock = clock;
+		this.schemaStates = schemaStates;
 	}
 
 	/** Nhận job kế tiếp (nguyên tử, nhiều worker không nhận trùng). Rỗng nếu không có việc. */
@@ -53,11 +55,11 @@ class TenantProvisioningStore {
 	}
 
 	/**
-	 * Schema đã sẵn sàng: tenant PROVISIONING sang ACTIVE, job SUCCEEDED và audit trong cùng một transaction.
+	 * Schema đã sẵn sàng: tenant PROVISIONING sang ACTIVE, job SUCCEEDED, phiên bản schema và audit trong cùng một transaction.
 	 * Trả false (và kết thúc job với TENANT_STATE_CHANGED) nếu tenant không còn ở PROVISIONING.
 	 */
 	@Transactional(transactionManager = "platformTransactionManager")
-	public boolean markSucceeded(ProvisionJob job) {
+	public boolean markSucceeded(ProvisionJob job, String schemaVersion) {
 		OffsetDateTime now = OffsetDateTime.now(clock);
 		if (!stillOwns(job)) {
 			return false;
@@ -68,6 +70,7 @@ class TenantProvisioningStore {
 			return false;
 		}
 		jobMapper.finish(job.getId(), ProvisionJobStatus.SUCCEEDED, null, now);
+		schemaStates.recordMigrated(job.getTenantId(), schemaVersion, now);
 		auditService.record(AuditAction.TENANT_PROVISIONED, job.getTenantId(), job.getTenantId(),
 				TenantStatus.PROVISIONING.name(), TenantStatus.ACTIVE.name(), null);
 		return true;

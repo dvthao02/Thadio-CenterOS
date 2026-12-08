@@ -25,6 +25,8 @@ import com.classos.audit.ReasonCode;
 import com.classos.identity.account.IdentifierNormalizer;
 import com.classos.identity.membership.MembershipMapper;
 import com.classos.platform.provisioning.ProvisionJobMapper;
+import com.classos.platform.provisioning.SchemaStateMapper;
+import com.classos.platform.provisioning.TenantSchemaCatalog;
 
 // Cần mapper runtime nên không nạp trong tiến trình migration (profile migrate-platform).
 @Service
@@ -42,10 +44,12 @@ public class TenantService {
 	private final AuditService auditService;
 	private final Clock clock;
 	private final TenantDirectoryMapper directoryMapper;
+	private final SchemaStateMapper schemaStates;
+	private final TenantSchemaCatalog schemaCatalog;
 
 	TenantService(TenantMapper tenantMapper, MembershipMapper membershipMapper, TenantConverter converter,
 			ProvisionJobMapper provisionJobMapper, AuditService auditService, Clock clock,
-			TenantDirectoryMapper directoryMapper) {
+			TenantDirectoryMapper directoryMapper, SchemaStateMapper schemaStates, TenantSchemaCatalog schemaCatalog) {
 		this.tenantMapper = tenantMapper;
 		this.membershipMapper = membershipMapper;
 		this.converter = converter;
@@ -53,6 +57,8 @@ public class TenantService {
 		this.auditService = auditService;
 		this.clock = clock;
 		this.directoryMapper = directoryMapper;
+		this.schemaStates = schemaStates;
+		this.schemaCatalog = schemaCatalog;
 	}
 
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
@@ -141,7 +147,8 @@ public class TenantService {
 
 	/**
 	 * Đổi trạng thái theo bảng chuyển hợp lệ. Dùng so-sánh-và-đặt nguyên tử: hai thao tác đồng thời trên cùng
-	 * tổ chức thì chỉ một thao tác thắng, thao tác còn lại nhận 409. Audit ghi cùng transaction.
+	 * tổ chức thì chỉ một thao tác thắng, thao tác còn lại nhận 409. Audit ghi cùng transaction. Mở lại còn đòi database
+	 * của tổ chức đúng phiên bản của bản ứng dụng đang chạy; chưa ghi nhận được phiên bản thì cũng từ chối.
 	 */
 	@Transactional(transactionManager = "platformTransactionManager")
 	public TenantDetailResponse changeStatus(UUID id, TenantAction action, ReasonCode reason) {
@@ -150,6 +157,10 @@ public class TenantService {
 		if (!action.isAllowedFrom(current)) {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT,
 					"Không thể thực hiện thao tác này khi tổ chức đang ở trạng thái " + current + ".");
+		}
+		if (action == TenantAction.REACTIVATE && !schemaCatalog.isCurrent(schemaStates.find(id))) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT,
+					"Chưa mở lại được: database của trung tâm chưa đúng phiên bản. Hãy cập nhật database rồi thử lại.");
 		}
 		int changed = tenantMapper.updateStatusIfCurrent(id, current, action.target(), OffsetDateTime.now(clock));
 		if (changed == 0) {
