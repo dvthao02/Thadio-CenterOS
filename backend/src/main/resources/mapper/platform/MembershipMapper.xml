@@ -39,7 +39,8 @@
 	</select>
 
 	<select id="findActiveOwners" resultType="com.classos.identity.membership.OwnerRow">
-		SELECT u.id AS user_id, u.display_name
+		SELECT u.id AS user_id, u.display_name,
+		       EXISTS (SELECT 1 FROM platform.sessions s WHERE s.user_id = u.id) AS has_signed_in
 		FROM platform.memberships m
 		JOIN platform.membership_roles mr ON mr.membership_id = m.id
 		JOIN platform.users u ON u.id = m.user_id

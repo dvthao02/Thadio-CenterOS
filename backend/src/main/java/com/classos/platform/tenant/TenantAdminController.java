@@ -5,6 +5,7 @@ import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,16 +47,24 @@ public class TenantAdminController {
 
 	@GetMapping
 	@RequirePlatformPermission(Permission.PLATFORM_TENANT_READ)
-	public PageResponse<TenantResponse> list(@RequestParam(name = "status", required = false) TenantStatus status,
+	public PageResponse<TenantListItem> list(@RequestParam(name = "status", required = false) TenantStatus status,
+			@RequestParam(name = "q", required = false) String query,
+			@RequestParam(name = "sort", defaultValue = "NEWEST") TenantSort sort,
 			@RequestParam(name = "page", defaultValue = "0") int page,
 			@RequestParam(name = "size", defaultValue = "20") int size) {
-		return tenantService.listTenants(status, page, size);
+		return tenantService.listTenants(status, query, sort, page, size);
 	}
 
 	@GetMapping("/{id}")
 	@RequirePlatformPermission(Permission.PLATFORM_TENANT_READ)
 	public TenantDetailResponse get(@PathVariable("id") UUID id) {
 		return tenantService.getDetail(id);
+	}
+
+	@PatchMapping("/{id}")
+	@RequirePlatformPermission(Permission.PLATFORM_TENANT_MANAGE)
+	public TenantDetailResponse update(@PathVariable("id") UUID id, @Valid @RequestBody UpdateTenantRequest request) {
+		return tenantService.updateProfile(id, request);
 	}
 
 	/** Thử lại việc tạo schema khi tổ chức đã FAILED. Không cần nội dung yêu cầu. */

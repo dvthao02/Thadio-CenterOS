@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...}. Thứ tự sắp xếp chọn bằng <choose> trên danh sách cố định, không nối chuỗi từ client. -->
+<mapper namespace="com.classos.platform.tenant.TenantDirectoryMapper">
+
+	<sql id="filter">
+		<where>
+			<if test="status != null">t.status = #{status}</if>
+			<if test="text != null">
+				AND (
+					t.name ILIKE #{text}
+					OR t.slug ILIKE #{slug}
+					OR t.contact_name ILIKE #{text}
+					OR t.contact_email ILIKE #{text}
+					<if test="digits != null">OR regexp_replace(t.contact_phone, '[^0-9]', '', 'g') LIKE #{digits}</if>
+					OR EXISTS (
+						SELECT 1
+						FROM platform.memberships m
+						JOIN platform.membership_roles mr ON mr.membership_id = m.id AND mr.role_code = 'OWNER'
+						JOIN platform.users u ON u.id = m.user_id
+						WHERE m.tenant_id = t.id AND m.status = 'ACTIVE'
+						  AND (u.display_name ILIKE #{text} OR u.email ILIKE #{text}
+						       <if test="digits != null">OR u.phone_e164 LIKE #{digits}</if>)
+					)
+				)
+			</if>
+		</where>
+	</sql>
+
+	<select id="search" resultType="com.classos.platform.tenant.TenantListRow">
+		SELECT t.id, t.slug, t.name, t.status, t.created_at, t.updated_at,
+		       (SELECT u.display_name
+			FROM platform.memberships m
+			JOIN platform.membership_roles mr ON mr.membership_id = m.id AND mr.role_code = 'OWNER'
+			JOIN platform.users u ON u.id = m.user_id
+			WHERE m.tenant_id = t.id AND m.status = 'ACTIVE'
+			ORDER BY u.display_name, u.id
+			LIMIT 1) AS owner_name,
+		       (SELECT count(*)
+			FROM platform.memberships m
+			JOIN platform.membership_roles mr ON mr.membership_id = m.id AND mr.role_code = 'OWNER'
+			JOIN platform.users u ON u.id = m.user_id
+			WHERE m.tenant_id = t.id AND m.status = 'ACTIVE') AS owner_count,
+		       p.name AS plan_name,
+		       CASE WHEN s.id IS NULL THEN NULL WHEN s.ends_on &lt; #{today} THEN 'EXPIRED' ELSE s.status END AS subscription_state,
+		       s.ends_on
+		FROM platform.tenants t
+		LEFT JOIN platform.subscriptions s ON s.tenant_id = t.id AND s.status IN ('TRIAL', 'ACTIVE')
+		LEFT JOIN platform.plans p ON p.code = s.plan_code
+		<include refid="filter"/>
+		<choose>
+			<when test="sort == 'OLDEST'">ORDER BY t.created_at, t.id</when>
+			<when test="sort == 'NAME'">ORDER BY lower(t.name), t.id</when>
+			<when test="sort == 'RECENTLY_UPDATED'">ORDER BY t.updated_at DESC, t.id</when>
+			<otherwise>ORDER BY t.created_at DESC, t.id</otherwise>
+		</choose>
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*)
+		FROM platform.tenants t
+		<include refid="filter"/>
+	</select>
+
+</mapper>

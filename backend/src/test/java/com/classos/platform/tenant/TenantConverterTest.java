@@ -39,7 +39,7 @@ class TenantConverterTest {
 	}
 
 	@Test
-	@DisplayName("Chuyển chủ tổ chức chỉ gồm id và tên hiển thị")
+	@DisplayName("Chuyển chủ tổ chức chỉ gồm id, tên hiển thị và đã từng đăng nhập; không có email, số điện thoại")
 	void shouldMapOwnerToResponse() {
 		com.classos.identity.membership.OwnerRow row = new com.classos.identity.membership.OwnerRow();
 		UUID userId = UUID.randomUUID();
@@ -51,14 +51,14 @@ class TenantConverterTest {
 		assertThat(owner.userId()).isEqualTo(userId);
 		assertThat(owner.displayName()).isEqualTo("Cô Lan");
 		assertThat(Arrays.stream(TenantDetailResponse.OwnerResponse.class.getRecordComponents()).map(c -> c.getName()))
-				.containsExactly("userId", "displayName");
+				.containsExactly("userId", "displayName", "hasSignedIn");
 	}
 
 	@Test
-	@DisplayName("Chi tiết tổ chức cũng không lộ schemaName và version")
+	@DisplayName("Chi tiết tổ chức không lộ schemaName (có version để sửa an toàn)")
 	void shouldNotExposeInternalFieldsInDetail() {
 		assertThat(Arrays.stream(TenantDetailResponse.class.getRecordComponents()).map(c -> c.getName()))
-				.doesNotContain("schemaName", "version");
+				.doesNotContain("schemaName").contains("version");
 	}
 
 	@Test

@@ -4,6 +4,7 @@ package com.classos.audit;
 public enum AuditAction {
 
 	TENANT_CREATED("tenant.created", "tenant"),
+	TENANT_UPDATED("tenant.updated", "tenant"),
 	TENANT_SUSPENDED("tenant.suspended", "tenant"),
 	TENANT_REACTIVATED("tenant.reactivated", "tenant"),
 	TENANT_ARCHIVED("tenant.archived", "tenant"),
@@ -13,6 +14,7 @@ public enum AuditAction {
 	MEMBERSHIP_GRANTED("membership.granted", "membership"),
 	MEMBERSHIP_ROLES_CHANGED("membership.roles_changed", "membership"),
 	MEMBERSHIP_REVOKED("membership.revoked", "membership"),
+	USER_CREATED("user.created", "user"),
 	PLATFORM_ADMIN_GRANTED("platform_admin.granted", "user"),
 	PASSWORD_CHANGED("user.password_changed", "user"),
 	PASSWORD_LINK_ISSUED("user.password_link_issued", "user"),

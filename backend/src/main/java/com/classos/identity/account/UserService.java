@@ -69,6 +69,19 @@ public class UserService {
 		return userMapper.findById(user.getId()).orElseThrow();
 	}
 
+	/**
+	 * Tạo tài khoản cho người chưa tự đặt mật khẩu: mật khẩu ngẫu nhiên, không trả ra, không ai biết.
+	 * Chủ tài khoản đặt mật khẩu bằng link một lần ({@link PasswordLinkService}).
+	 */
+	@Transactional(transactionManager = "platformTransactionManager")
+	public User createAwaitingPassword(String identifier, String displayName) {
+		byte[] secret = new byte[32];
+		new java.security.SecureRandom().nextBytes(secret);
+		boolean isEmail = IdentifierNormalizer.looksLikeEmail(identifier);
+		return createUser(isEmail ? identifier : null, isEmail ? null : identifier, displayName,
+				java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(secret));
+	}
+
 	/** Tìm tài khoản ACTIVE theo email hoặc số điện thoại (cùng quy tắc chuẩn hóa với đăng nhập). */
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
 	public java.util.Optional<User> findActiveByIdentifier(String identifier) {

@@ -4,6 +4,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,12 +49,7 @@ class TenantRegistrar {
 	}
 
 	@Transactional(transactionManager = "platformTransactionManager")
-	UUID register(String slug, String name, String ownerIdentifier, String schemaName) {
-		// Admin API nên nói rõ lý do lỗi (khác với đăng nhập); không lộ gì cho người ngoài vì chỉ platform admin gọi được.
-		User owner = userService.findActiveByIdentifier(ownerIdentifier)
-				.orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
-						"Không tìm thấy tài khoản chủ tổ chức. Tài khoản phải tồn tại và đang hoạt động."));
-
+	UUID register(String slug, String name, String ownerIdentifier, String ownerDisplayName, String schemaName) {
 		Tenant tenant = new Tenant();
 		tenant.setId(UUID.randomUUID());
 		tenant.setSlug(slug);
@@ -62,6 +58,8 @@ class TenantRegistrar {
 		tenant.setStatus(TenantStatus.PROVISIONING);
 		tenantMapper.insert(tenant);
 
+		// Sau khi giữ được slug mới tạo tài khoản: gửi hai lần cùng lúc thì lần sau báo trùng slug, không tạo gì thêm.
+		User owner = findOrCreateOwner(tenant.getId(), ownerIdentifier, ownerDisplayName);
 		membershipService.grant(tenant.getId(), owner.getId(), Set.of(TenantRole.OWNER));
 		// Job tạo schema nằm trong cùng transaction với tenant: không có tenant PROVISIONING mồ côi thiếu job.
 		provisionJobMapper.insertPending(UUID.randomUUID(), tenant.getId());
@@ -70,6 +68,25 @@ class TenantRegistrar {
 		// Mỗi tổ chức mới được dùng thử 30 ngày (cùng transaction nên không có tổ chức thiếu thuê bao).
 		subscriptionService.startTrial(tenant.getId());
 		return tenant.getId();
+	}
+
+	// Admin API nên nói rõ lý do lỗi (khác với đăng nhập); không lộ gì cho người ngoài vì chỉ platform admin gọi được.
+	private User findOrCreateOwner(UUID tenantId, String identifier, String displayName) {
+		return userService.findActiveByIdentifier(identifier).orElseGet(() -> {
+			if (displayName == null || displayName.isBlank()) {
+				throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
+						"Chưa có tài khoản đang hoạt động với email hoặc số điện thoại này. Nhập tên chủ để tạo tài khoản mới.");
+			}
+			try {
+				User created = userService.createAwaitingPassword(identifier, displayName);
+				auditService.record(AuditAction.USER_CREATED, created.getId(), tenantId, null, null, null);
+				return created;
+			}
+			catch (DuplicateKeyException ex) {
+				throw new ApiException(ErrorCode.RESOURCE_CONFLICT,
+						"Email hoặc số điện thoại này đã thuộc một tài khoản khác. Hãy thử lại hoặc kiểm tra tài khoản đó.");
+			}
+		});
 	}
 
 }

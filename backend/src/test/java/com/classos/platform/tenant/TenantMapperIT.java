@@ -111,7 +111,7 @@ class TenantMapperIT extends AbstractIntegrationTest {
 	@DisplayName("Service từ chối phân trang không hợp lệ hoặc vượt giới hạn")
 	void shouldRejectInvalidPagination() {
 		for (int[] args : new int[][] { { -1, 10 }, { 0, 0 }, { 0, TenantService.MAX_PAGE_SIZE + 1 } }) {
-			assertThatThrownBy(() -> tenantService.listTenants(null, args[0], args[1]))
+			assertThatThrownBy(() -> tenantService.listTenants(null, null, TenantSort.NEWEST, args[0], args[1]))
 					.isInstanceOfSatisfying(ApiException.class,
 							e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.VALIDATION_FAILED));
 		}
@@ -123,8 +123,8 @@ class TenantMapperIT extends AbstractIntegrationTest {
 		tenantMapper.insert(tenant("lop-l1", "tnlll001", TenantStatus.ACTIVE));
 		tenantMapper.insert(tenant("lop-l2", "tnlll002", TenantStatus.ACTIVE));
 
-		assertThat(tenantService.listTenants(null, 0, 1).items()).hasSize(1);
-		assertThat(tenantService.listTenants(null, 0, TenantService.MAX_PAGE_SIZE).items()).hasSize(2);
+		assertThat(tenantService.listTenants(null, null, TenantSort.NEWEST, 0, 1).items()).hasSize(1);
+		assertThat(tenantService.listTenants(null, null, TenantSort.NEWEST, 0, TenantService.MAX_PAGE_SIZE).items()).hasSize(2);
 	}
 
 	@Test

@@ -17,6 +17,9 @@ public class Tenant {
 	private OffsetDateTime createdAt;
 	private OffsetDateTime updatedAt;
 	private long version;
+	private String contactName;
+	private String contactPhone;
+	private String contactEmail;
 
 	public UUID getId() {
 		return id;
@@ -80,6 +83,30 @@ public class Tenant {
 
 	public void setVersion(long version) {
 		this.version = version;
+	}
+
+	public String getContactName() {
+		return contactName;
+	}
+
+	public void setContactName(String contactName) {
+		this.contactName = contactName;
+	}
+
+	public String getContactPhone() {
+		return contactPhone;
+	}
+
+	public void setContactPhone(String contactPhone) {
+		this.contactPhone = contactPhone;
+	}
+
+	public String getContactEmail() {
+		return contactEmail;
+	}
+
+	public void setContactEmail(String contactEmail) {
+		this.contactEmail = contactEmail;
 	}
 
 }

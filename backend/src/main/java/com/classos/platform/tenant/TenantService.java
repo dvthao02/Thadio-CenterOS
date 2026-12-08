@@ -1,8 +1,11 @@
 package com.classos.platform.tenant;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.context.annotation.Profile;
@@ -18,6 +21,7 @@ import com.classos.common.web.PageResponse;
 import com.classos.audit.AuditAction;
 import com.classos.audit.AuditService;
 import com.classos.audit.ReasonCode;
+import com.classos.identity.account.IdentifierNormalizer;
 import com.classos.identity.membership.MembershipMapper;
 import com.classos.platform.provisioning.ProvisionJobMapper;
 
@@ -27,6 +31,8 @@ import com.classos.platform.provisioning.ProvisionJobMapper;
 public class TenantService {
 
 	public static final int MAX_PAGE_SIZE = 100;
+	// Ngày hết hạn thuê bao tính theo giờ Việt Nam, cùng quy tắc với SubscriptionService.
+	private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
 	private final TenantMapper tenantMapper;
 	private final MembershipMapper membershipMapper;
@@ -34,15 +40,18 @@ public class TenantService {
 	private final ProvisionJobMapper provisionJobMapper;
 	private final AuditService auditService;
 	private final Clock clock;
+	private final TenantDirectoryMapper directoryMapper;
 
 	TenantService(TenantMapper tenantMapper, MembershipMapper membershipMapper, TenantConverter converter,
-			ProvisionJobMapper provisionJobMapper, AuditService auditService, Clock clock) {
+			ProvisionJobMapper provisionJobMapper, AuditService auditService, Clock clock,
+			TenantDirectoryMapper directoryMapper) {
 		this.tenantMapper = tenantMapper;
 		this.membershipMapper = membershipMapper;
 		this.converter = converter;
 		this.provisionJobMapper = provisionJobMapper;
 		this.auditService = auditService;
 		this.clock = clock;
+		this.directoryMapper = directoryMapper;
 	}
 
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
@@ -56,16 +65,77 @@ public class TenantService {
 		return detailOf(getTenant(id));
 	}
 
-	/** Phân trang bắt buộc có giới hạn: không bao giờ trả toàn bộ bảng. {@code status} rỗng thì không lọc. */
+	/** Phân trang bắt buộc có giới hạn: không bao giờ trả toàn bộ bảng. {@code status}, {@code query} rỗng thì không lọc. */
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
-	public PageResponse<TenantResponse> listTenants(TenantStatus status, int page, int size) {
+	public PageResponse<TenantListItem> listTenants(TenantStatus status, String query, TenantSort sort, int page, int size) {
 		if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED,
 					"Tham số phân trang không hợp lệ: page >= 0 và 1 <= size <= " + MAX_PAGE_SIZE + ".");
 		}
-		List<TenantResponse> items = tenantMapper.list(status, size, (long) page * size).stream()
-				.map(converter::toResponse).toList();
-		return new PageResponse<>(items, page, size, tenantMapper.count(status));
+		if (query != null && query.length() > TenantSearchTerms.MAX_LENGTH) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Từ khóa tìm kiếm quá dài.");
+		}
+		TenantSearchTerms terms = TenantSearchTerms.of(query);
+		List<TenantListItem> items = directoryMapper.search(status, terms.text(), terms.slug(), terms.digits(),
+				sort.name(), LocalDate.now(clock.withZone(ZONE)), size, (long) page * size)
+				.stream().map(converter::toListItem).toList();
+		return new PageResponse<>(items, page, size, directoryMapper.count(status, terms.text(), terms.slug(), terms.digits()));
+	}
+
+	/** Sửa tên và liên hệ. Giá trị liên hệ không ghi vào audit. */
+	@Transactional(transactionManager = "platformTransactionManager")
+	public TenantDetailResponse updateProfile(UUID id, UpdateTenantRequest request) {
+		Tenant tenant = getTenant(id);
+		if (tenant.getStatus() == TenantStatus.ARCHIVED) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Tổ chức đã lưu trữ nên không sửa được.");
+		}
+		if (tenant.getVersion() != request.version()) {
+			throw staleVersion();
+		}
+		String name = request.name().trim();
+		String contactName = blankToNull(request.contactName());
+		String contactPhone = contactPhone(request.contactPhone());
+		String contactEmail = contactEmail(request.contactEmail());
+		boolean isRenamed = !name.equals(tenant.getName());
+		boolean isContactChanged = !Objects.equals(contactName, tenant.getContactName())
+				|| !Objects.equals(contactPhone, tenant.getContactPhone())
+				|| !Objects.equals(contactEmail, tenant.getContactEmail());
+		if (!isRenamed && !isContactChanged) {
+			return detailOf(tenant);
+		}
+		if (tenantMapper.updateProfile(id, tenant.getVersion(), name, contactName, contactPhone, contactEmail,
+				OffsetDateTime.now(clock)) == 0) {
+			throw staleVersion();
+		}
+		auditService.record(AuditAction.TENANT_UPDATED, id, id, isRenamed ? tenant.getName() : null,
+				isRenamed ? name : "contact", null);
+		return detailOf(getTenant(id));
+	}
+
+	private static ApiException staleVersion() {
+		return new ApiException(ErrorCode.RESOURCE_CONFLICT, "Tổ chức vừa được thay đổi. Hãy tải lại và thử lại.");
+	}
+
+	private static String blankToNull(String value) {
+		return value == null || value.isBlank() ? null : value.trim();
+	}
+
+	// Số liên hệ có thể là máy bàn nên không ép theo quy tắc số đăng nhập.
+	private static String contactPhone(String raw) {
+		String value = blankToNull(raw);
+		if (value != null && (!value.matches("^[0-9+ .()-]{6,30}$") || value.replaceAll("[^0-9]", "").length() < 6)) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Số điện thoại liên hệ không hợp lệ.");
+		}
+		return value;
+	}
+
+	private static String contactEmail(String raw) {
+		String value = blankToNull(raw);
+		if (value == null) {
+			return null;
+		}
+		return IdentifierNormalizer.email(value)
+				.orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_FAILED, "Email liên hệ không hợp lệ."));
 	}
 
 	/**
@@ -116,7 +186,7 @@ public class TenantService {
 				.map(converter::toOwnerResponse).toList();
 		TenantDetailResponse.ProvisioningResponse provisioning = provisionJobMapper.findLatestByTenant(tenant.getId())
 				.map(converter::toProvisioningResponse).orElse(null);
-		return TenantDetailResponse.of(converter.toResponse(tenant), owners, provisioning);
+		return TenantDetailResponse.of(tenant, owners, provisioning);
 	}
 
 }

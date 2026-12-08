@@ -4,7 +4,7 @@
 <mapper namespace="com.classos.tenancy.registry.TenantMapper">
 
 	<sql id="tenantColumns">
-		id, slug, name, schema_name, status, created_at, updated_at, version
+		id, slug, name, schema_name, status, created_at, updated_at, version, contact_name, contact_phone, contact_email
 	</sql>
 
 	<select id="findById" resultType="com.classos.tenancy.registry.Tenant">
@@ -47,6 +47,13 @@
 		INSERT INTO platform.tenants (id, slug, name, schema_name, status)
 		VALUES (#{id}, #{slug}, #{name}, #{schemaName}, #{status})
 	</insert>
+
+	<update id="updateProfile">
+		UPDATE platform.tenants
+		SET name = #{name}, contact_name = #{contactName}, contact_phone = #{contactPhone}, contact_email = #{contactEmail},
+		    updated_at = #{updatedAt}, version = version + 1
+		WHERE id = #{id} AND version = #{expectedVersion}
+	</update>
 
 	<update id="updateStatusIfCurrent">
 		UPDATE platform.tenants

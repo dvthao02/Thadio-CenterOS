@@ -15,6 +15,8 @@ public interface TenantConverter {
 
 	TenantResponse toResponse(Tenant tenant);
 
+	TenantListItem toListItem(TenantListRow row);
+
 	TenantDetailResponse.OwnerResponse toOwnerResponse(OwnerRow owner);
 
 	TenantDetailResponse.ProvisioningResponse toProvisioningResponse(ProvisionJob job);

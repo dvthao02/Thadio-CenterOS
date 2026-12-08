@@ -39,7 +39,8 @@ public class TenantRegistrationService {
 		}
 		for (int attempt = 1; attempt <= MAX_SCHEMA_NAME_ATTEMPTS; attempt++) {
 			try {
-				UUID id = registrar.register(slug, name, request.ownerIdentifier(), SchemaNameGenerator.next());
+				UUID id = registrar.register(slug, name, request.ownerIdentifier(), request.ownerDisplayName(),
+						SchemaNameGenerator.next());
 				return tenantService.getDetail(id);
 			}
 			catch (DuplicateKeyException ex) {

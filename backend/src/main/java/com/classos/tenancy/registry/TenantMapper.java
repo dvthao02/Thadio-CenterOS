@@ -25,6 +25,11 @@ public interface TenantMapper {
 
 	int insert(Tenant tenant);
 
+	/** Sửa tên và liên hệ nếu phiên bản chưa đổi; trả 0 nếu người khác đã sửa trước. */
+	int updateProfile(@Param("id") UUID id, @Param("expectedVersion") long expectedVersion, @Param("name") String name,
+			@Param("contactName") String contactName, @Param("contactPhone") String contactPhone,
+			@Param("contactEmail") String contactEmail, @Param("updatedAt") OffsetDateTime updatedAt);
+
 	/**
 	 * So sánh-và-đặt nguyên tử: chỉ đổi nếu trạng thái hiện tại đúng là {@code expected}. Trả 0 nếu đã bị
 	 * người khác đổi trước, để hai thao tác đồng thời không ghi đè nhau.
