@@ -26,5 +26,7 @@ public record AuthProperties(
 		/** Số lần gọi đăng nhập tối đa mỗi IP mỗi phút (0 = tắt). */
 		@DefaultValue("30") int loginRateLimitPerMinute,
 		/** Tin header X-Forwarded-For (chỉ bật khi API nằm sau reverse proxy của mình). */
-		@DefaultValue("false") boolean trustForwardedFor) {
+		@DefaultValue("false") boolean trustForwardedFor,
+		/** Thời hạn của link đặt mật khẩu dùng một lần. */
+		@DefaultValue("24h") Duration passwordLinkLifetime) {
 }

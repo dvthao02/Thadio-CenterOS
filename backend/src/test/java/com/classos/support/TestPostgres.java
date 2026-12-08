@@ -64,6 +64,7 @@ public final class TestPostgres {
 			statement.executeUpdate("DELETE FROM platform.sessions");
 			statement.executeUpdate("DELETE FROM platform.user_mfa_recovery_codes");
 			statement.executeUpdate("DELETE FROM platform.user_mfa");
+			statement.executeUpdate("DELETE FROM platform.password_links");
 			statement.executeUpdate("DELETE FROM platform.credentials");
 			statement.executeUpdate("DELETE FROM platform.users");
 		}

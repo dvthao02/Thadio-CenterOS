@@ -94,6 +94,11 @@ public class UserService {
 	}
 
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
+	public boolean isActive(UUID id) {
+		return userMapper.findById(id).filter(user -> user.getStatus() == UserStatus.ACTIVE).isPresent();
+	}
+
+	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
 	public User getActiveUser(UUID id) {
 		return userMapper.findById(id)
 				.filter(user -> user.getStatus() == UserStatus.ACTIVE)

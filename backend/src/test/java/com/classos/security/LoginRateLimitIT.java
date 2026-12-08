@@ -52,6 +52,8 @@ class LoginRateLimitIT extends AbstractIntegrationTest {
 		assertThat(limited.<String>json("$.traceId")).isNotBlank();
 		assertThat(limited.headers().firstValue("Retry-After")).isPresent();
 		assertThat(limited.setCookie("classos_session")).isNull();
+		// Đổi mật khẩu bằng link cũng là đường công khai nên dùng chung giới hạn.
+		assertThat(client.post("/api/v1/auth/password-link", "{\"token\":\"x\",\"newPassword\":\"mat-khau-moi-123\"}").status()).isEqualTo(429);
 		assertThat(client.get("/api/v1/auth/csrf").status()).isEqualTo(204);
 		assertThat(client.get("/api/v1/auth/me").status()).isEqualTo(401);
 	}

@@ -35,12 +35,13 @@ public class AuthService {
 	private final Clock clock;
 	private final AuditService auditService;
 	private final MfaService mfaService;
+	private final PasswordLinkMapper passwordLinkMapper;
 	/** Băm giả để so sánh khi không có tài khoản, giữ thời gian phản hồi gần như nhau. */
 	private final String dummyHash;
 
 	AuthService(UserMapper userMapper, CredentialMapper credentialMapper, SessionService sessionService,
 			PasswordEncoder passwordEncoder, AuthProperties properties, Clock clock, AuditService auditService,
-			MfaService mfaService) {
+			MfaService mfaService, PasswordLinkMapper passwordLinkMapper) {
 		this.userMapper = userMapper;
 		this.credentialMapper = credentialMapper;
 		this.sessionService = sessionService;
@@ -49,6 +50,7 @@ public class AuthService {
 		this.clock = clock;
 		this.auditService = auditService;
 		this.mfaService = mfaService;
+		this.passwordLinkMapper = passwordLinkMapper;
 		this.dummyHash = passwordEncoder.encode("dummy-password-for-timing-only");
 	}
 
@@ -128,6 +130,7 @@ public class AuthService {
 		credentialMapper.updatePasswordHash(principal.userId(), passwordEncoder.encode(newPassword), now);
 		credentialMapper.resetFailures(principal.userId());
 		sessionService.revokeOthers(principal.userId(), principal.sessionId());
+		passwordLinkMapper.revokeOpen(principal.userId(), now);
 		auditService.record(AuditAction.PASSWORD_CHANGED, principal.userId(), null, null, null, null);
 	}
 

@@ -28,13 +28,15 @@ class AuthController {
 	private final UserService userService;
 	private final UserConverter userConverter;
 	private final AuthProperties properties;
+	private final PasswordLinkService passwordLinkService;
 
 	AuthController(AuthService authService, UserService userService, UserConverter userConverter,
-			AuthProperties properties) {
+			AuthProperties properties, PasswordLinkService passwordLinkService) {
 		this.authService = authService;
 		this.userService = userService;
 		this.userConverter = userConverter;
 		this.properties = properties;
+		this.passwordLinkService = passwordLinkService;
 	}
 
 	/**
@@ -68,6 +70,13 @@ class AuthController {
 	@PostMapping("/change-password")
 	ResponseEntity<Void> changePassword(@AuthenticationPrincipal AuthenticatedUser principal, @Valid @RequestBody ChangePasswordRequest request) {
 		authService.changePassword(principal, request.currentPassword(), request.newPassword());
+		return ResponseEntity.noContent().build();
+	}
+
+	/** Công khai (người dùng chưa đăng nhập được): quyền đổi mật khẩu đến từ token dùng một lần. */
+	@PostMapping("/password-link")
+	ResponseEntity<Void> redeemPasswordLink(@Valid @RequestBody RedeemPasswordLinkRequest request) {
+		passwordLinkService.redeem(request.token(), request.newPassword());
 		return ResponseEntity.noContent().build();
 	}
 

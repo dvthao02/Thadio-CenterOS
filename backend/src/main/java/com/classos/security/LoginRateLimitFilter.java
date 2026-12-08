@@ -3,6 +3,7 @@ package com.classos.security;
 import java.io.IOException;
 import java.time.Clock;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -37,7 +38,7 @@ class LoginRateLimitFilter extends OncePerRequestFilter {
 
 	private static final long WINDOW_MILLIS = 60_000L;
 	private static final int MAX_TRACKED_CLIENTS = 10_000;
-	private static final String LOGIN_PATH = "/api/v1/auth/login";
+	private static final Set<String> LIMITED_PATHS = Set.of("/api/v1/auth/login", "/api/v1/auth/password-link");
 
 	private record Window(long startedAt, int count) {
 	}
@@ -55,7 +56,7 @@ class LoginRateLimitFilter extends OncePerRequestFilter {
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		return properties.loginRateLimitPerMinute() <= 0 || !"POST".equals(request.getMethod()) || !LOGIN_PATH.equals(request.getRequestURI());
+		return properties.loginRateLimitPerMinute() <= 0 || !"POST".equals(request.getMethod()) || !LIMITED_PATHS.contains(request.getRequestURI());
 	}
 
 	@Override
@@ -70,7 +71,7 @@ class LoginRateLimitFilter extends OncePerRequestFilter {
 		if (window.count() > properties.loginRateLimitPerMinute()) {
 			long retryAfter = Math.max(1, (WINDOW_MILLIS - (now - window.startedAt()) + 999) / 1000);
 			response.setHeader("Retry-After", Long.toString(retryAfter));
-			resolver.resolveException(request, response, null, new ApiException(ErrorCode.RATE_LIMITED, "Quá nhiều lần đăng nhập. Hãy thử lại sau ít phút."));
+			resolver.resolveException(request, response, null, new ApiException(ErrorCode.RATE_LIMITED, "Quá nhiều lần thử. Hãy thử lại sau ít phút."));
 			return;
 		}
 		chain.doFilter(request, response);

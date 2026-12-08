@@ -1,0 +1,6 @@
+# Môi trường thật: chạy với SPRING_PROFILES_ACTIVE=prod. Cần CLASSOS_SECURITY_MFA_SECRET_KEY (base64 của 32 byte),
+# thiếu thì ứng dụng không khởi động. Xem docs/OPS_RUNBOOK.md.
+classos:
+  security:
+    cookie-secure: true
+    require-platform-mfa: true

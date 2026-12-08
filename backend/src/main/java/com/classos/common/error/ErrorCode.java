@@ -23,6 +23,7 @@ public enum ErrorCode {
 	INVALID_MFA_CODE(HttpStatus.UNAUTHORIZED, "Mã xác thực hai lớp không đúng"),
 	// Quản trị platform chưa bật MFA khi hệ thống yêu cầu: phải đăng ký MFA trước khi dùng API platform.
 	MFA_ENROLLMENT_REQUIRED(HttpStatus.FORBIDDEN, "Cần bật xác thực hai lớp để dùng chức năng quản trị"),
+	PASSWORD_LINK_INVALID(HttpStatus.GONE, "Link không còn dùng được"),
 	RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "Quá nhiều yêu cầu"),
 	ACCESS_DENIED(HttpStatus.FORBIDDEN, "Không có quyền thực hiện thao tác này"),
 	CSRF_REJECTED(HttpStatus.FORBIDDEN, "Yêu cầu bị từ chối do thiếu hoặc sai mã CSRF"),
