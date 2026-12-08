@@ -32,7 +32,7 @@ Chọn ở **từng ghi danh** (đã chốt ở Q3 cũ): cách tính (theo buổ
 
 | Mã | Trường hợp | Quy tắc | Ví dụ nghiệm thu | Hiện trạng |
 |---|---|---|---|---|
-| F1 | Theo buổi, thu sau | **[Chốt]** Tính buổi đã chốt: có mặt, đi muộn, vắng không phép. Vắng có phép và buổi hủy không tính. | 150.000/buổi; tháng có 6 có mặt, 1 muộn, 1 vắng phép → **1.050.000** | `CÓ`; `LỖI` AUD-001, 002 |
+| F1 | Theo buổi, thu sau | **[Chốt]** Tính buổi đã chốt: có mặt, đi muộn, vắng không phép. Vắng có phép và buổi hủy không tính. | 150.000/buổi; tháng có 6 có mặt, 1 muộn, 1 vắng phép → **1.050.000** | `CÓ` (AUD-001, 002 đã sửa 2026-12-08) |
 | F2 | Theo tháng, thu sau | **[Đề xuất]** Học đủ tháng thu đủ. Vào hoặc nghỉ giữa tháng: học phí × số buổi lớp có trong thời gian ghi danh ÷ tổng số buổi của lớp trong tháng, làm tròn xuống 1.000đ. Vắng không làm giảm phí. | 800.000/tháng, lớp 8 buổi, vào học khi còn 5 buổi → **500.000** | `CÓ` thu đủ tháng; `CHƯA` chia theo buổi |
 | F3 | Theo buổi, thu trước | **[Đề xuất]** Đầu kỳ thu theo số buổi đã xếp lịch. Cuối kỳ, buổi vắng phép hoặc bị hủy mà không bù được cộng vào số dư. | Thu 8 × 150.000 = 1.200.000; 1 vắng phép, 1 buổi hủy, không bù → số dư **300.000**; kỳ sau phải thu **900.000** | `CHƯA` |
 | F4 | Theo tháng, thu trước | **[Đề xuất]** Đầu kỳ thu đủ tháng. Buổi trung tâm hủy mà không bù thì cộng số dư theo tỷ lệ buổi. | 800.000, hủy 1/8 buổi → số dư **100.000**; kỳ sau phải thu **700.000** | `CHƯA` |
@@ -50,7 +50,7 @@ Chọn ở **từng ghi danh** (đã chốt ở Q3 cũ): cách tính (theo buổ
 | T2 | Hoàn tiền | **[Đề xuất]** Chỉ hoàn từ số dư; chỉ OWNER; có lý do, hình thức chi, audit. Hủy phiếu thu nhập sai không phải hoàn tiền. | Số dư 300.000, hoàn 300.000 → số dư **0** | `CHƯA` |
 | C1 | Chuyển lớp | **[Đề xuất]** Một thao tác: đóng ghi danh cũ, mở ghi danh mới từ ngày chọn. Phần thu trước chưa học vào số dư. Nợ cũ ở lại với học viên. | Trả trước 8 × 150.000, chuyển sau 3 buổi → số dư **750.000**; lớp mới còn 4 buổi × 200.000 = 800.000 → phải thu **50.000** | `CHƯA` |
 | B1 | Bảo lưu | **[Đề xuất]** Tạm ngưng ghi danh từ ngày đến ngày. Thời gian đó không tính phí; phần thu trước vào số dư. | Thu trước 800.000/8 buổi, bảo lưu trùng 4 buổi → số dư **400.000** | `CHƯA` |
-| NH1 | Nghỉ học | **[Chốt]** Hỏi ngày nghỉ, đóng mọi ghi danh trong cùng một thao tác. **[Đề xuất]** Nếu đã có điểm danh sau ngày đó thì chặn và báo. | Nghỉ sau 3 buổi, 150.000/buổi → hóa đơn cuối **450.000**, kỳ sau không phát sinh | `LỖI` AUD-003 |
+| NH1 | Nghỉ học | **[Chốt]** Hỏi ngày nghỉ, đóng mọi ghi danh trong cùng một thao tác. **[Đề xuất]** Nếu đã có điểm danh sau ngày đó thì chặn và báo. | Nghỉ sau 3 buổi, 150.000/buổi → hóa đơn cuối **450.000**, kỳ sau không phát sinh | `CÓ` (AUD-003 đã sửa 2026-12-08; phần chặn [Đề xuất] đã làm, chờ duyệt) |
 | TB1 | Thông báo Zalo | **[Chốt]** Từ hóa đơn đã phát hành: sao chép tin nhắn và tải QR. **[Đề xuất]** Nội dung: tên trung tâm, học viên, kỳ, số còn phải thu, hạn đóng, tài khoản, nội dung chuyển khoản; đánh dấu "đã gửi". | Số tiền trong tin nhắn bằng số còn phải thu trên hóa đơn | `CHƯA` |
 
 ## 5. Trường hợp bổ sung đề xuất (S5, cần chọn)
@@ -98,7 +98,7 @@ Mỗi đợt đi trọn từ quy tắc → backend và test → màn hình → c
 | Đợt | Nội dung | Xong khi |
 |---|---|---|
 | 0 | Remote riêng, CI, sao lưu (AUD-004, 009, 010) | Mã và dữ liệu mất máy vẫn khôi phục được |
-| 1 | Sửa lỗi lõi: AUD-001, 002, 005, 006, 008, 014; nghỉ học (NH1) | Một chu kỳ theo buổi, thu sau chạy đúng cho từng vai |
+| 1 | Sửa lỗi lõi: AUD-001, 002, 005, 006, 008, 014; nghỉ học (NH1) | Một chu kỳ theo buổi, thu sau chạy đúng cho từng vai (code và test tự động đạt 2026-12-08; chưa chạy thử đúng vai trên backend thật) |
 | 2 | Thông báo Zalo, hạn đóng, giảm giá, số dư đầu kỳ, màn cuối tháng (TB1, E1–E3, G1) | **Pilot được** với người thu sau theo buổi |
 | 3 | Sổ số dư, thu thừa, hoàn tiền (T1, T2) | Đối soát: tiền thu = đã phân bổ + số dư + đã hoàn |
 | 4 | Theo tháng chia buổi, thu trước (F2–F4) | Đạt các ví dụ F2–F4 |
