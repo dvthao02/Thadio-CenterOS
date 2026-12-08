@@ -46,6 +46,14 @@ Bắt buộc với quản trị platform: khi máy chủ cấu hình `classos.se
 
 **Link đặt mật khẩu (PA-02):** `POST /api/v1/platform/users/{userId}/password-link`, quyền `platform.user.manage` → 201 `{token, expiresAt}`, `Cache-Control: no-store`. Token chỉ trả đúng lần này (DB lưu SHA-256), dùng một lần, mặc định 24 giờ (`classos.security.password-link-lifetime`); cấp link mới thu hồi link cũ; tự đổi mật khẩu cũng thu hồi link. Tài khoản không tồn tại/không hoạt động → 404; tài khoản có quyền platform → 409. Audit `user.password_link_issued`. Frontend ghép link `https://center.<miền>/activate#token=…` (token sau `#` nên không gửi lên máy chủ web).
 
+**Tài khoản (PA-04)**, `/api/v1/platform/users`, mọi endpoint cần `platform.user.manage`:
+
+- `GET ?status=ACTIVE|DISABLED&q&page&size` (size ≤ 100, q ≤ 100 ký tự: tên, email, số điện thoại) → mục `{id, displayName, email, phone, status, createdAt, lastSignInAt, hasMfa, hasPlatformRole, tenantCount}`.
+- `GET /{userId}` → như trên (không có `tenantCount`) thêm `isCurrentUser, activeSessionCount, memberships[{tenantId, tenantName, slug, status, roles[]}]`. Không trả băm mật khẩu, token hay khóa MFA.
+- `POST /{userId}/disable` · `enable` · `revoke-sessions` · `mfa/reset`, body `{reason}` (`REQUESTED_BY_OWNER|NON_PAYMENT|POLICY_VIOLATION|OTHER`) → 200 chi tiết. Khóa thu hồi mọi phiên và link đang mở; gỡ MFA xóa cả mã khôi phục và thu hồi phiên.
+- Từ chối bằng 409: thao tác trên chính mình; gỡ MFA của tài khoản quản trị; khóa tài khoản đã khóa, mở tài khoản đang hoạt động, gỡ MFA khi chưa bật. Khóa, mở, đăng xuất quản trị khác được phép; hai quản trị khóa nhau đồng thời thì vẫn còn một.
+- Audit: `user.disabled`, `user.enabled`, `user.sessions_revoked`, `user.mfa_reset` (kèm mã lý do).
+
 ## Management Portal (`/api/v1/tenants/{tenantId}/...`)
 Role → quyền: OWNER mọi quyền; MANAGER vận hành (không chốt hóa đơn/thu tiền); ACCOUNTANT xem học viên/lớp + tài chính; TEACHER điểm danh, xem chi nhánh (KHÔNG xem danh bạ giáo viên; chỉ thấy học viên/người giám hộ thuộc lớp được phân công — hiện chưa có lớp nên danh sách rỗng).
 

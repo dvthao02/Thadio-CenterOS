@@ -62,6 +62,7 @@ Script: kiểm SHA-256 → khôi phục vào database tạm `classos_restore_che
 - Mỗi lần `clean verify` xóa `target/classes` → API đang chạy phải khởi động lại.
 
 - **PA-02:** cần `migrate-platform` (V012) trước khi chạy bản backend mới.
+- **PA-04:** cần `migrate-platform` (V014, cấp quyền đổi trạng thái tài khoản); thiếu thì khóa/mở tài khoản trả lỗi 500.
 - **PA-03:** cần `migrate-platform` (V013). Để đưa khách mới vào không cần lệnh, worker `provision-worker` phải chạy thường trực như một dịch vụ; nếu không, tổ chức mới đứng ở `PROVISIONING` và chủ chưa đăng nhập được.
 
 ## 6. Provisioning tenant thất bại
