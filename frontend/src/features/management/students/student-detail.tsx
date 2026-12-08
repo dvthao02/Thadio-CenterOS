@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
@@ -10,10 +10,13 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { useSelectedMembership } from "@/hooks/use-selected-membership";
 import { ApiError } from "@/lib/api-error";
 import { getSelectedTenantId } from "@/lib/selected-organization";
 import {
   changeStudentArchiveStatus,
+  createGuardian,
+  getGuardian,
   getGuardianAccount,
   getStudent,
   grantGuardianAccount,
@@ -22,6 +25,7 @@ import {
   listStudentGuardians,
   revokeGuardianAccount,
   revokeGuardianLink,
+  updateGuardian,
   updateStudent,
 } from "@/services/student-service";
 import type { Guardian, GuardianAccount, GuardianRelationship, Student, StudentGuardian } from "@/types/student";
@@ -80,8 +84,29 @@ function GuardianAccountPanel({ tenantId, guardianId }: { tenantId: string; guar
   );
 }
 
-function GuardianCard({ tenantId, studentId, guardian, onChanged }: { tenantId: string; studentId: string; guardian: StudentGuardian; onChanged: () => Promise<void> }) {
+function GuardianEditForm({ tenantId, guardianId, onSaved, onCancel }: { tenantId: string; guardianId: string; onSaved: () => Promise<void>; onCancel: () => void }) {
+  const [current, setCurrent] = useState<Guardian>(); const [fullName, setFullName] = useState(""); const [phone, setPhone] = useState(""); const [email, setEmail] = useState("");
   const [error, setError] = useState<unknown>(); const [isSubmitting, setIsSubmitting] = useState(false);
+  useEffect(() => { getGuardian(tenantId, guardianId).then((value) => { setCurrent(value); setFullName(value.fullName); setPhone(value.phone ?? ""); setEmail(value.email ?? ""); }).catch(setError); }, [guardianId, tenantId]);
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!current) return; setIsSubmitting(true); setError(undefined);
+    try { await updateGuardian(tenantId, guardianId, { fullName: fullName.trim(), phone: phone.trim() || undefined, email: email.trim() || undefined, version: current.version }); await onSaved(); }
+    catch (reason) { setError(reason); }
+    finally { setIsSubmitting(false); }
+  }
+  return (
+    <form className="mt-4 grid gap-2 sm:grid-cols-3" onSubmit={save}>
+      <Input aria-label="Họ tên người giám hộ" required maxLength={150} value={fullName} onChange={(event) => setFullName(event.target.value)} disabled={!current || isSubmitting} />
+      <Input aria-label="Số điện thoại người giám hộ" type="tel" minLength={8} maxLength={20} placeholder="Số điện thoại" value={phone} onChange={(event) => setPhone(event.target.value)} disabled={!current || isSubmitting} />
+      <Input aria-label="Email người giám hộ" type="email" placeholder="Email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={!current || isSubmitting} />
+      <div className="flex gap-2 sm:col-span-3"><Button type="submit" disabled={!current || isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu người giám hộ"}</Button><Button variant="ghost" onClick={onCancel}>Bỏ qua</Button></div>
+      {error ? <div className="sm:col-span-3"><ErrorNotice error={error} /></div> : null}
+    </form>
+  );
+}
+
+function GuardianCard({ tenantId, studentId, guardian, onChanged }: { tenantId: string; studentId: string; guardian: StudentGuardian; onChanged: () => Promise<void> }) {
+  const [error, setError] = useState<unknown>(); const [isSubmitting, setIsSubmitting] = useState(false); const [isEditing, setIsEditing] = useState(false);
   const guardianId = guardianIdOf(guardian);
   async function setPrimary() {
     setIsSubmitting(true); setError(undefined);
@@ -100,7 +125,8 @@ function GuardianCard({ tenantId, studentId, guardian, onChanged }: { tenantId: 
     <Card className="p-4">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">{guardian.fullName}</p><p className="mt-1 text-sm text-muted">{RELATIONSHIP_LABELS[guardian.relationship]} · {guardian.phone || guardian.email || "Chưa có liên hệ"}</p></div>{guardian.isPrimary ? <Badge tone="info">Người chính</Badge> : null}</div>
       {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
-      <div className="mt-4 flex flex-wrap gap-2">{!guardian.isPrimary ? <Button variant="secondary" onClick={() => void setPrimary()} disabled={isSubmitting}>Đặt làm người chính</Button> : null}<Button variant="danger" onClick={() => void revoke()} disabled={isSubmitting}>Gỡ liên kết</Button></div>
+      <div className="mt-4 flex flex-wrap gap-2">{!guardian.isPrimary ? <Button variant="secondary" onClick={() => void setPrimary()} disabled={isSubmitting}>Đặt làm người chính</Button> : null}<Button variant="secondary" onClick={() => setIsEditing(true)} disabled={isEditing}>Sửa thông tin</Button><Button variant="danger" onClick={() => void revoke()} disabled={isSubmitting}>Gỡ liên kết</Button></div>
+      {isEditing ? <GuardianEditForm tenantId={tenantId} guardianId={guardianId} onSaved={async () => { setIsEditing(false); await onChanged(); }} onCancel={() => setIsEditing(false)} /> : null}
       <GuardianAccountPanel tenantId={tenantId} guardianId={guardianId} />
     </Card>
   );
@@ -121,10 +147,45 @@ function GuardianLinker({ tenantId, studentId, linkedIds, onChanged }: { tenantI
   );
 }
 
+function GuardianCreator({ tenantId, studentId, onChanged }: { tenantId: string; studentId: string; onChanged: () => Promise<void> }) {
+  const [fullName, setFullName] = useState(""); const [phone, setPhone] = useState(""); const [email, setEmail] = useState(""); const [relationship, setRelationship] = useState<GuardianRelationship>("MOTHER"); const [isPrimary, setIsPrimary] = useState(false);
+  const [error, setError] = useState<unknown>(); const [isSubmitting, setIsSubmitting] = useState(false);
+  // Nhớ hồ sơ đã tạo: nếu bước liên kết lỗi, bấm lại chỉ liên kết, không tạo trùng.
+  const createdId = useRef("");
+  const changed = () => { createdId.current = ""; };
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setIsSubmitting(true); setError(undefined);
+    try {
+      if (!createdId.current) createdId.current = (await createGuardian(tenantId, { fullName: fullName.trim(), phone: phone.trim() || undefined, email: email.trim() || undefined })).id;
+      await linkGuardian(tenantId, studentId, createdId.current, relationship, isPrimary);
+      createdId.current = ""; setFullName(""); setPhone(""); setEmail(""); setIsPrimary(false);
+      await onChanged();
+    } catch (reason) { setError(reason); }
+    finally { setIsSubmitting(false); }
+  }
+  return (
+    <Card className="p-4"><h3>Thêm người giám hộ mới</h3>
+      <form className="mt-3 grid gap-3 sm:grid-cols-2" onSubmit={submit}>
+        <Input aria-label="Họ tên phụ huynh mới" required maxLength={150} placeholder="Họ và tên" value={fullName} onChange={(event) => { setFullName(event.target.value); changed(); }} />
+        <Input aria-label="Số điện thoại phụ huynh mới" type="tel" minLength={8} maxLength={20} placeholder="Số điện thoại" value={phone} onChange={(event) => { setPhone(event.target.value); changed(); }} />
+        <Input aria-label="Email phụ huynh mới" type="email" placeholder="Email (không bắt buộc)" value={email} onChange={(event) => { setEmail(event.target.value); changed(); }} />
+        <select aria-label="Quan hệ của phụ huynh mới" value={relationship} onChange={(event) => setRelationship(event.target.value as GuardianRelationship)}>{Object.entries(RELATIONSHIP_LABELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={isPrimary} onChange={(event) => setIsPrimary(event.target.checked)} /> Là người liên hệ chính</label>
+        <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang thêm…" : "Thêm và liên kết"}</Button>
+      </form>
+      {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
+    </Card>
+  );
+}
+
 export function StudentDetail({ studentId }: { studentId: string }) {
   const [tenantId, setTenantId] = useState<string>(); const [student, setStudent] = useState<Student>(); const [guardians, setGuardians] = useState<StudentGuardian[]>([]);
   const [fullName, setFullName] = useState(""); const [birthDate, setBirthDate] = useState(""); const [phone, setPhone] = useState(""); const [email, setEmail] = useState(""); const [note, setNote] = useState("");
   const [error, setError] = useState<unknown>(); const [isLoading, setIsLoading] = useState(true); const [isSubmitting, setIsSubmitting] = useState(false); const [success, setSuccess] = useState("");
+  const [isArchiving, setIsArchiving] = useState(false); const [lastDay, setLastDay] = useState("");
+  const { membership, isLoading: isMembershipLoading } = useSelectedMembership();
+  const canEdit = membership?.permissions.includes("student.update") ?? false;
+  const canManageGuardians = membership?.permissions.includes("guardian.manage") ?? false;
 
   const loadGuardians = useCallback(async (selectedTenantId?: string) => {
     const activeTenantId = selectedTenantId ?? tenantId;
@@ -137,12 +198,12 @@ export function StudentDetail({ studentId }: { studentId: string }) {
     if (!selectedTenantId) { setError(new ApiError({ message: "Chưa chọn tổ chức.", code: "TENANT_REQUIRED" })); setIsLoading(false); return; }
     setTenantId(selectedTenantId);
     try {
-      const [studentData, guardianData] = await Promise.all([getStudent(selectedTenantId, studentId), listStudentGuardians(selectedTenantId, studentId)]);
+      const [studentData, guardianData] = await Promise.all([getStudent(selectedTenantId, studentId), canManageGuardians ? listStudentGuardians(selectedTenantId, studentId) : Promise.resolve([])]);
       setStudent(studentData); setGuardians(guardianData); setFullName(studentData.fullName); setBirthDate(studentData.birthDate ?? ""); setPhone(studentData.phone ?? ""); setEmail(studentData.email ?? ""); setNote(studentData.note ?? "");
     } catch (reason) { setError(reason); }
     finally { setIsLoading(false); }
-  }, [studentId]);
-  useEffect(() => { const timer = setTimeout(() => void load(), 0); return () => clearTimeout(timer); }, [load]);
+  }, [canManageGuardians, studentId]);
+  useEffect(() => { if (isMembershipLoading) return; const timer = setTimeout(() => void load(), 0); return () => clearTimeout(timer); }, [isMembershipLoading, load]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!tenantId || !student) return; setIsSubmitting(true); setError(undefined); setSuccess("");
@@ -153,9 +214,8 @@ export function StudentDetail({ studentId }: { studentId: string }) {
 
   async function changeArchive(action: "archive" | "restore") {
     if (!tenantId || !student) return;
-    if (action === "archive" && !window.confirm("Lưu trữ học viên này? Hồ sơ sẽ không còn dùng cho nghiệp vụ mới.")) return;
     setIsSubmitting(true); setError(undefined); setSuccess("");
-    try { const updated = await changeStudentArchiveStatus(tenantId, student.id, action); setStudent(updated); setSuccess(action === "archive" ? "Đã lưu trữ học viên." : "Đã khôi phục học viên."); }
+    try { const updated = await changeStudentArchiveStatus(tenantId, student.id, action, action === "archive" ? lastDay || undefined : undefined); setStudent(updated); setIsArchiving(false); setSuccess(action === "archive" ? "Đã lưu trữ học viên và đóng các ghi danh." : "Đã khôi phục học viên."); }
     catch (reason) { setError(reason); }
     finally { setIsSubmitting(false); }
   }
@@ -163,12 +223,13 @@ export function StudentDetail({ studentId }: { studentId: string }) {
   if (isLoading) return <Spinner label="Đang tải hồ sơ học viên" />;
   if (!student || !tenantId) return error ? <ErrorNotice error={error} /> : null;
   const linkedIds = new Set(guardians.map(guardianIdOf));
+  const isReadOnly = isSubmitting || !canEdit || student.status === "ARCHIVED";
   return (
     <div>
       <PageHeader back={{ href: "/manage/students", label: "Danh sách học viên" }} title={student.fullName} meta="Hồ sơ học viên" actions={<Badge tone={student.status === "ACTIVE" ? "success" : "neutral"}>{student.status === "ACTIVE" ? "Đang hoạt động" : "Đã lưu trữ"}</Badge>} />
-      <Card className="p-4"><form className="space-y-5" onSubmit={save}><div><label className="mb-1 block text-sm font-semibold" htmlFor="detail-fullName">Họ và tên</label><Input id="detail-fullName" required value={fullName} onChange={(event) => setFullName(event.target.value)} disabled={isSubmitting || student.status === "ARCHIVED"} /></div><div className="grid gap-4 sm:grid-cols-2"><div><label className="mb-1 block text-sm font-semibold" htmlFor="detail-birthDate">Ngày sinh</label><Input id="detail-birthDate" type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} disabled={isSubmitting || student.status === "ARCHIVED"} /></div><div><label className="mb-1 block text-sm font-semibold" htmlFor="detail-phone">Số điện thoại</label><Input id="detail-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} disabled={isSubmitting || student.status === "ARCHIVED"} /></div></div><div><label className="mb-1 block text-sm font-semibold" htmlFor="detail-email">Email</label><Input id="detail-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={isSubmitting || student.status === "ARCHIVED"} /></div><div><label className="mb-1 block text-sm font-semibold" htmlFor="detail-note">Ghi chú</label><textarea id="detail-note" className="w-full" value={note} onChange={(event) => setNote(event.target.value)} disabled={isSubmitting || student.status === "ARCHIVED"} /></div>{error ? isPlanLimitError(error) ? <PlanLimitNotice error={error} /> : <ErrorNotice error={error} /> : null}{success ? <Alert tone="success">{success}</Alert> : null}<div className="flex flex-wrap gap-3">{student.status === "ACTIVE" ? <><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu thay đổi"}</Button><Button variant="danger" onClick={() => void changeArchive("archive")} disabled={isSubmitting}>Lưu trữ</Button></> : <Button onClick={() => void changeArchive("restore")} disabled={isSubmitting}>Khôi phục</Button>}</div></form></Card>
-      <section className="mt-8" aria-labelledby="guardian-heading"><h2 id="guardian-heading">Người giám hộ</h2><p className="mt-1 text-sm text-muted">Quản lý liên kết, người liên hệ chính và quyền vào Learning Portal.</p><div className="mt-4 grid gap-4">{guardians.length === 0 ? <Alert>Học viên chưa liên kết người giám hộ.</Alert> : guardians.map((guardian) => <GuardianCard key={guardianIdOf(guardian)} tenantId={tenantId} studentId={student.id} guardian={guardian} onChanged={() => loadGuardians()} />)}{student.status === "ACTIVE" ? <GuardianLinker tenantId={tenantId} studentId={student.id} linkedIds={linkedIds} onChanged={() => loadGuardians()} /> : null}</div></section>
-      {student.status === "ACTIVE" ? <StudentCheckInCard tenantId={tenantId} studentId={student.id} /> : null}
+      <Card className="p-4"><form className="space-y-5" onSubmit={save}><div><label className="mb-1 block text-sm font-semibold" htmlFor="detail-fullName">Họ và tên</label><Input id="detail-fullName" required value={fullName} onChange={(event) => setFullName(event.target.value)} disabled={isReadOnly} /></div><div className="grid gap-4 sm:grid-cols-2"><div><label className="mb-1 block text-sm font-semibold" htmlFor="detail-birthDate">Ngày sinh</label><Input id="detail-birthDate" type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} disabled={isReadOnly} /></div><div><label className="mb-1 block text-sm font-semibold" htmlFor="detail-phone">Số điện thoại</label><Input id="detail-phone" type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} disabled={isReadOnly} /></div></div><div><label className="mb-1 block text-sm font-semibold" htmlFor="detail-email">Email</label><Input id="detail-email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} disabled={isReadOnly} /></div><div><label className="mb-1 block text-sm font-semibold" htmlFor="detail-note">Ghi chú</label><textarea id="detail-note" className="w-full" value={note} onChange={(event) => setNote(event.target.value)} disabled={isReadOnly} /></div>{error ? isPlanLimitError(error) ? <PlanLimitNotice error={error} /> : <ErrorNotice error={error} /> : null}{success ? <Alert tone="success">{success}</Alert> : null}{canEdit ? <div className="flex flex-wrap gap-3">{student.status === "ACTIVE" ? <><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu thay đổi"}</Button><Button variant="danger" onClick={() => setIsArchiving(true)} disabled={isSubmitting || isArchiving}>Lưu trữ</Button></> : <Button onClick={() => void changeArchive("restore")} disabled={isSubmitting}>Khôi phục</Button>}</div> : null}{isArchiving && student.status === "ACTIVE" ? <div className="rounded-control border border-danger-line bg-danger-soft p-4"><p className="text-sm">Học viên nghỉ học: mọi ghi danh còn mở sẽ đóng vào ngày học cuối. Học phí các buổi đến ngày đó vẫn được tính.</p><div className="mt-3 flex flex-wrap items-end gap-2"><label className="text-sm font-semibold">Ngày học cuối (để trống là hôm nay)<Input className="mt-1" type="date" value={lastDay} onChange={(event) => setLastDay(event.target.value)} /></label><Button variant="danger" onClick={() => void changeArchive("archive")} disabled={isSubmitting}>Xác nhận lưu trữ</Button><Button variant="ghost" onClick={() => setIsArchiving(false)}>Bỏ qua</Button></div></div> : null}</form></Card>
+      {canManageGuardians ? <section className="mt-8" aria-labelledby="guardian-heading"><h2 id="guardian-heading">Người giám hộ</h2><p className="mt-1 text-sm text-muted">Quản lý liên kết, người liên hệ chính và quyền vào Learning Portal.</p><div className="mt-4 grid gap-4">{guardians.length === 0 ? <Alert>Học viên chưa liên kết người giám hộ.</Alert> : guardians.map((guardian) => <GuardianCard key={guardianIdOf(guardian)} tenantId={tenantId} studentId={student.id} guardian={guardian} onChanged={() => loadGuardians()} />)}{student.status === "ACTIVE" ? <><GuardianCreator tenantId={tenantId} studentId={student.id} onChanged={() => loadGuardians()} /><GuardianLinker tenantId={tenantId} studentId={student.id} linkedIds={linkedIds} onChanged={() => loadGuardians()} /></> : null}</div></section> : null}
+      {student.status === "ACTIVE" && canEdit ? <StudentCheckInCard tenantId={tenantId} studentId={student.id} /> : null}
     </div>
   );
 }

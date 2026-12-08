@@ -31,8 +31,8 @@ export function getClassroom(tenantId: string, classId: string): Promise<Classro
 export function createClassroom(tenantId: string, input: { name: string; subject?: string; startsOn?: string; endsOn?: string }): Promise<Classroom> {
   return apiRequest(tenantPath(tenantId, "/classes"), { method: "POST", body: input });
 }
-export function changeClassroomStatus(tenantId: string, classId: string, target: ClassroomStatus): Promise<Classroom> {
-  return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}/status`), { method: "POST", body: { target } });
+export function changeClassroomStatus(tenantId: string, classId: string, target: ClassroomStatus, effectiveTo?: string): Promise<Classroom> {
+  return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}/status`), { method: "POST", body: { target, effectiveTo } });
 }
 export function listClassTeachers(tenantId: string, classId: string): Promise<TeacherAssignment[]> {
   return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}/teachers`));

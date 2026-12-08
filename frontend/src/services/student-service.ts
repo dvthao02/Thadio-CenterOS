@@ -35,8 +35,8 @@ export function updateStudent(tenantId: string, studentId: string, input: Studen
   return apiRequest(tenantPath(tenantId, `/students/${encodeURIComponent(studentId)}`), { method: "PATCH", body: input });
 }
 
-export function changeStudentArchiveStatus(tenantId: string, studentId: string, action: "archive" | "restore"): Promise<Student> {
-  return apiRequest(tenantPath(tenantId, `/students/${encodeURIComponent(studentId)}/${action}`), { method: "POST" });
+export function changeStudentArchiveStatus(tenantId: string, studentId: string, action: "archive" | "restore", effectiveTo?: string): Promise<Student> {
+  return apiRequest(tenantPath(tenantId, `/students/${encodeURIComponent(studentId)}/${action}`), { method: "POST", body: effectiveTo ? { effectiveTo } : undefined });
 }
 
 export function listStudentGuardians(tenantId: string, studentId: string): Promise<StudentGuardian[]> {
@@ -46,6 +46,18 @@ export function listStudentGuardians(tenantId: string, studentId: string): Promi
 export function listGuardians(tenantId: string, q: string): Promise<PageResponse<Guardian>> {
   const search = new URLSearchParams({ status: "ACTIVE", q, page: "0", size: "20" });
   return apiRequest(tenantPath(tenantId, `/guardians?${search}`));
+}
+
+export function getGuardian(tenantId: string, guardianId: string): Promise<Guardian> {
+  return apiRequest(tenantPath(tenantId, `/guardians/${encodeURIComponent(guardianId)}`));
+}
+
+export function createGuardian(tenantId: string, input: { fullName: string; phone?: string; email?: string }): Promise<Guardian> {
+  return apiRequest(tenantPath(tenantId, "/guardians"), { method: "POST", body: input });
+}
+
+export function updateGuardian(tenantId: string, guardianId: string, input: { fullName: string; phone?: string; email?: string; version: number }): Promise<Guardian> {
+  return apiRequest(tenantPath(tenantId, `/guardians/${encodeURIComponent(guardianId)}`), { method: "PATCH", body: input });
 }
 
 export function linkGuardian(tenantId: string, studentId: string, guardianId: string, relationship: GuardianRelationship, isPrimary: boolean): Promise<StudentGuardian> {

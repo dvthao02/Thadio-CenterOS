@@ -29,14 +29,16 @@ function Scanner({ tenantId, classId, sessionId, onCheckedIn }: { tenantId: stri
   const videoRef = useRef<HTMLVideoElement>(null); const detector = useMemo(() => createBarcodeDetector(), []); const acceptRef = useRef(createScanDeduplicator());
   const [code, setCode] = useState(""); const [status, setStatus] = useState<"PRESENT" | "LATE">("PRESENT"); const [isCameraOn, setIsCameraOn] = useState(false); const [isSubmitting, setIsSubmitting] = useState(false); const [result, setResult] = useState<CheckInResult>(); const [error, setError] = useState<unknown>();
   const canUseCamera = Boolean(detector && typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia);
+  const onCheckedInRef = useRef(onCheckedIn);
+  useEffect(() => { onCheckedInRef.current = onCheckedIn; }, [onCheckedIn]);
 
   const submitCode = useCallback(async (value: string) => {
     const normalized = value.trim(); if (!normalized || !acceptRef.current(normalized)) return;
     setIsSubmitting(true); setError(undefined);
-    try { const next = await checkIn(tenantId, classId, sessionId, normalized, status); setResult(next); onCheckedIn(next); setCode(""); }
+    try { const next = await checkIn(tenantId, classId, sessionId, normalized, status); setResult(next); onCheckedInRef.current(next); setCode(""); }
     catch (reason) { setError(reason); }
     finally { setIsSubmitting(false); }
-  }, [classId, onCheckedIn, sessionId, status, tenantId]);
+  }, [classId, sessionId, status, tenantId]);
 
   useEffect(() => {
     if (!isCameraOn || !videoRef.current || !detector) return;
@@ -64,18 +66,42 @@ function AttendanceRow({ item, disabled, onChange }: { item: AttendanceItem; dis
 export function AttendanceScreen({ classId, sessionId }: { classId: string; sessionId: string }) {
   const { membership } = useSelectedMembership(); const canAdjust = membership?.permissions.includes("attendance.adjust") ?? false;
   const [tenantId, setTenantId] = useState(""); const [sheet, setSheet] = useState<AttendanceSheet>(); const [items, setItems] = useState<AttendanceItem[]>([]); const [adjustReason, setAdjustReason] = useState(""); const [error, setError] = useState<unknown>(); const [message, setMessage] = useState(""); const [isLoading, setIsLoading] = useState(true); const [isSubmitting, setIsSubmitting] = useState(false);
-  const load = useCallback(async (selected?: string) => { const active = selected || tenantId; if (!active) return; setError(undefined); try { const next = await getAttendance(active, classId, sessionId); setSheet(next); setItems(next.items); } catch (reason) { setError(reason); } finally { setIsLoading(false); } }, [classId, sessionId, tenantId]);
+  const load = useCallback(async (selected?: string) => { const active = selected || getSelectedTenantId(); if (!active) return; setError(undefined); try { const next = await getAttendance(active, classId, sessionId); setSheet(next); setItems(next.items); } catch (reason) { setError(reason); } finally { setIsLoading(false); } }, [classId, sessionId]);
   useEffect(() => { const timer = setTimeout(() => { const selected = getSelectedTenantId(); if (!selected) { setError(new ApiError({ message: "Chưa chọn tổ chức.", code: "TENANT_REQUIRED" })); setIsLoading(false); return; } setTenantId(selected); void load(selected); }, 0); return () => clearTimeout(timer); }, [load]);
   const markedCount = useMemo(() => items.filter((item) => item.status).length, [items]); const isCompleted = sheet?.sessionStatus === "COMPLETED";
   const marks = () => items.filter((item): item is AttendanceItem & { status: AttendanceStatus } => Boolean(item.status)).map((item) => ({ enrollmentId: item.enrollmentId, status: item.status, note: item.note?.trim() || undefined }));
   async function save() { setIsSubmitting(true); setError(undefined); setMessage(""); try { const next = isCompleted ? await adjustAttendance(tenantId, classId, sessionId, adjustReason.trim(), marks()) : await saveAttendance(tenantId, classId, sessionId, marks()); setSheet(next); setItems(next.items); setMessage(isCompleted ? "Đã lưu điều chỉnh sau chốt." : "Đã lưu điểm danh."); } catch (reason) { setError(reason); } finally { setIsSubmitting(false); } }
-  async function complete() { if (!window.confirm("Chốt buổi học? Sau khi chốt chỉ người có quyền điều chỉnh mới sửa được.")) return; setIsSubmitting(true); setError(undefined); try { const next = await completeAttendance(tenantId, classId, sessionId); setSheet(next); setItems(next.items); setMessage("Đã chốt buổi học."); } catch (reason) { setError(reason); } finally { setIsSubmitting(false); } }
+  async function complete() {
+    if (!window.confirm("Chốt buổi học? Sau khi chốt chỉ người có quyền điều chỉnh mới sửa được.")) return;
+    setIsSubmitting(true); setError(undefined); setMessage("");
+    try {
+      // Máy chủ chốt theo dữ liệu ĐÃ LƯU, nên phải lưu những gì đang hiển thị trước; lưu lỗi thì không chốt.
+      if (isDirty) { const saved = await saveAttendance(tenantId, classId, sessionId, marks()); setSheet(saved); setItems(saved.items); }
+      const next = await completeAttendance(tenantId, classId, sessionId); setSheet(next); setItems(next.items); setMessage("Đã chốt buổi học.");
+    } catch (reason) { setError(reason); }
+    finally { setIsSubmitting(false); }
+  }
+  /** Chỉ cập nhật học viên vừa quét; không tải lại cả bảng vì sẽ mất lựa chọn chưa lưu của người khác. */
+  function applyCheckIn(result: CheckInResult) {
+    if (!items.some((item) => item.enrollmentId === result.enrollmentId)) { if (!isDirty) void load(); return; }
+    const withResult = (item: AttendanceItem) => item.enrollmentId === result.enrollmentId ? { ...item, status: result.status } : item;
+    setSheet((current) => current ? { ...current, items: current.items.map(withResult) } : current);
+    // Quét lại học viên đã có điểm danh không đổi gì trên máy chủ, nên giữ lựa chọn đang sửa.
+    setItems((current) => current.map((item) => result.alreadyMarked && item.status ? item : withResult(item)));
+  }
+  const isDirty = items.some((item) => { const saved = sheet?.items.find((value) => value.enrollmentId === item.enrollmentId); return saved?.status !== item.status || (saved?.note ?? "") !== (item.note ?? ""); });
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
   if (isLoading) return <Spinner label="Đang tải bảng điểm danh" />; if (!sheet || !tenantId) return error ? <ErrorNotice error={error} /> : null;
   return <div className="pb-20"><PageHeader back={{ href: `/manage/classes/${classId}`, label: "Chi tiết lớp" }} title="Điểm danh buổi học" meta={`${formatDate(sheet.date)} · ${sheet.startTime}–${sheet.endTime}`} actions={<span className="ui-badge ui-badge--info">Tiến độ {markedCount}/{sheet.totalStudents}</span>} /><div className="mx-auto max-w-3xl">
-    {!isCompleted ? <div className="mt-5"><Scanner tenantId={tenantId} classId={classId} sessionId={sessionId} onCheckedIn={() => void load()} /></div> : null}
+    {!isCompleted ? <div className="mt-5"><Scanner tenantId={tenantId} classId={classId} sessionId={sessionId} onCheckedIn={applyCheckIn} /></div> : null}
     {isCompleted && !canAdjust ? <Alert className="mt-5">Buổi đã chốt. Tài khoản của bạn không có quyền điều chỉnh sau chốt.</Alert> : null}{isCompleted && canAdjust ? <Card className="mt-3 p-4"><label className="font-semibold" htmlFor="adjust-reason">Lý do điều chỉnh sau chốt</label><Input id="adjust-reason" className="mt-2" required value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} placeholder="Bắt buộc nhập lý do" /></Card> : null}
     <div className="mt-5 grid gap-4">{items.length === 0 ? <Alert>Buổi học không có học viên trong danh sách điểm danh.</Alert> : items.map((item) => <AttendanceRow key={item.enrollmentId} item={item} disabled={Boolean(isCompleted && !canAdjust)} onChange={(next) => setItems((current) => current.map((value) => value.enrollmentId === next.enrollmentId ? next : value))} />)}</div>
-    {error ? <div className="mt-4"><ErrorNotice error={error} />{error instanceof ApiError && error.status === 409 ? <p className="mt-2 text-sm text-danger">Chưa thể chốt hoặc cập nhật buổi này. Hãy kiểm tra học viên chưa điểm danh, trạng thái buổi hoặc dữ liệu vừa thay đổi.</p> : null}</div> : null}{message ? <div className="mt-4"><Alert tone="success">{message}</Alert></div> : null}
+    {isDirty ? <p className="mt-4 text-sm font-semibold text-warning" role="status">Có thay đổi chưa lưu.</p> : null}{error ? <div className="mt-4"><ErrorNotice error={error} /></div> : null}{message ? <div className="mt-4"><Alert tone="success">{message}</Alert></div> : null}
     </div><div className="ui-actionbar"><div className="mx-auto flex max-w-3xl gap-2">{!isCompleted ? <><Button className="flex-1" variant="secondary" disabled={isSubmitting || markedCount === 0} onClick={() => void save()}>{isSubmitting ? "Đang lưu…" : "Lưu tạm"}</Button><Button className="flex-1" disabled={isSubmitting || markedCount !== sheet.totalStudents} title={markedCount !== sheet.totalStudents ? `Còn ${sheet.totalStudents - markedCount} học viên chưa điểm danh` : undefined} onClick={() => void complete()}>Chốt buổi{markedCount !== sheet.totalStudents ? ` (còn ${sheet.totalStudents - markedCount})` : ""}</Button></> : canAdjust ? <Button className="w-full" disabled={isSubmitting || !adjustReason.trim()} onClick={() => void save()}>{isSubmitting ? "Đang lưu…" : "Lưu điều chỉnh"}</Button> : null}</div></div>
   </div>;
 }
