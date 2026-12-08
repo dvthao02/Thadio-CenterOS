@@ -57,6 +57,50 @@ class SubscriptionApiIT extends AbstractTenantIT {
 	}
 
 	@Test
+	@DisplayName("Đăng ký gói: lọc theo trạng thái, mốc sắp hết hạn 14 ngày, bỏ trung tâm lưu trữ, phân trang trên 100; chỉ quản trị")
+	void shouldListSubscriptionsAcrossTenants() throws Exception {
+		String base = "/api/v1/platform/subscriptions";
+		assertThat(ownerA.get(base).status()).isEqualTo(403);
+		assertThat(new TestHttpClient(port).get(base).status()).isEqualTo(401);
+		assertThat(admin.get(base + "?state=KHAC").status()).isEqualTo(400);
+		assertThat(admin.get(base + "?size=101").status()).isEqualTo(400);
+
+		endsOn(a.id(), TODAY.plusDays(13));
+		endsOn(b.id(), TODAY.plusDays(14));
+		Response expiring = admin.get(base + "?state=EXPIRING");
+		assertThat(expiring.<List<String>>json("$.items[*].slug")).containsExactly("to-chuc-a");
+		assertThat(expiring.<Integer>json("$.items[0].daysLeft")).isEqualTo(14);
+		assertThat(admin.get(base + "?state=TRIAL").<List<String>>json("$.items[*].slug")).containsExactly("to-chuc-a", "to-chuc-b");
+
+		endsOn(a.id(), TODAY);
+		endsOn(b.id(), TODAY.minusDays(1));
+		assertThat(admin.get(base + "?state=EXPIRING").<Integer>json("$.items[0].daysLeft")).isEqualTo(1);
+		Response expired = admin.get(base + "?state=EXPIRED");
+		assertThat(expired.<List<String>>json("$.items[*].slug")).containsExactly("to-chuc-b");
+		assertThat((Object) expired.json("$.items[0].daysLeft")).isNull();
+
+		TestPostgres.execute("UPDATE platform.tenants SET contact_name = 'Chị Hạnh', contact_phone = '0905 111 222' WHERE id = ?", a.id());
+		Response contact = admin.get(base + "?state=EXPIRING");
+		assertThat(contact.<String>json("$.items[0].contactName")).isEqualTo("Chị Hạnh");
+		assertThat(contact.<String>json("$.items[0].contactPhone")).isEqualTo("0905 111 222");
+
+		for (int index = 0; index < 105; index++) {
+			RbacFixtures.createTenant("khong-goi-" + index, "ACTIVE");
+		}
+		Response none = admin.get(base + "?state=NONE&size=100&page=1");
+		assertThat(none.<Integer>json("$.totalItems")).isEqualTo(105);
+		assertThat(none.<List<Object>>json("$.items")).hasSize(5);
+		TestPostgres.execute("UPDATE platform.tenants SET status = 'ARCHIVED' WHERE id = ?", b.id());
+		assertThat(admin.get(base + "?state=EXPIRED").<Integer>json("$.totalItems")).isZero();
+		assertThat(admin.get(base).<Integer>json("$.totalItems")).isEqualTo(106);
+	}
+
+	private static void endsOn(UUID tenantId, LocalDate date) throws java.sql.SQLException {
+		TestPostgres.execute("UPDATE platform.subscriptions SET started_on = ?, ends_on = ? WHERE tenant_id = ? AND status IN ('TRIAL', 'ACTIVE')",
+				TODAY.minusDays(40), date, tenantId);
+	}
+
+	@Test
 	@DisplayName("Danh sách gói: bốn gói theo thứ tự, giá là chuỗi số nguyên đồng; chỉ quản trị platform xem được")
 	void shouldListPlans() throws Exception {
 		Response plans = admin.get("/api/v1/platform/plans");

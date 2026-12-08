@@ -18,6 +18,11 @@ public final class SubscriptionResponses {
 	public record SubscriptionItem(UUID id, String planCode, String planName, String status, LocalDate startedOn, LocalDate endsOn, String note) {
 	}
 
+	/** {@code state}: TRIAL, ACTIVE, EXPIRED hoặc NONE. {@code daysLeft} tính cả hôm nay; null khi không có ngày hết hạn hoặc đã hết. */
+	public record SubscriptionOverviewItem(UUID tenantId, String tenantName, String slug, String tenantStatus, String planName, String state,
+			LocalDate endsOn, Long daysLeft, String contactName, String contactPhone) {
+	}
+
 	/** {@code subscription} là thuê bao đang sống (null nếu chưa có hoặc đã ngừng); {@code effective} là gói thực tế đang áp dụng. */
 	public record SubscriptionView(UUID tenantId, SubscriptionItem subscription, TenantPlan.Snapshot effective, List<SubscriptionItem> history) {
 	}

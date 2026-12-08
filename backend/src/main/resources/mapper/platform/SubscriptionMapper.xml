@@ -47,4 +47,43 @@
 		LIMIT 50
 	</select>
 
+	<!-- Màn "Đăng ký gói": mọi trung tâm chưa lưu trữ, kể cả chưa có thuê bao. Số điện thoại lấy từ liên hệ của trung tâm, không có thì lấy của chủ (tên đi kèm đúng người). -->
+	<sql id="overviewFrom">
+		FROM platform.tenants t
+		LEFT JOIN platform.subscriptions s ON s.tenant_id = t.id AND s.status IN ('TRIAL', 'ACTIVE')
+		LEFT JOIN platform.plans p ON p.code = s.plan_code
+		LEFT JOIN platform.users owner ON owner.id = (
+			SELECT m.user_id
+			FROM platform.memberships m
+			JOIN platform.membership_roles mr ON mr.membership_id = m.id AND mr.role_code = 'OWNER'
+			JOIN platform.users u ON u.id = m.user_id
+			WHERE m.tenant_id = t.id AND m.status = 'ACTIVE'
+			ORDER BY u.display_name, u.id
+			LIMIT 1)
+		WHERE t.status &lt;&gt; 'ARCHIVED'
+		<choose>
+			<when test="filter == 'TRIAL'">AND s.status = 'TRIAL' AND s.ends_on &gt;= #{today}</when>
+			<when test="filter == 'ACTIVE'">AND s.status = 'ACTIVE' AND (s.ends_on IS NULL OR s.ends_on &gt;= #{today})</when>
+			<when test="filter == 'EXPIRING'">AND s.ends_on &gt;= #{today} AND s.ends_on &lt;= #{expiringUntil}</when>
+			<when test="filter == 'EXPIRED'">AND s.ends_on &lt; #{today}</when>
+			<when test="filter == 'NONE'">AND s.id IS NULL</when>
+		</choose>
+	</sql>
+
+	<select id="overview" resultType="com.classos.platform.subscription.SubscriptionOverviewRow">
+		SELECT t.id AS tenant_id, t.name AS tenant_name, t.slug, t.status AS tenant_status, p.name AS plan_name,
+		       CASE WHEN s.id IS NULL THEN 'NONE' WHEN s.ends_on &lt; #{today} THEN 'EXPIRED' ELSE s.status END AS state,
+		       s.ends_on,
+		       CASE WHEN t.contact_phone IS NULL THEN owner.display_name ELSE t.contact_name END AS contact_name,
+		       coalesce(t.contact_phone, owner.phone_e164) AS contact_phone
+		<include refid="overviewFrom"/>
+		ORDER BY s.ends_on ASC NULLS LAST, lower(t.name), t.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="countOverview" resultType="long">
+		SELECT count(*)
+		<include refid="overviewFrom"/>
+	</select>
+
 </mapper>

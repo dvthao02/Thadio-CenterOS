@@ -3,6 +3,7 @@ package com.classos.platform.subscription;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
 
@@ -17,8 +18,10 @@ import com.classos.audit.AuditService;
 import com.classos.common.auth.AuthenticatedUser;
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
+import com.classos.common.web.PageResponse;
 import com.classos.platform.subscription.SubscriptionResponses.PlanResponse;
 import com.classos.platform.subscription.SubscriptionResponses.SubscriptionItem;
+import com.classos.platform.subscription.SubscriptionResponses.SubscriptionOverviewItem;
 import com.classos.platform.subscription.SubscriptionResponses.SubscriptionView;
 import com.classos.tenancy.TenantPlan;
 import com.classos.tenancy.registry.Tenant;
@@ -39,6 +42,9 @@ public class SubscriptionService implements TenantPlan {
 	static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 	static final String FREE = "FREE";
 	private static final int MAX_TRIAL_DAYS = 90;
+	/** "Sắp hết hạn": còn tối đa chừng này ngày, tính cả hôm nay (PO duyệt 2026-12-08). */
+	private static final int EXPIRING_DAYS = 14;
+	private static final int MAX_PAGE_SIZE = 100;
 
 	private final SubscriptionMapper mapper;
 	private final TenantMapper tenants;
@@ -60,6 +66,22 @@ public class SubscriptionService implements TenantPlan {
 	@Transactional(transactionManager = "platformTransactionManager", readOnly = true)
 	public List<PlanResponse> plans() {
 		return mapper.listPlans().stream().map(p -> new PlanResponse(p.code, p.name, p.studentLimit, p.monthlyPrice.toPlainString())).toList();
+	}
+
+	@Transactional(transactionManager = "platformTransactionManager", readOnly = true)
+	public PageResponse<SubscriptionOverviewItem> overview(SubscriptionFilter filter, int page, int size) {
+		if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Tham số phân trang không hợp lệ: page >= 0 và 1 <= size <= " + MAX_PAGE_SIZE + ".");
+		}
+		String name = filter == null ? null : filter.name();
+		LocalDate today = today();
+		LocalDate expiringUntil = today.plusDays(EXPIRING_DAYS - 1);
+		var items = mapper.overview(name, today, expiringUntil, size, (long) page * size).stream()
+				.map(row -> new SubscriptionOverviewItem(row.tenantId, row.tenantName, row.slug, row.tenantStatus, row.planName, row.state, row.endsOn,
+						row.endsOn == null || row.endsOn.isBefore(today) ? null : ChronoUnit.DAYS.between(today, row.endsOn) + 1,
+						row.contactName, row.contactPhone))
+				.toList();
+		return new PageResponse<>(items, page, size, mapper.countOverview(name, today, expiringUntil));
 	}
 
 	/** Gọi khi đăng ký tổ chức, trong cùng transaction với việc tạo tenant: không có tổ chức nào thiếu thuê bao dùng thử. */

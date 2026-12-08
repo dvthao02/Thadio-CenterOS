@@ -10,10 +10,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.classos.common.web.PageResponse;
 import com.classos.identity.access.Permission;
 import com.classos.platform.subscription.SubscriptionResponses.PlanResponse;
+import com.classos.platform.subscription.SubscriptionResponses.SubscriptionOverviewItem;
 import com.classos.platform.subscription.SubscriptionResponses.SubscriptionView;
 import com.classos.security.RequirePlatformPermission;
 
@@ -35,6 +38,14 @@ public class SubscriptionAdminController {
 	@RequirePlatformPermission(Permission.PLATFORM_TENANT_READ)
 	public List<PlanResponse> plans() {
 		return service.plans();
+	}
+
+	@GetMapping("/subscriptions")
+	@RequirePlatformPermission(Permission.PLATFORM_TENANT_READ)
+	public PageResponse<SubscriptionOverviewItem> overview(@RequestParam(name = "state", required = false) SubscriptionFilter state,
+			@RequestParam(name = "page", defaultValue = "0") int page,
+			@RequestParam(name = "size", defaultValue = "20") int size) {
+		return service.overview(state, page, size);
 	}
 
 	@GetMapping("/tenants/{id}/subscription")

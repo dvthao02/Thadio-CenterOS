@@ -28,6 +28,11 @@ public interface SubscriptionMapper {
 	UUID insert(@Param("tenantId") UUID tenantId, @Param("planCode") String planCode, @Param("status") String status, @Param("startedOn") LocalDate startedOn,
 			@Param("endsOn") LocalDate endsOn, @Param("note") String note, @Param("createdBy") UUID createdBy);
 
+	List<SubscriptionOverviewRow> overview(@Param("filter") String filter, @Param("today") LocalDate today,
+			@Param("expiringUntil") LocalDate expiringUntil, @Param("limit") int limit, @Param("offset") long offset);
+
+	long countOverview(@Param("filter") String filter, @Param("today") LocalDate today, @Param("expiringUntil") LocalDate expiringUntil);
+
 	/** Lịch sử các thuê bao của tổ chức, mới nhất trước. */
 	List<Subscription> history(@Param("tenantId") UUID tenantId);
 
