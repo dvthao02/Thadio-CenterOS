@@ -4,6 +4,8 @@ import type {
   ChangeSubscriptionRequest,
   CreateTenantRequest,
   ReasonCode,
+  SubscriptionFilter,
+  SubscriptionOverviewItem,
   SubscriptionPlan,
   TenantDetail,
   TenantListItem,
@@ -58,6 +60,12 @@ export function retryProvision(id: string): Promise<TenantDetail> {
   return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(id)}/retry-provision`, {
     method: "POST",
   });
+}
+
+export function listSubscriptions(options: { state?: SubscriptionFilter | ""; page?: number; size?: number } = {}): Promise<PageResponse<SubscriptionOverviewItem>> {
+  const search = new URLSearchParams({ page: String(options.page ?? 0), size: String(options.size ?? 20) });
+  if (options.state) search.set("state", options.state);
+  return apiRequest(`/api/v1/platform/subscriptions?${search.toString()}`);
 }
 
 export function listSubscriptionPlans(): Promise<SubscriptionPlan[]> {

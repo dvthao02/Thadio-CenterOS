@@ -12,6 +12,21 @@ export type ReasonCode = "REQUESTED_BY_OWNER" | "NON_PAYMENT" | "POLICY_VIOLATIO
 export type SubscriptionState = "TRIAL" | "ACTIVE" | "EXPIRED" | "NONE";
 export type SubscriptionStatus = "TRIAL" | "ACTIVE" | "ENDED" | "CANCELLED";
 
+export type SubscriptionFilter = "TRIAL" | "ACTIVE" | "EXPIRING" | "EXPIRED" | "NONE";
+
+export interface SubscriptionOverviewItem {
+  tenantId: string;
+  tenantName: string;
+  slug: string;
+  tenantStatus: TenantStatus;
+  planName: string | null;
+  state: SubscriptionState;
+  endsOn: string | null;
+  daysLeft: number | null;
+  contactName: string | null;
+  contactPhone: string | null;
+}
+
 export interface SubscriptionPlan {
   code: string;
   name: string;

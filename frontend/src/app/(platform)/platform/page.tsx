@@ -27,6 +27,13 @@ export default function PlatformHomePage() {
               <small>Giá tham khảo và giới hạn học viên.</small>
             </span>
           </Link>
+          <Link href="/platform/subscriptions">
+            <Icon name="wallet" />
+            <span>
+              <strong className="font-medium">Đăng ký gói</strong>
+              <small>Trung tâm nào sắp hoặc đã hết hạn.</small>
+            </span>
+          </Link>
           <Link href="/platform/accounts">
             <Icon name="users" />
             <span>
