@@ -57,10 +57,12 @@ Script: kiểm SHA-256 → khôi phục vào database tạm `classos_restore_che
 ## 5. Migration
 
 - **Platform:** chạy có kiểm soát bằng profile `migrate-platform` (role `classos_migration`).
-- **Tenant:** profile `migrate-tenants` chạy Flyway cho từng schema tenant ACTIVE. Trên môi trường dev, lệnh trả mã 1 vì có một tenant giả (`lop-co-hoa`) không có schema thật — đây là hành vi biết trước, không phải lỗi hồi quy.
+- **Tenant:** profile `migrate-tenants` chạy Flyway cho từng schema tenant ACTIVE và SUSPENDED, ghi kết quả vào trang Database. Trên môi trường dev, lệnh trả mã 1 vì có một tenant giả (`lop-co-hoa`) không có schema thật — đây là hành vi biết trước, không phải lỗi hồi quy.
 - **Trước khi chạy trên dữ liệu thật:** (1) `backup.ps1` + `restore-check.ps1`; (2) chạy thử trên bản khôi phục; (3) chạy một tenant canary; (4) giới hạn đồng thời; (5) ghi version/lỗi; (6) kiểm tra app tương thích schema cũ/mới. Nếu migration lỗi: tenant đó ở trạng thái lỗi, tenant khác không bị ảnh hưởng; sửa bằng migration mới, không sửa file đã apply.
 - Mỗi lần `clean verify` xóa `target/classes` → API đang chạy phải khởi động lại.
 
+- **PA-07:** cần `migrate-platform` (V016) trước khi chạy API và worker mới. Worker ghi phiên bản database của các trung tâm khi khởi động; trung tâm đang tạm khóa chỉ mở lại được khi trang Database báo đúng phiên bản.
+- **Thứ tự khi bản mới có migration tenant:** sao lưu → `migrate-platform` → `migrate-tenants` → chạy API và worker → xem trang Database. Dòng "Cập nhật lỗi" chỉ mất khi `migrate-tenants` chạy thành công cho trung tâm đó.
 - **PA-02:** cần `migrate-platform` (V012) trước khi chạy bản backend mới.
 - **PA-05:** cần `migrate-platform` (V015); thiếu thì màn Nhật ký báo không có quyền.
 - **PA-04:** cần `migrate-platform` (V014, cấp quyền đổi trạng thái tài khoản); thiếu thì khóa/mở tài khoản trả lỗi 500.
@@ -70,11 +72,12 @@ Script: kiểm SHA-256 → khôi phục vào database tạm `classos_restore_che
 
 - Tenant ở trạng thái `FAILED` → dùng `POST /api/v1/platform/tenants/{id}/retry-provision` (cần `platform.tenant.manage`). Retry kiểm tra trạng thái thực; không xóa schema để làm lại.
 - Chỉ `ACTIVE` khi tạo schema + migration + dữ liệu mặc định thành công.
+- Trang System Health liệt kê việc đang chờ, lỗi, số lần thử và có nút thử lại. Trung tâm đứng mãi ở "Đang chờ" thường là do worker không chạy.
 
 ## 7. Giám sát (hiện có / chưa có)
 
-- Có: `/actuator/health` (public, dùng cho kiểm tra sống), log kèm `traceId` trong lỗi Problem Details, bảng `platform.audit_events` / `audit_events` từng tenant.
-- Chưa có: thu thập metric, cảnh báo, dashboard, gom log tập trung, cảnh báo dung lượng đĩa/DB. Đề xuất tối thiểu khi lên server: uptime check ngoài + cảnh báo đầy đĩa + cảnh báo `backup.ps1` thất bại.
+- Có: trang System Health (worker còn sống không, việc tạo database) và trang Database (phiên bản từng trung tâm) trong Admin Portal; `/actuator/health` (public, dùng cho kiểm tra sống), log kèm `traceId` trong lỗi Problem Details, bảng `platform.audit_events` / `audit_events` từng tenant.
+- Chưa có: thu thập metric, cảnh báo tự động (trang System Health phải mở ra mới thấy), dashboard giám sát, gom log tập trung, cảnh báo dung lượng đĩa/DB. Đề xuất tối thiểu khi lên server: uptime check ngoài + cảnh báo đầy đĩa + cảnh báo `backup.ps1` thất bại.
 
 ## 8. Xử lý sự cố (khung tối thiểu)
 

@@ -58,6 +58,13 @@ Bắt buộc với quản trị platform: khi máy chủ cấu hình `classos.se
 
 **Dashboard:** `GET /api/v1/platform/dashboard`, quyền `platform.tenant.read` → `{tenants: {active, provisioning, failed, suspended, createdLast30Days}, subscriptions: {trial, active, expiring, expired}, upcoming: [mục như "Đăng ký gói", tối đa 5, còn hiệu lực, hết sớm nhất]}`. Số thuê bao dùng cùng điều kiện với danh sách nên khớp khi bấm vào.
 
+**Hệ thống (PA-07)**, `/api/v1/platform/system`, quyền `platform.tenant.read`, chỉ đọc, không trả tên schema:
+
+- `GET /health` → `{worker: {startedAt, lastSeenAt, isAlive} | null, jobs: {pending, running, failed}}`. `isAlive`: có nhịp trong 2 phút qua; `failed`: số trung tâm đang `FAILED`.
+- `GET /jobs?page&size` → trang `{tenantId, tenantName, slug, tenantStatus, status, attempts, errorCode, createdAt, finishedAt}`: lần tạo database gần nhất của mỗi trung tâm chưa lưu trữ; lỗi, đang làm, đang chờ xếp trước.
+- `GET /databases?page&size` → `{latestVersion, problemCount, tenants: trang {tenantId, tenantName, slug, tenantStatus, version, errorCode, state, checkedAt}}` cho trung tâm `ACTIVE`/`SUSPENDED`; `state=CURRENT|MISMATCH|ERROR|UNKNOWN`, có vấn đề xếp trước.
+- `POST /api/v1/platform/tenants/{id}/reactivate` trả 409 khi database của trung tâm không ở `CURRENT`.
+
 **Nhật ký (PA-05):** `GET /api/v1/platform/audit-events`, quyền `platform.audit.read`. Chỉ có GET.
 
 - Lọc (đều không bắt buộc): `category=CHANGES|SIGN_IN`, `action` (mã hành động), `userId` (người làm hoặc người bị tác động), `tenantId`, `from`/`to` (`YYYY-MM-DD`, giờ Việt Nam, tính cả hai ngày), `page`, `size` ≤ 100. Tham số sai → 400.
