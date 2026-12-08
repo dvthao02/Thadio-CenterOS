@@ -79,4 +79,41 @@
 		WHERE class_id = #{classId} AND id = #{id} AND status = 'ACTIVE' AND effective_from &lt;= #{effectiveTo}
 	</update>
 
+	<select id="hasActive" resultType="boolean">
+		SELECT EXISTS (SELECT 1 FROM enrollments WHERE student_id = #{studentId} AND class_id = #{classId} AND status = 'ACTIVE')
+	</select>
+
+	<select id="latestEndOnOrAfter" resultType="java.time.LocalDate">
+		SELECT max(effective_to) FROM enrollments
+		WHERE student_id = #{studentId} AND class_id = #{classId} AND status = 'ENDED' AND effective_to &gt;= #{from}
+	</select>
+
+	<!-- Phạm vi đóng: theo học viên hoặc theo lớp. Không có cả hai thì class_id = NULL không khớp dòng nào (không bao giờ đóng cả tổ chức). -->
+	<sql id="closingScope">
+		<choose>
+			<when test="studentId != null">e.student_id = #{studentId}</when>
+			<otherwise>e.class_id = #{classId}</otherwise>
+		</choose>
+		AND (e.effective_to IS NULL OR e.effective_to &gt; #{lastDay})
+	</sql>
+
+	<select id="latestUseAfter" resultType="java.time.LocalDate">
+		SELECT max(used.day) FROM (
+			SELECT e.effective_from AS day FROM enrollments e WHERE <include refid="closingScope"/>
+			UNION ALL
+			SELECT (s.starts_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+			FROM attendance a
+			JOIN enrollments e ON e.id = a.enrollment_id
+			JOIN class_sessions s ON s.id = a.class_session_id
+			WHERE <include refid="closingScope"/>
+		) used
+		WHERE used.day &gt; #{lastDay}
+	</select>
+
+	<update id="closeAfter">
+		UPDATE enrollments e
+		SET status = 'ENDED', effective_to = #{lastDay}, updated_at = now(), version = e.version + 1
+		WHERE <include refid="closingScope"/>
+	</update>
+
 </mapper>

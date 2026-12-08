@@ -13,6 +13,7 @@ import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
 import com.classos.common.web.PageResponse;
 import com.classos.identity.access.AccessContext;
+import com.classos.management.enrollment.EnrollmentClosing;
 import com.classos.management.shared.OrganizationScope;
 import com.classos.management.shared.Paging;
 import com.classos.management.shared.SearchText;
@@ -26,10 +27,12 @@ public class ClassroomService {
 
 	private final ClassroomMapper mapper;
 	private final ClassroomConverter converter;
+	private final EnrollmentClosing enrollments;
 
-	ClassroomService(ClassroomMapper mapper, ClassroomConverter converter) {
+	ClassroomService(ClassroomMapper mapper, ClassroomConverter converter, EnrollmentClosing enrollments) {
 		this.mapper = mapper;
 		this.converter = converter;
+		this.enrollments = enrollments;
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
@@ -79,13 +82,16 @@ public class ClassroomService {
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager")
-	public ClassroomResponse changeStatus(AccessContext access, UUID id, ClassStatus target) {
+	public ClassroomResponse changeStatus(AccessContext access, UUID id, ClassStatus target, LocalDate lastDay) {
 		Classroom current = find(access, id);
 		if (!current.getStatus().canMoveTo(target)) {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Không thể chuyển lớp từ " + current.getStatus() + " sang " + target + ".");
 		}
 		if (mapper.updateStatusIfCurrent(id, current.getStatus(), target) == 0) {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Trạng thái lớp vừa được người khác thay đổi. Hãy tải lại rồi thử lại.");
+		}
+		if (!target.acceptsEnrollment()) {
+			enrollments.closeForClass(access.userId(), id, lastDay);
 		}
 		return converter.toResponse(find(access, id));
 	}

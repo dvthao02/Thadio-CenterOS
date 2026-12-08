@@ -157,11 +157,75 @@ class ClassEnrollmentApiIT extends AbstractTenantIT {
 		assertThat(ownerA.post(path + "/" + enrollmentId + "/end", "{}").status()).isEqualTo(409);
 		assertThat(ownerA.post(path + "/" + UUID.randomUUID() + "/end", "{}").status()).isEqualTo(404);
 
-		assertThat(ownerA.post(path, "{\"studentId\":\"" + studentId + "\",\"effectiveFrom\":\"2026-01-15\"}").status()).isEqualTo(201);
+		// AUD-002: ghi danh lại không được giao với lần trước (kể cả cùng ngày kết thúc), nếu không học phí bị tính hai lần.
+		Response backdated = ownerA.post(path, "{\"studentId\":\"" + studentId + "\",\"effectiveFrom\":\"2026-01-15\"}");
+		assertThat(backdated.status()).isEqualTo(409);
+		assertThat(backdated.<String>json("$.detail")).contains("ghi danh lại phải từ");
+		assertThat(ownerA.post(path, "{\"studentId\":\"" + studentId + "\",\"effectiveFrom\":\"" + ended.json("$.effectiveTo") + "\"}").status()).isEqualTo(409);
+		LocalDate nextDay = LocalDate.parse(ended.json("$.effectiveTo")).plusDays(1);
+		assertThat(ownerA.post(path, "{\"studentId\":\"" + studentId + "\",\"effectiveFrom\":\"" + nextDay + "\"}").status()).isEqualTo(201);
 		assertThat(ownerA.get(path).<List<String>>json("$[*].status")).containsExactlyInAnyOrder("ACTIVE", "ENDED");
 		assertThat(ownerA.get(path + "?status=ACTIVE").<List<String>>json("$[*].studentName")).containsExactly("Nam");
 		assertThat(ownerA.get(students(a) + "/" + studentId + "/enrollments").<List<String>>json("$[*].status")).containsExactlyInAnyOrder("ACTIVE", "ENDED");
 		assertThat(ownerA.get(students(a) + "/" + UUID.randomUUID() + "/enrollments").status()).isEqualTo(404);
+	}
+
+	@Test
+	@DisplayName("Nghỉ học (NH1): lưu trữ học viên đóng mọi ghi danh theo ngày đã chọn; khôi phục rồi ghi danh lại từ hôm sau được")
+	void shouldCloseEnrollmentsWhenStudentArchived() throws Exception {
+		String math = activeClass("Toán");
+		String english = activeClass("Anh");
+		String studentId = student("Nam");
+		for (String classId : List.of(math, english)) {
+			assertThat(ownerA.post(classes(a) + "/" + classId + "/enrollments", "{\"studentId\":\"" + studentId + "\",\"effectiveFrom\":\"2026-01-01\"}").status()).isEqualTo(201);
+		}
+		LocalDate lastDay = today().minusDays(1);
+
+		assertThat(ownerA.post(students(a) + "/" + studentId + "/archive", "{\"effectiveTo\":\"" + lastDay + "\"}").status()).isEqualTo(200);
+
+		Response enrollments = ownerA.get(students(a) + "/" + studentId + "/enrollments");
+		assertThat(enrollments.<List<String>>json("$[*].status")).containsExactly("ENDED", "ENDED");
+		assertThat(enrollments.<List<String>>json("$[*].effectiveTo")).containsExactly(lastDay.toString(), lastDay.toString());
+		assertThat(ownerA.post(students(a) + "/" + studentId + "/restore", "{}").status()).isEqualTo(200);
+		assertThat(ownerA.post(classes(a) + "/" + math + "/enrollments", "{\"studentId\":\"" + studentId + "\"}").status()).isEqualTo(201);
+	}
+
+	@Test
+	@DisplayName("Kết thúc lớp đóng mọi ghi danh còn mở, mặc định ngày cuối là hôm nay")
+	void shouldCloseEnrollmentsWhenClassCompleted() throws Exception {
+		String classId = activeClass("Toán");
+		String path = classes(a) + "/" + classId + "/enrollments";
+		ownerA.post(path, "{\"studentId\":\"" + student("An") + "\",\"effectiveFrom\":\"2026-01-01\"}");
+		ownerA.post(path, "{\"studentId\":\"" + student("Bình") + "\",\"effectiveFrom\":\"2026-01-01\"}");
+
+		assertThat(ownerA.post(classes(a) + "/" + classId + "/status", "{\"target\":\"COMPLETED\"}").status()).isEqualTo(200);
+
+		Response enrollments = ownerA.get(path);
+		assertThat(enrollments.<List<String>>json("$[*].status")).containsExactly("ENDED", "ENDED");
+		assertThat(enrollments.<List<String>>json("$[*].effectiveTo")).containsOnly(today().toString());
+	}
+
+	@Test
+	@DisplayName("Không đóng ghi danh trước buổi đã điểm danh; từ chối thì trạng thái học viên và ghi danh giữ nguyên")
+	void shouldRefuseClosingBeforeAttendedSession() throws Exception {
+		String classId = activeClass("Toán");
+		String studentId = student("Nam");
+		String enrollmentId = ownerA.post(classes(a) + "/" + classId + "/enrollments", "{\"studentId\":\"" + studentId + "\",\"effectiveFrom\":\"2026-01-01\"}").json("$.id");
+		LocalDate attended = today().minusDays(2);
+		String sessions = classes(a) + "/" + classId + "/sessions";
+		String sessionId = ownerA.post(sessions, "{\"date\":\"" + attended + "\",\"startTime\":\"18:00\",\"endTime\":\"19:00\"}").json("$.id");
+		assertThat(ownerA.put(sessions + "/" + sessionId + "/attendance", "{\"marks\":[{\"enrollmentId\":\"" + enrollmentId + "\",\"status\":\"PRESENT\"}]}").status()).isEqualTo(200);
+		String tooEarly = "{\"effectiveTo\":\"" + attended.minusDays(1) + "\"}";
+
+		Response refused = ownerA.post(students(a) + "/" + studentId + "/archive", tooEarly);
+
+		assertThat(refused.status()).isEqualTo(409);
+		assertThat(refused.<String>json("$.detail")).contains("Ngày kết thúc phải từ");
+		assertThat(ownerA.get(students(a) + "/" + studentId).<String>json("$.status")).isEqualTo("ACTIVE");
+		assertThat(ownerA.get(classes(a) + "/" + classId + "/enrollments").<List<String>>json("$[*].status")).containsExactly("ACTIVE");
+		assertThat(ownerA.post(classes(a) + "/" + classId + "/status", "{\"target\":\"COMPLETED\",\"effectiveTo\":\"" + attended.minusDays(1) + "\"}").status()).isEqualTo(409);
+		assertThat(ownerA.get(classes(a) + "/" + classId).<String>json("$.status")).isEqualTo("ACTIVE");
+		assertThat(ownerA.post(students(a) + "/" + studentId + "/archive", "{\"effectiveTo\":\"" + attended + "\"}").status()).isEqualTo(200);
 	}
 
 	@Test
@@ -278,6 +342,9 @@ class ClassEnrollmentApiIT extends AbstractTenantIT {
 		assertSqlRejected(String.format(enrollments, "'2026-02-01', '2026-01-01', 'ENDED'"));
 		assertSqlRejected(String.format(enrollments, "'2026-02-01', '2026-03-01', 'ACTIVE'"));
 		assertSqlRejected(String.format(enrollments, "'2026-02-01', '2026-03-01', 'KHAC'"));
+		// V014: ghi danh đã kết thúc cũng không được giao khoảng với ghi danh khác của cùng học viên và lớp.
+		assertSqlRejected(String.format(enrollments, "'2025-12-01', '2026-01-01', 'ENDED'"));
+		TestPostgres.execute(String.format(enrollments, "'2025-11-01', '2025-12-31', 'ENDED'"));
 		assertSqlRejected("INSERT INTO " + schema + ".classes (branch_id, name) VALUES ('" + UUID.randomUUID() + "', 'Lớp ma')");
 		assertSqlRejected("INSERT INTO " + schema + ".classes (branch_id, name, status) SELECT id, 'Lớp lạ', 'MOI' FROM " + schema + ".branches");
 		assertThat(((Number) TestPostgres.scalar("SELECT count(*) FROM pg_constraint WHERE conname = 'uq_enrollments_id_class' AND connamespace = ?::regnamespace", schema)).intValue()).isEqualTo(1);

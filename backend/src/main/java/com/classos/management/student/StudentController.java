@@ -71,8 +71,9 @@ public class StudentController {
 
 	@PostMapping("/{id}/archive")
 	@RequireTenantPermission(Permission.STUDENT_UPDATE)
-	public StudentResponse archive(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
-		return service.archive(CurrentAccess.get(), id);
+	public StudentResponse archive(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id,
+			@RequestBody(required = false) ArchiveStudentRequest request) {
+		return service.archive(CurrentAccess.get(), id, request == null ? null : request.effectiveTo());
 	}
 
 	@PostMapping("/{id}/restore")

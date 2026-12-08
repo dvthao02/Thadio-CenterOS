@@ -68,7 +68,7 @@ public class ClassroomController {
 	@RequireTenantPermission(Permission.CLASS_MANAGE)
 	public ClassroomResponse changeStatus(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id,
 			@Valid @RequestBody ChangeClassStatusRequest request) {
-		return service.changeStatus(CurrentAccess.get(), id, request.target());
+		return service.changeStatus(CurrentAccess.get(), id, request.target(), request.effectiveTo());
 	}
 
 }

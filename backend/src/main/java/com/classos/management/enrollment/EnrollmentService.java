@@ -1,6 +1,7 @@
 package com.classos.management.enrollment;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,6 +25,8 @@ import com.classos.management.shared.OrganizationScope;
 @Profile("!migrate-platform")
 @ConditionalOnProperty(prefix = "classos.tenancy", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class EnrollmentService {
+
+	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
 	private final EnrollmentMapper mapper;
 	private final EnrollmentConverter converter;
@@ -62,6 +65,13 @@ public class EnrollmentService {
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Học viên đã lưu trữ, không ghi danh được.");
 		}
 		LocalDate from = request.effectiveFrom() != null ? request.effectiveFrom() : calendar.today();
+		if (mapper.hasActive(request.studentId(), classId)) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Học viên đang được ghi danh vào lớp này.");
+		}
+		mapper.latestEndOnOrAfter(request.studentId(), classId, from).ifPresent(end -> {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Học viên đã ghi danh lớp này đến " + DAY.format(end)
+					+ "; ngày ghi danh lại phải từ " + DAY.format(end.plusDays(1)) + " trở đi để không tính học phí hai lần.");
+		});
 		UUID id = mapper.insert(request.studentId(), classId, from);
 		return converter.toResponse(mapper.findById(classId, id).orElseThrow());
 	}

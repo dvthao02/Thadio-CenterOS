@@ -1,5 +1,6 @@
 package com.classos.management.student;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,6 +13,7 @@ import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
 import com.classos.common.web.PageResponse;
 import com.classos.identity.access.AccessContext;
+import com.classos.management.enrollment.EnrollmentClosing;
 import com.classos.management.shared.OrganizationScope;
 import com.classos.management.shared.Paging;
 import com.classos.management.shared.RecordStatus;
@@ -30,12 +32,14 @@ public class StudentService {
 	private final StudentConverter converter;
 	private final TenantAuditService audit;
 	private final TenantPlan plan;
+	private final EnrollmentClosing enrollments;
 
-	StudentService(StudentMapper mapper, StudentConverter converter, TenantAuditService audit, TenantPlan plan) {
+	StudentService(StudentMapper mapper, StudentConverter converter, TenantAuditService audit, TenantPlan plan, EnrollmentClosing enrollments) {
 		this.mapper = mapper;
 		this.converter = converter;
 		this.audit = audit;
 		this.plan = plan;
+		this.enrollments = enrollments;
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
@@ -100,8 +104,10 @@ public class StudentService {
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager")
-	public StudentResponse archive(AccessContext access, UUID id) {
-		return changeStatus(access, id, RecordStatus.ACTIVE, RecordStatus.ARCHIVED);
+	public StudentResponse archive(AccessContext access, UUID id, LocalDate lastDay) {
+		StudentResponse archived = changeStatus(access, id, RecordStatus.ACTIVE, RecordStatus.ARCHIVED);
+		enrollments.closeForStudent(access.userId(), id, lastDay);
+		return archived;
 	}
 
 	@Transactional(transactionManager = "tenantTransactionManager")

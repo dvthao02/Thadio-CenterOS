@@ -31,4 +31,18 @@ public interface EnrollmentMapper {
 	/** Kết thúc ghi danh đang ACTIVE (so-sánh-và-đặt). Trả 0 nếu không còn ACTIVE. */
 	int end(@Param("classId") UUID classId, @Param("id") UUID id, @Param("effectiveTo") LocalDate effectiveTo);
 
+	boolean hasActive(@Param("studentId") UUID studentId, @Param("classId") UUID classId);
+
+	/** Ngày cuối muộn nhất của ghi danh ĐÃ KẾT THÚC còn giao với khoảng bắt đầu từ {@code from}; rỗng nếu không giao. */
+	Optional<LocalDate> latestEndOnOrAfter(@Param("studentId") UUID studentId, @Param("classId") UUID classId, @Param("from") LocalDate from);
+
+	/**
+	 * Ngày muộn nhất sau {@code lastDay} mà ghi danh trong phạm vi đã được dùng (bắt đầu hiệu lực hoặc có điểm danh).
+	 * Đúng một trong {@code studentId}, {@code classId} khác null.
+	 */
+	Optional<LocalDate> latestUseAfter(@Param("studentId") UUID studentId, @Param("classId") UUID classId, @Param("lastDay") LocalDate lastDay);
+
+	/** Kết thúc mọi ghi danh trong phạm vi còn kéo dài quá {@code lastDay}; trả số ghi danh đã đổi. */
+	int closeAfter(@Param("studentId") UUID studentId, @Param("classId") UUID classId, @Param("lastDay") LocalDate lastDay);
+
 }
