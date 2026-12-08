@@ -21,20 +21,20 @@ describe("PlatformAccessGate", () => {
     renderTenantList([]);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("không có quyền vào Admin Portal");
-    expect(screen.queryByRole("heading", { name: "Tổ chức" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Trung tâm" })).not.toBeInTheDocument();
     expect(mocks.listTenants).not.toHaveBeenCalled();
   });
 
-  it("quản trị viên thấy nút tạo tổ chức", async () => {
+  it("quản trị viên thấy nút tạo trung tâm", async () => {
     renderTenantList(["platform.tenant.read", "platform.tenant.manage"]);
 
-    expect(await screen.findByRole("link", { name: "Tạo tổ chức" })).toHaveAttribute("href", "/platform/tenants/new");
+    expect(await screen.findByRole("link", { name: "Tạo trung tâm" })).toHaveAttribute("href", "/platform/tenants/new");
   });
 
-  it("chỉ có quyền đọc thì không thấy nút tạo tổ chức", async () => {
+  it("chỉ có quyền đọc thì không thấy nút tạo trung tâm", async () => {
     renderTenantList(["platform.tenant.read"]);
 
-    expect(await screen.findByText(/Chưa có tổ chức nào/)).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Tạo tổ chức" })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Chưa có trung tâm nào/)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Tạo trung tâm" })).not.toBeInTheDocument();
   });
 });

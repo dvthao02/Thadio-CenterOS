@@ -64,9 +64,9 @@ export function TenantList() {
   return (
     <div>
       <PageHeader
-        title="Tổ chức"
-        meta={result ? `${result.totalItems} tổ chức` : undefined}
-        actions={canManage ? <Link href="/platform/tenants/new" className={buttonClass()}>Tạo tổ chức</Link> : null}
+        title="Trung tâm"
+        meta={result ? `${result.totalItems} trung tâm` : undefined}
+        actions={canManage ? <Link href="/platform/tenants/new" className={buttonClass()}>Tạo trung tâm</Link> : null}
       />
 
       <Card className="grid gap-3 p-3 md:grid-cols-[1fr_auto_auto]">
@@ -78,7 +78,7 @@ export function TenantList() {
             setPage(0);
           }}
         >
-          <label htmlFor="tenant-query" className="block text-sm font-semibold">Tìm tổ chức</label>
+          <label htmlFor="tenant-query" className="block text-sm font-semibold">Tìm trung tâm</label>
           <div className="mt-1 flex gap-2">
             <Input id="tenant-query" type="search" maxLength={100} placeholder="Tên, đường dẫn, chủ, số điện thoại" value={draft} onChange={(event) => setDraft(event.target.value)} />
             <Button type="submit" variant="secondary">Tìm</Button>
@@ -111,9 +111,9 @@ export function TenantList() {
       </Card>
 
       <div className="mt-5" aria-live="polite">
-        {isLoading ? <Spinner label="Đang tải danh sách tổ chức" /> : null}
+        {isLoading ? <Spinner label="Đang tải danh sách trung tâm" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
-        {!isLoading && !error && result?.items.length === 0 ? <Alert>Chưa có tổ chức nào phù hợp với bộ lọc.</Alert> : null}
+        {!isLoading && !error && result?.items.length === 0 ? <Alert>Chưa có trung tâm nào phù hợp với bộ lọc.</Alert> : null}
       </div>
 
       {!isLoading && !error && result?.items.length ? (
@@ -121,7 +121,7 @@ export function TenantList() {
           <div className="ui-table-wrap mt-3 hidden md:block">
             <table className="ui-table">
               <thead>
-                <tr><th>Tổ chức</th><th>Chủ</th><th>Gói</th><th>Trạng thái</th><th>Cập nhật</th><th><span className="sr-only">Thao tác</span></th></tr>
+                <tr><th>Trung tâm</th><th>Chủ</th><th>Gói</th><th>Trạng thái</th><th>Cập nhật</th><th><span className="sr-only">Thao tác</span></th></tr>
               </thead>
               <tbody>
                 {result.items.map((tenant) => (
@@ -150,7 +150,7 @@ export function TenantList() {
           </div>
           <div className="mt-5 flex items-center justify-between">
             <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-            <span className="text-sm text-muted">Trang {result.page + 1} · {result.totalItems} tổ chức</span>
+            <span className="text-sm text-muted">Trang {result.page + 1} · {result.totalItems} trung tâm</span>
             <Button variant="secondary" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
           </div>
         </>

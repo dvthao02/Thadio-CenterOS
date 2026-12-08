@@ -90,7 +90,7 @@ export function AccountList() {
           <div className="ui-table-wrap mt-3">
             <table className="ui-table">
               <thead>
-                <tr><th>Người dùng</th><th>Trạng thái</th><th>Tổ chức</th><th>Đăng nhập gần nhất</th></tr>
+                <tr><th>Người dùng</th><th>Trạng thái</th><th>Trung tâm</th><th>Đăng nhập gần nhất</th></tr>
               </thead>
               <tbody>
                 {result.items.map((account) => (

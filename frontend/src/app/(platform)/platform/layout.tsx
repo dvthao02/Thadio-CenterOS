@@ -11,10 +11,10 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
           roleLabel="Quản trị platform"
           context={<span className="ui-topbar__chip"><span>Admin Portal</span></span>}
           navItems={[
-            { href: "/platform", label: "Tổng quan", icon: "home", group: "Vận hành" },
-            { href: "/platform/tenants", label: "Tổ chức", icon: "building", group: "Vận hành" },
-            { href: "/platform/accounts", label: "Tài khoản", icon: "users", group: "Vận hành" },
-            { href: "/platform/audit", label: "Nhật ký", icon: "book", group: "Vận hành" },
+            { href: "/platform", label: "Dashboard", icon: "grid", group: "Tổng quan" },
+            { href: "/platform/tenants", label: "Trung tâm", icon: "building", group: "Kinh doanh" },
+            { href: "/platform/accounts", label: "Tài khoản", icon: "users", group: "Quản trị" },
+            { href: "/platform/audit", label: "Audit Logs", icon: "log", group: "Hệ thống" },
           ]}
         >
           {children}

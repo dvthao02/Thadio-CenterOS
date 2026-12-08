@@ -1,20 +1,37 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 
+export const metadata: Metadata = { title: "Dashboard" };
+
 export default function PlatformHomePage() {
   return (
     <div>
-      <PageHeader title="Vận hành ClassOS" meta="Vòng đời tổ chức và trạng thái provisioning" />
+      <PageHeader title="Dashboard" meta="Vận hành ClassOS" />
       <Card className="max-w-lg">
         <div className="ui-list">
           <Link href="/platform/tenants">
             <Icon name="building" />
             <span>
-              <strong className="font-medium">Tổ chức</strong>
-              <small>Xem danh sách, trạng thái và chi tiết tạo schema.</small>
+              <strong className="font-medium">Trung tâm</strong>
+              <small>Danh sách, trạng thái, gói và tạo mới.</small>
+            </span>
+          </Link>
+          <Link href="/platform/accounts">
+            <Icon name="users" />
+            <span>
+              <strong className="font-medium">Tài khoản</strong>
+              <small>Tìm, khóa, mở và hỗ trợ đăng nhập.</small>
+            </span>
+          </Link>
+          <Link href="/platform/audit">
+            <Icon name="log" />
+            <span>
+              <strong className="font-medium">Audit Logs</strong>
+              <small>Ai đã làm gì, và lịch sử đăng nhập.</small>
             </span>
           </Link>
         </div>

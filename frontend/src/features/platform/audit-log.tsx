@@ -19,19 +19,19 @@ import { PLATFORM_AUDIT_READ } from "@/types/auth";
 import { usePlatformPermission } from "./platform-access";
 
 const ACTIONS: Record<string, string> = {
-  "tenant.created": "Tạo tổ chức",
-  "tenant.updated": "Sửa thông tin tổ chức",
-  "tenant.suspended": "Tạm khóa tổ chức",
-  "tenant.reactivated": "Mở lại tổ chức",
-  "tenant.archived": "Lưu trữ tổ chức",
-  "tenant.provisioned": "Tạo dữ liệu tổ chức xong",
-  "tenant.provisioning_failed": "Tạo dữ liệu tổ chức lỗi",
+  "tenant.created": "Tạo trung tâm",
+  "tenant.updated": "Sửa thông tin trung tâm",
+  "tenant.suspended": "Tạm khóa trung tâm",
+  "tenant.reactivated": "Mở lại trung tâm",
+  "tenant.archived": "Lưu trữ trung tâm",
+  "tenant.provisioned": "Tạo dữ liệu trung tâm xong",
+  "tenant.provisioning_failed": "Tạo dữ liệu trung tâm lỗi",
   "tenant.provision_retried": "Thử tạo lại dữ liệu",
   "subscription.changed": "Đổi thuê bao",
   "subscription.cancelled": "Hủy thuê bao",
-  "membership.granted": "Cấp quyền vào tổ chức",
+  "membership.granted": "Cấp quyền vào trung tâm",
   "membership.roles_changed": "Đổi vai trò",
-  "membership.revoked": "Thu hồi quyền vào tổ chức",
+  "membership.revoked": "Thu hồi quyền vào trung tâm",
   "user.created": "Tạo tài khoản",
   "user.disabled": "Khóa tài khoản",
   "user.enabled": "Mở khóa tài khoản",
@@ -59,6 +59,8 @@ const isSignIn = (action: string) => action.startsWith("user.login");
 
 function actorLabel(entry: AuditEntry): string {
   if (entry.actorName) return entry.actorName;
+  // Có mã mà không còn tên: tài khoản đã bị xóa khỏi database, không phải hệ thống làm.
+  if (entry.actorUserId) return "Tài khoản không còn";
   return isSignIn(entry.action) || entry.action === "user.password_reset_by_link" ? "Chưa đăng nhập" : "Hệ thống";
 }
 
@@ -106,11 +108,11 @@ export function AuditLog({ userId, tenantId }: { userId?: string; tenantId?: str
 
   return (
     <div>
-      <PageHeader title="Nhật ký" meta={result ? `${result.totalItems} sự kiện` : undefined} />
+      <PageHeader title="Audit Logs" meta={result ? `${result.totalItems} sự kiện` : undefined} />
 
       {userId || tenantId ? (
         <Alert className="mb-3">
-          Đang lọc theo một {userId ? "tài khoản" : "tổ chức"}. <Link className="ui-link" href="/platform/audit">Xem tất cả</Link>
+          Đang lọc theo một {userId ? "tài khoản" : "trung tâm"}. <Link className="ui-link" href="/platform/audit">Xem tất cả</Link>
         </Alert>
       ) : null}
 
@@ -161,7 +163,7 @@ export function AuditLog({ userId, tenantId }: { userId?: string; tenantId?: str
                     <td>{actorLabel(entry)}</td>
                     <td>
                       {entry.subjectUserId ? <Link className="ui-link block" href={`/platform/accounts/${entry.subjectUserId}`}>{entry.subjectName}</Link> : null}
-                      {entry.tenantId ? <Link className="ui-link block" href={`/platform/tenants/${entry.tenantId}`}>{entry.tenantName ?? "Tổ chức"}</Link> : null}
+                      {entry.tenantId ? <Link className="ui-link block" href={`/platform/tenants/${entry.tenantId}`}>{entry.tenantName ?? "Trung tâm"}</Link> : null}
                     </td>
                     <td className="break-all text-muted">{detail(entry)}</td>
                   </tr>

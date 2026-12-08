@@ -34,15 +34,15 @@ describe("CreateTenantForm", () => {
     })).mockResolvedValueOnce(tenant);
     render(<CreateTenantForm />);
 
-    await user.type(screen.getByLabelText("Tên tổ chức"), "Lớp mẫu");
+    await user.type(screen.getByLabelText("Tên trung tâm"), "Lớp mẫu");
     await user.type(screen.getByLabelText("Đường dẫn"), "lop-mau");
     await user.type(screen.getByLabelText("Email hoặc số điện thoại của chủ"), "0912345678");
-    await user.click(screen.getByRole("button", { name: "Tạo tổ chức" }));
+    await user.click(screen.getByRole("button", { name: "Tạo trung tâm" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Nhập tên chủ");
     expect(mocks.createTenant).toHaveBeenLastCalledWith({ name: "Lớp mẫu", slug: "lop-mau", ownerIdentifier: "0912345678" });
 
     await user.type(screen.getByLabelText("Tên chủ"), "Cô Mai");
-    await user.click(screen.getByRole("button", { name: "Tạo tổ chức" }));
+    await user.click(screen.getByRole("button", { name: "Tạo trung tâm" }));
 
     expect(mocks.createTenant).toHaveBeenLastCalledWith({ name: "Lớp mẫu", slug: "lop-mau", ownerIdentifier: "0912345678", ownerDisplayName: "Cô Mai" });
     expect(mocks.replace).toHaveBeenCalledWith("/platform/tenants/t-1");
@@ -60,7 +60,7 @@ describe("TenantList", () => {
 
     expect((await screen.findAllByText("Cô Mai (+1)")).length).toBeGreaterThan(0);
     expect(screen.getByText("Trung tâm · dùng thử đến 01/02/2030")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Tìm tổ chức"), "  mai ");
+    await user.type(screen.getByLabelText("Tìm trung tâm"), "  mai ");
     await user.click(screen.getByRole("button", { name: "Tìm" }));
     await waitFor(() => expect(mocks.listTenants).toHaveBeenLastCalledWith({ status: "", q: "mai", sort: "NEWEST", page: 0, size: 10 }));
     await user.selectOptions(screen.getByLabelText("Sắp xếp"), "NAME");

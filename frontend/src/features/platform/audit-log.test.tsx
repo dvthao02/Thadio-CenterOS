@@ -31,6 +31,13 @@ describe("AuditLog", () => {
     expect(screen.getByRole("cell", { name: "Chưa đăng nhập" })).toBeInTheDocument();
   });
 
+  it("không ghi là hệ thống khi người làm không còn trong database", async () => {
+    mocks.listAuditEvents.mockResolvedValue({ items: [{ ...failed, action: "user.mfa_enabled", actorUserId: "u-9" }], page: 0, size: 20, totalItems: 1 });
+    render(<AuditLog />);
+
+    expect(await screen.findByRole("cell", { name: "Tài khoản không còn" })).toBeInTheDocument();
+  });
+
   it("mở từ một tài khoản thì lọc theo tài khoản đó, gồm cả đăng nhập", async () => {
     mocks.listAuditEvents.mockResolvedValue({ items: [], page: 0, size: 20, totalItems: 0 });
     render(<AuditLog userId="u-1" />);

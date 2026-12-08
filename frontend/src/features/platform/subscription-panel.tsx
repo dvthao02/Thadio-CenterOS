@@ -40,7 +40,7 @@ function SubscriptionError({ error }: { error: unknown }) {
   const message = error.status === 400
     ? "Thông tin kích hoạt chưa hợp lệ. Hãy kiểm tra gói, trạng thái và ngày hết hạn."
     : error.status === 404
-      ? "Không tìm thấy tổ chức hoặc gói dịch vụ được yêu cầu."
+      ? "Không tìm thấy trung tâm hoặc gói dịch vụ được yêu cầu."
       : "Không thể đổi thuê bao ở trạng thái hiện tại. Hãy tải lại thông tin rồi thử lại.";
   return <Alert tone="danger"><p className="font-semibold">{message}</p>{error.traceId ? <p className="mt-1 text-xs">Mã hỗ trợ: <code className="font-mono">{error.traceId}</code></p> : null}</Alert>;
 }
@@ -103,7 +103,7 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
     const selectedPlan = plans.find((plan) => plan.code === planCode);
     const statusLabel = status === "TRIAL" ? "Dùng thử" : "Đang hoạt động";
     const confirmation = [
-      `Xác nhận chuyển tổ chức sang gói ${selectedPlan?.name ?? planCode} (${statusLabel})?`,
+      `Xác nhận chuyển trung tâm sang gói ${selectedPlan?.name ?? planCode} (${statusLabel})?`,
       `Hạn mức: ${studentLimitLabel(selectedPlan?.studentLimit ?? null)}.`,
       "Thao tác này thay thế thuê bao hiện tại và ảnh hưởng hạn mức tạo học viên.",
     ].join("\n");
@@ -127,13 +127,13 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
   }
 
   async function cancel() {
-    if (!window.confirm("Ngừng thuê bao hiện tại? Tổ chức sẽ chuyển về hạn mức gói miễn phí, dữ liệu vẫn được giữ nguyên.")) return;
+    if (!window.confirm("Ngừng thuê bao hiện tại? Trung tâm sẽ chuyển về hạn mức gói miễn phí, dữ liệu vẫn được giữ nguyên.")) return;
     setIsSubmitting(true);
     setMessage("");
     setError(undefined);
     try {
       setDetail(await cancelTenantSubscription(tenantId));
-      setMessage("Đã ngừng thuê bao. Tổ chức đang dùng hạn mức gói miễn phí.");
+      setMessage("Đã ngừng thuê bao. Trung tâm đang dùng hạn mức gói miễn phí.");
     } catch (reason) {
       setError(reason);
     } finally {

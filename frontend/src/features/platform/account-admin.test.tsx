@@ -34,7 +34,7 @@ describe("AccountList", () => {
 });
 
 describe("AccountDetailView", () => {
-  it("khóa phải xác nhận, cảnh báo khi là chủ tổ chức, rồi gửi lý do", async () => {
+  it("khóa phải xác nhận, cảnh báo khi là chủ trung tâm, rồi gửi lý do", async () => {
     const user = userEvent.setup();
     mocks.getAccount.mockResolvedValue(account);
     mocks.runAccountAction.mockResolvedValue({ ...account, status: "DISABLED", activeSessionCount: 0 });

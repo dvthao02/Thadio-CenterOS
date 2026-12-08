@@ -11,7 +11,7 @@ import { updateTenant } from "@/services/tenant-service";
 import type { TenantDetail } from "@/types/tenant";
 
 const FIELDS = [
-  { key: "name", label: "Tên tổ chức", type: "text", maxLength: 100, required: true },
+  { key: "name", label: "Tên trung tâm", type: "text", maxLength: 100, required: true },
   { key: "contactName", label: "Người liên hệ", type: "text", maxLength: 100, required: false },
   { key: "contactPhone", label: "Điện thoại liên hệ", type: "tel", maxLength: 30, required: false },
   { key: "contactEmail", label: "Email liên hệ", type: "email", maxLength: 254, required: false },
@@ -73,7 +73,7 @@ export function TenantProfileCard({ tenant, canEdit, onSaved }: { tenant: Tenant
           <div><dt className="text-muted">Người liên hệ</dt><dd className="mt-1">{tenant.contactName ?? "Chưa có"}</dd></div>
           <div><dt className="text-muted">Điện thoại liên hệ</dt><dd className="mt-1">{tenant.contactPhone ?? "Chưa có"}</dd></div>
           <div><dt className="text-muted">Email liên hệ</dt><dd className="mt-1 break-all">{tenant.contactEmail ?? "Chưa có"}</dd></div>
-          <div><dt className="text-muted">Mã tổ chức</dt><dd className="mt-1 break-all font-mono">{tenant.id}</dd></div>
+          <div><dt className="text-muted">Mã trung tâm</dt><dd className="mt-1 break-all font-mono">{tenant.id}</dd></div>
           <div><dt className="text-muted">Ngày tạo</dt><dd className="mt-1">{formatDateTime(tenant.createdAt)}</dd></div>
           <div><dt className="text-muted">Cập nhật</dt><dd className="mt-1">{formatDateTime(tenant.updatedAt)}</dd></div>
         </dl>

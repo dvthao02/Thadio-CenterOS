@@ -100,7 +100,7 @@ export function AccountDetailView({ id }: { id: string }) {
           </dl>
         </Card>
         <Card className="p-4">
-          <h2>Tổ chức và vai trò</h2>
+          <h2>Trung tâm và vai trò</h2>
           {account.memberships.length ? (
             <ul className="mt-4 space-y-3">
               {account.memberships.map((item) => (
@@ -110,7 +110,7 @@ export function AccountDetailView({ id }: { id: string }) {
                 </li>
               ))}
             </ul>
-          ) : <p className="mt-3 text-sm text-muted">Không thuộc tổ chức nào.</p>}
+          ) : <p className="mt-3 text-sm text-muted">Không thuộc trung tâm nào.</p>}
         </Card>
       </div>
 

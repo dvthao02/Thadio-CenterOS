@@ -1,6 +1,8 @@
 /** Biểu tượng nét mảnh vẽ tại chỗ (không thêm thư viện icon). */
 const PATHS = {
   home: "M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10",
+  grid: "M4 4h6v8H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 16h6v4H4z",
+  log: "M7 3h13v15a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-2h11v2a3 3 0 0 0 3 3M7 3v13M11 8h5M11 12h5",
   check: "M9 4h6v3H9zM7 5H5v16h14V5h-2M8.5 14l2.5 2.5 4.5-5",
   users: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5",
   upload: "M12 15V4M8 8l4-4 4 4M4 15v5h16v-5",
