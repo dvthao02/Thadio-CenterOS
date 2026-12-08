@@ -1,0 +1,122 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+
+import { ErrorNotice } from "@/components/error-notice";
+import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { Spinner } from "@/components/ui/spinner";
+import { formatDateTime } from "@/lib/utils";
+import { listAccounts } from "@/services/account-service";
+import type { AccountListItem, AccountStatus } from "@/types/account";
+import type { PageResponse } from "@/types/api";
+import { PLATFORM_USER_MANAGE } from "@/types/auth";
+
+import { usePlatformPermission } from "./platform-access";
+
+export function AccountList() {
+  const canView = usePlatformPermission(PLATFORM_USER_MANAGE);
+  const [status, setStatus] = useState<AccountStatus | "">("");
+  const [draft, setDraft] = useState("");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(0);
+  const [result, setResult] = useState<PageResponse<AccountListItem>>();
+  const [error, setError] = useState<unknown>();
+  const [isLoading, setIsLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setIsLoading(true);
+    setError(undefined);
+    try {
+      setResult(await listAccounts({ status, q: query, page, size: 20 }));
+    } catch (reason) {
+      setError(reason);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [page, query, status]);
+
+  useEffect(() => {
+    if (!canView) return;
+    // Hoãn một tick: load() đặt state ngay đầu hàm nên không gọi đồng bộ trong effect.
+    const timer = setTimeout(() => void load(), 0);
+    return () => clearTimeout(timer);
+  }, [canView, load]);
+
+  if (!canView) return <Alert>Tài khoản không có quyền quản lý người dùng.</Alert>;
+
+  return (
+    <div>
+      <PageHeader title="Tài khoản" meta={result ? `${result.totalItems} tài khoản` : undefined} />
+
+      <Card className="grid gap-3 p-3 md:grid-cols-[1fr_auto]">
+        <form
+          role="search"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setQuery(draft.trim());
+            setPage(0);
+          }}
+        >
+          <label htmlFor="account-query" className="block text-sm font-semibold">Tìm tài khoản</label>
+          <div className="mt-1 flex gap-2">
+            <Input id="account-query" type="search" maxLength={100} placeholder="Tên, email, số điện thoại" value={draft} onChange={(event) => setDraft(event.target.value)} />
+            <Button type="submit" variant="secondary">Tìm</Button>
+          </div>
+        </form>
+        <div>
+          <label htmlFor="account-status" className="block text-sm font-semibold">Trạng thái</label>
+          <select id="account-status" className="mt-1 w-full md:w-52" value={status} onChange={(event) => { setStatus(event.target.value as AccountStatus | ""); setPage(0); }}>
+            <option value="">Tất cả</option>
+            <option value="ACTIVE">Hoạt động</option>
+            <option value="DISABLED">Đã khóa</option>
+          </select>
+        </div>
+      </Card>
+
+      <div className="mt-5" aria-live="polite">
+        {isLoading ? <Spinner label="Đang tải danh sách tài khoản" /> : null}
+        {error ? <ErrorNotice error={error} /> : null}
+        {!isLoading && !error && result?.items.length === 0 ? <Alert>Không có tài khoản nào phù hợp.</Alert> : null}
+      </div>
+
+      {!isLoading && !error && result?.items.length ? (
+        <>
+          <div className="ui-table-wrap mt-3">
+            <table className="ui-table">
+              <thead>
+                <tr><th>Người dùng</th><th>Trạng thái</th><th>Tổ chức</th><th>Đăng nhập gần nhất</th></tr>
+              </thead>
+              <tbody>
+                {result.items.map((account) => (
+                  <tr key={account.id}>
+                    <td>
+                      <Link className="ui-link font-semibold" href={`/platform/accounts/${account.id}`}>{account.displayName}</Link>
+                      <span className="block break-all text-muted">{[account.email, account.phone].filter(Boolean).join(" · ")}</span>
+                    </td>
+                    <td>
+                      <Badge tone={account.status === "ACTIVE" ? "success" : "danger"}>{account.status === "ACTIVE" ? "Hoạt động" : "Đã khóa"}</Badge>
+                      {account.hasPlatformRole ? <span className="ml-1"><Badge tone="info">Quản trị</Badge></span> : null}
+                    </td>
+                    <td>{account.tenantCount}</td>
+                    <td>{account.lastSignInAt ? formatDateTime(account.lastSignInAt) : "Chưa từng"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-5 flex items-center justify-between">
+            <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
+            <span className="text-sm text-muted">Trang {result.page + 1} · {result.totalItems} tài khoản</span>
+            <Button variant="secondary" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}

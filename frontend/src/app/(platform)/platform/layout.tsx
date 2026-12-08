@@ -13,6 +13,7 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
           navItems={[
             { href: "/platform", label: "Tổng quan", icon: "home", group: "Vận hành" },
             { href: "/platform/tenants", label: "Tổ chức", icon: "building", group: "Vận hành" },
+            { href: "/platform/accounts", label: "Tài khoản", icon: "users", group: "Vận hành" },
           ]}
         >
           {children}
