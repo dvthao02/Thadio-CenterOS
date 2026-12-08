@@ -1,20 +1,19 @@
-package com.classos.platform.tenant;
+package com.classos.common.persistence;
 
 /**
  * Đổi chữ người dùng gõ thành các mẫu LIKE (đã vô hiệu ký tự đại diện). {@code slug} cho phép gõ không dấu
  * ("trung tam" khớp "trung-tam"); {@code digits} bỏ số 0 đầu để khớp cả dạng 09... lẫn +84...
+ * Cả ba rỗng khi không có gì để tìm.
  */
-record TenantSearchTerms(String text, String slug, String digits) {
+public record LikeTerms(String text, String slug, String digits) {
 
-	static final int MAX_LENGTH = 100;
+	public static final int MAX_LENGTH = 100;
 	private static final int MIN_DIGITS = 3;
 
-	static final TenantSearchTerms NONE = new TenantSearchTerms(null, null, null);
-
-	static TenantSearchTerms of(String raw) {
+	public static LikeTerms of(String raw) {
 		String value = raw == null ? "" : raw.trim();
 		if (value.isEmpty()) {
-			return NONE;
+			return new LikeTerms(null, null, null);
 		}
 		String digits = null;
 		if (value.matches("^[0-9+ .()-]+$")) {
@@ -23,7 +22,7 @@ record TenantSearchTerms(String text, String slug, String digits) {
 				digits = contains(only);
 			}
 		}
-		return new TenantSearchTerms(contains(value), contains(value.replaceAll("\\s+", "-")), digits);
+		return new LikeTerms(contains(value), contains(value.replaceAll("\\s+", "-")), digits);
 	}
 
 	private static String contains(String value) {

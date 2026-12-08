@@ -115,7 +115,13 @@ class IdentityMigrationIT {
 				+ "VALUES (?, sha256('x'::bytea), now() + interval '1 day', now() + interval '2 days')", userId);
 
 		assertSqlState(PLATFORM_USER, PLATFORM_PW, "UPDATE platform.users SET email = 'b@example.com'", INSUFFICIENT_PRIVILEGE);
-		assertSqlState(PLATFORM_USER, PLATFORM_PW, "UPDATE platform.users SET status = 'DISABLED'", INSUFFICIENT_PRIVILEGE);
+		assertSqlState(PLATFORM_USER, PLATFORM_PW, "UPDATE platform.users SET phone_e164 = '+84901234567'", INSUFFICIENT_PRIVILEGE);
+		assertSqlState(PLATFORM_USER, PLATFORM_PW, "UPDATE platform.users SET display_name = 'B'", INSUFFICIENT_PRIVILEGE);
+		// V014: trạng thái là cột duy nhất mở thêm, để quản trị khóa và mở tài khoản.
+		try (Connection connection = TestPostgres.connect(PLATFORM_USER, PLATFORM_PW);
+				Statement statement = connection.createStatement()) {
+			assertThat(statement.executeUpdate("UPDATE platform.users SET status = 'DISABLED'")).isEqualTo(1);
+		}
 		assertSqlState(PLATFORM_USER, PLATFORM_PW, "UPDATE platform.sessions SET token_hash = sha256('y'::bytea)", INSUFFICIENT_PRIVILEGE);
 		assertSqlState(PLATFORM_USER, PLATFORM_PW, "UPDATE platform.sessions SET user_id = gen_random_uuid()", INSUFFICIENT_PRIVILEGE);
 	}

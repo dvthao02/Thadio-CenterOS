@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...}. Không bao giờ chọn mật khẩu, token_hash hay bí mật MFA. -->
+<mapper namespace="com.classos.platform.account.AccountDirectoryMapper">
+
+	<sql id="columns">
+		u.id, u.display_name, u.email, u.phone_e164 AS phone, u.status, u.created_at,
+		(SELECT max(s.created_at) FROM platform.sessions s WHERE s.user_id = u.id) AS last_sign_in_at,
+		EXISTS (SELECT 1 FROM platform.user_mfa f WHERE f.user_id = u.id AND f.confirmed_at IS NOT NULL) AS has_mfa,
+		EXISTS (SELECT 1 FROM platform.user_platform_roles r WHERE r.user_id = u.id) AS has_platform_role,
+		(SELECT count(*) FROM platform.memberships m WHERE m.user_id = u.id AND m.status = 'ACTIVE') AS tenant_count,
+		(SELECT count(*) FROM platform.sessions s
+		 WHERE s.user_id = u.id AND s.revoked_at IS NULL AND s.expires_at &gt; #{now} AND s.absolute_expires_at &gt; #{now}) AS active_session_count
+	</sql>
+
+	<sql id="filter">
+		<where>
+			<if test="status != null">u.status = #{status}</if>
+			<if test="text != null">
+				AND (u.display_name ILIKE #{text} OR u.email ILIKE #{text}
+				     <if test="digits != null">OR u.phone_e164 LIKE #{digits}</if>)
+			</if>
+		</where>
+	</sql>
+
+	<select id="search" resultType="com.classos.platform.account.AccountRow">
+		SELECT <include refid="columns"/>
+		FROM platform.users u
+		<include refid="filter"/>
+		ORDER BY u.created_at DESC, u.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*)
+		FROM platform.users u
+		<include refid="filter"/>
+	</select>
+
+	<select id="findById" resultType="com.classos.platform.account.AccountRow">
+		SELECT <include refid="columns"/>
+		FROM platform.users u
+		WHERE u.id = #{id}
+	</select>
+
+	<select id="findMemberships" resultType="com.classos.platform.account.AccountMembershipRow">
+		SELECT t.id AS tenant_id, t.name AS tenant_name, t.slug, m.status,
+		       COALESCE(string_agg(mr.role_code, ',' ORDER BY mr.role_code), '') AS roles
+		FROM platform.memberships m
+		JOIN platform.tenants t ON t.id = m.tenant_id
+		LEFT JOIN platform.membership_roles mr ON mr.membership_id = m.id
+		WHERE m.user_id = #{userId}
+		GROUP BY t.id, t.name, t.slug, m.status
+		ORDER BY t.name, t.id
+	</select>
+
+</mapper>

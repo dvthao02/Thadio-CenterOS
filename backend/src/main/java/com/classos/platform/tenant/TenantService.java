@@ -17,6 +17,7 @@ import com.classos.tenancy.registry.TenantStatus;
 import com.classos.tenancy.registry.Tenant;
 import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
+import com.classos.common.persistence.LikeTerms;
 import com.classos.common.web.PageResponse;
 import com.classos.audit.AuditAction;
 import com.classos.audit.AuditService;
@@ -72,10 +73,10 @@ public class TenantService {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED,
 					"Tham số phân trang không hợp lệ: page >= 0 và 1 <= size <= " + MAX_PAGE_SIZE + ".");
 		}
-		if (query != null && query.length() > TenantSearchTerms.MAX_LENGTH) {
+		if (query != null && query.length() > LikeTerms.MAX_LENGTH) {
 			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Từ khóa tìm kiếm quá dài.");
 		}
-		TenantSearchTerms terms = TenantSearchTerms.of(query);
+		LikeTerms terms = LikeTerms.of(query);
 		List<TenantListItem> items = directoryMapper.search(status, terms.text(), terms.slug(), terms.digits(),
 				sort.name(), LocalDate.now(clock.withZone(ZONE)), size, (long) page * size)
 				.stream().map(converter::toListItem).toList();

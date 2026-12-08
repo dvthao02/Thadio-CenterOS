@@ -30,6 +30,22 @@
 		VALUES (#{id}, #{email}, #{phoneE164}, #{displayName}, #{status})
 	</insert>
 
+	<update id="updateStatus">
+		UPDATE platform.users
+		SET status = #{target}, updated_at = #{updatedAt}, version = version + 1
+		WHERE id = #{id} AND status = #{expected}
+	</update>
+
+	<!-- Thứ tự theo id để hai transaction không khóa chéo nhau. -->
+	<select id="lockActivePlatformAdmins" resultType="java.util.UUID">
+		SELECT u.id
+		FROM platform.users u
+		WHERE u.status = 'ACTIVE'
+		  AND EXISTS (SELECT 1 FROM platform.user_platform_roles r WHERE r.user_id = u.id)
+		ORDER BY u.id
+		FOR UPDATE OF u
+	</select>
+
 	<insert id="insertPlatformRole">
 		INSERT INTO platform.user_platform_roles (user_id, role_code)
 		VALUES (#{userId}, #{roleCode})
