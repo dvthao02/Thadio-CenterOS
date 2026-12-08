@@ -1,3 +1,4 @@
+import type { BadgeTone } from "@/components/ui/badge";
 import type { SubscriptionState, SubscriptionStatus } from "@/types/tenant";
 
 export const SUBSCRIPTION_STATE_LABELS: Record<SubscriptionState, string> = {
@@ -14,16 +15,16 @@ export const SUBSCRIPTION_STATUS_LABELS: Record<SubscriptionStatus, string> = {
   CANCELLED: "Đã ngừng",
 };
 
-export function subscriptionStateTone(state: SubscriptionState): string {
+export function subscriptionStateTone(state: SubscriptionState): BadgeTone {
   switch (state) {
     case "ACTIVE":
-      return "bg-emerald-100 text-emerald-800";
+      return "success";
     case "TRIAL":
-      return "bg-cyan-100 text-cyan-900";
+      return "info";
     case "EXPIRED":
-      return "bg-amber-100 text-amber-900";
+      return "warning";
     default:
-      return "bg-slate-200 text-slate-700";
+      return "neutral";
   }
 }
 

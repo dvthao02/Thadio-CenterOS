@@ -1,13 +1,64 @@
+"use client";
+
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { Brand } from "./brand";
+import { useGuardedUser } from "./current-user-context";
 import { LogoutButton } from "./logout-button";
+import { Icon, type IconName } from "./ui/icon";
 
 export interface PortalNavItem {
   href: string;
   label: string;
-  isComingSoon?: boolean;
+  icon: IconName;
+  /** Tên nhóm trên thanh bên; các mục cùng nhóm phải đứng liền nhau. */
+  group?: string;
+}
+
+/** Mục khớp dài nhất thắng: /manage/students/import không làm sáng cả "Học viên". */
+export function activeHref(pathname: string, items: Array<{ href: string }>): string | undefined {
+  return items
+    .map((item) => item.href)
+    .filter((href) => pathname === href || pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/);
+  return `${words[0]?.[0] ?? ""}${words.length > 1 ? words[words.length - 1][0] : ""}`.toUpperCase();
+}
+
+function groupItems(items: PortalNavItem[]): Array<{ name: string; items: PortalNavItem[] }> {
+  const groups: Array<{ name: string; items: PortalNavItem[] }> = [];
+  for (const item of items) {
+    const name = item.group ?? "";
+    const last = groups[groups.length - 1];
+    if (last?.name === name) last.items.push(item);
+    else groups.push({ name, items: [item] });
+  }
+  return groups;
+}
+
+function AccountMenu({ roleLabel }: { roleLabel: string }) {
+  const user = useGuardedUser();
+  const pathname = usePathname();
+  const name = user?.displayName || "Tài khoản";
+  return (
+    // key theo đường dẫn: chuyển trang thì menu đóng lại.
+    <details className="ui-account" key={pathname}>
+      <summary aria-label={`Tài khoản: ${name}`}>
+        <span className="ui-avatar" aria-hidden="true">{initials(name)}</span>
+        <span className="ui-account__name"><strong>{name}</strong><small>{roleLabel}</small></span>
+        <Icon name="chevron" />
+      </summary>
+      <div className="ui-account__menu">
+        <Link href="/account/security">Bảo mật tài khoản</Link>
+        <LogoutButton />
+      </div>
+    </details>
+  );
 }
 
 export function PortalShell({
@@ -15,29 +66,49 @@ export function PortalShell({
   navItems,
   children,
   mobileFirst = false,
+  roleLabel = portalName,
+  context,
+  banner,
 }: {
   portalName: string;
   navItems: PortalNavItem[];
   children: ReactNode;
   mobileFirst?: boolean;
+  roleLabel?: string;
+  context?: ReactNode;
+  banner?: ReactNode;
 }) {
+  const pathname = usePathname() ?? "";
+  const current = activeHref(pathname, navItems);
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
+  const [closedGroups, setClosedGroups] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setIsOpen(false); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [isOpen]);
+
   if (mobileFirst) {
     return (
-      <div className="min-h-screen pb-20">
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
-          <Brand compact />
-          <span className="text-sm font-semibold text-slate-700">{portalName}</span>
+      <div className="ui-mobile">
+        <header className="ui-mobile__header">
+          <Brand compact inverse />
+          <span className="text-sm font-semibold">{portalName}</span>
           <div className="flex items-center gap-1">
-            <Link href="/account/security" className="min-h-11 rounded-lg px-2 py-3 text-xs font-semibold text-slate-700 hover:bg-slate-100" aria-label="Bảo mật tài khoản">
+            <Link href="/account/security" className="ui-button" aria-label="Bảo mật tài khoản">
               Bảo mật
             </Link>
             <LogoutButton />
           </div>
         </header>
-        <main className="mx-auto max-w-2xl p-4">{children}</main>
-        <nav className="fixed inset-x-0 bottom-0 z-10 flex justify-around border-t border-slate-200 bg-white p-2" aria-label={`Điều hướng ${portalName}`}>
+        <main className="ui-mobile__main">{children}</main>
+        <nav className="ui-mobile__nav" aria-label={`Điều hướng ${portalName}`}>
           {navItems.map((item) => (
-            <Link key={item.href} href={item.href} className="min-h-11 rounded-lg px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100">
+            <Link key={item.href} href={item.href} aria-current={item.href === current ? "page" : undefined}>
+              <Icon name={item.icon} />
               {item.label}
             </Link>
           ))}
@@ -47,26 +118,58 @@ export function PortalShell({
   }
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[17rem_1fr]">
-      <aside className="border-b border-slate-200 bg-white p-4 md:min-h-screen md:border-b-0 md:border-r md:p-6">
-        <Brand />
-        <p className="mt-6 text-xs font-bold uppercase tracking-widest text-cyan-800">{portalName}</p>
-        <nav className="mt-3 flex gap-2 overflow-x-auto md:flex-col" aria-label={`Điều hướng ${portalName}`}>
-          {navItems.map((item) => (
-            <Link key={item.href} href={item.href} className="flex min-h-11 shrink-0 items-center justify-between rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
-              <span>{item.label}</span>
-              {item.isComingSoon ? <span className="ml-3 text-[10px] font-bold uppercase text-amber-700">Sắp có</span> : null}
-            </Link>
-          ))}
-        </nav>
-        <div className="mt-4 border-t border-slate-200 pt-4 md:mt-8">
-          <Link href="/account/security" className="mb-2 flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">
-            Bảo mật tài khoản
-          </Link>
-          <LogoutButton />
+    <div className={`ui-shell${isCollapsed ? " ui-shell--collapsed" : ""}${isOpen ? " ui-shell--open" : ""}`}>
+      <aside className="ui-sidebar">
+        <div className="ui-sidebar__brand"><Brand inverse /></div>
+        <div className="ui-sidebar__scroll">
+          <nav className="ui-nav" aria-label={`Điều hướng ${portalName}`}>
+            {groupItems(navItems).map((group) => {
+              // Khi thu gọn thanh bên không còn nút mở nhóm nên mọi nhóm đều hiện biểu tượng.
+              const isExpanded = isCollapsed || !closedGroups.includes(group.name);
+              return (
+                <div className="ui-nav__group" key={group.name}>
+                  {group.name ? (
+                    <button
+                      type="button"
+                      className="ui-nav__group-toggle"
+                      aria-expanded={isExpanded}
+                      onClick={() => setClosedGroups((value) => value.includes(group.name) ? value.filter((name) => name !== group.name) : [...value, group.name])}
+                    >
+                      {group.name}
+                      <Icon name="chevron" />
+                    </button>
+                  ) : null}
+                  {isExpanded
+                    ? group.items.map((item) => (
+                        <Link key={item.href} href={item.href} className="ui-nav__link" title={item.label} aria-current={item.href === current ? "page" : undefined} onClick={() => setIsOpen(false)}>
+                          <Icon name={item.icon} />
+                          <span>{item.label}</span>
+                        </Link>
+                      ))
+                    : null}
+                </div>
+              );
+            })}
+          </nav>
         </div>
       </aside>
-      <main className="min-w-0 p-4 sm:p-6 lg:p-8">{children}</main>
+      <button type="button" className="ui-sidebar-toggle" aria-label={isCollapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"} onClick={() => setIsCollapsed((value) => !value)}>
+        <Icon name="chevron" />
+      </button>
+      {isOpen ? <button type="button" className="ui-backdrop" aria-label="Đóng menu" onClick={() => setIsOpen(false)} /> : null}
+      <div className="ui-shell__column">
+        <header className="ui-topbar">
+          <div className="ui-topbar__start">
+            <button type="button" className="ui-menu-button" aria-label="Mở menu" aria-expanded={isOpen} onClick={() => setIsOpen(true)}>
+              <Icon name="menu" />
+            </button>
+            {context}
+          </div>
+          <AccountMenu roleLabel={roleLabel} />
+        </header>
+        <div className="ui-shell__banner">{banner}</div>
+        <main className="ui-shell__content">{children}</main>
+      </div>
     </div>
   );
 }

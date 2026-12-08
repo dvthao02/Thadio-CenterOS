@@ -208,3 +208,12 @@ Chờ cập nhật sau khi chạy `pnpm lint`, `pnpm typecheck`, `pnpm test`, `p
 - Mới: `/manage/reports/collections` và `/manage/reports/attendance` (`features/management/reports/activity-reports.tsx`) có chọn khoảng ngày, kiểm tra ≤ 366 ngày, tải CSV. Báo cáo chuyên cần chỉ hiện 100 dòng đầu (CSV có đủ). Chưa có bộ lọc theo lớp/học viên (service đã hỗ trợ `classId`, `studentId`).
 - Thêm thông báo cho `RATE_LIMITED` (429) và `LAST_OWNER_REQUIRED`.
 - Kiểm tra thật: `typecheck`, `lint` đạt; `test` 25 file / 62 test đạt; `pnpm build` đạt (28 route gồm 3 trang mới). QA Chromium với API dev: tạo giáo viên + tài khoản qua form (liên kết hồ sơ đúng), báo cáo thu tiền và chuyên cần ra số liệu thật, tải CSV, báo lỗi khoảng > 366 ngày, không tràn ngang ở 375px. Dữ liệu QA đã được xóa.
+
+## Cập nhật 2026-12-08 — Đồng bộ giao diện theo iOrder CMS
+
+- Nguồn tham chiếu (chỉ đọc): `D:\project-website-iorder\website-iorder\apps\admin\src\styles\` và `components/admin/admin-shell.tsx`. Lấy bảng màu theo giao diện CMS đang dùng (xanh thông, vàng kim, nền kem), không lấy trang trí theo mùa.
+- Hệ thống style mới trong `frontend/src/styles/`: `tokens.css` (biến `--ui-*`, đổi theme chỉ sửa file này), `base.css`, `components.css`, `shell.css`. Màn hình dùng tiện ích theo token (`text-muted`, `bg-surface`, `border-line`…), không dùng lại `slate-*`, `cyan-*`.
+- Thành phần mới: `components/ui/{badge,page-header,icon}.tsx`, `components/current-user-context.ts`, `features/management/classes/classroom-presenter.ts`. `PortalShell` có sidebar nhóm menu, thu gọn được, ngăn kéo trên màn hẹp. Font Inter qua `next/font`. Không thêm dependency.
+- Bảng trên điện thoại dùng `ui-table--stack` + `data-label` (lớp, hóa đơn, phiếu thu, nhân sự). Bảng báo cáo, lịch sử thuê bao và xem trước CSV vẫn cuộn ngang.
+- Kiểm tra thật: `eslint --max-warnings=0`, `tsc --noEmit` đạt; Vitest 25 file / 62 test đạt; `next build` đạt. QA trình duyệt (Playwright) 26 màn ở 1440px và 390px, thêm menu tài khoản, sidebar thu gọn, ngăn kéo, trang con của phụ huynh: không tràn ngang trang, không lỗi JavaScript.
+- CHƯA kiểm: QA này dùng API giả lập trong trình duyệt với dữ liệu giả, không chạy với backend thật (không có tài khoản thử). Chưa thử trạng thái lỗi/rỗng của mọi màn, trang in thẻ QR, điện thoại thật. Chỉnh sửa cuối cho căn lề nút "Đăng xuất" trong menu tài khoản chưa chụp lại.

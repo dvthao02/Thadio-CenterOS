@@ -6,8 +6,8 @@ import { Card } from "./ui/card";
 
 export function PortalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <Card className="mx-auto max-w-xl p-6">
-      <h1 className="text-xl font-bold">Không thể hiển thị trang</h1>
+    <Card className="mx-auto max-w-xl p-4">
+      <h1 className="text-xl font-semibold">Không thể hiển thị trang</h1>
       <div className="mt-4">
         <ErrorNotice error={error} />
       </div>

@@ -1,30 +1,48 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { PortalShell, type PortalNavItem } from "@/components/portal-shell";
 import { useSelectedMembership } from "@/hooks/use-selected-membership";
 
+import { STAFF_ROLE_LABELS } from "./staff/staff-presenter";
 import { SubscriptionBanner } from "./subscription/subscription-banner";
 
 const nav: Array<PortalNavItem & { permission?: string }> = [
-  { href: "/manage", label: "Tổng quan" },
-  { href: "/manage/students", label: "Học viên", permission: "student.read" },
-  { href: "/manage/students/import", label: "Nhập CSV", permission: "student.create" },
-  { href: "/manage/classes", label: "Lớp", permission: "class.read" },
-  { href: "/manage/staff", label: "Nhân sự", permission: "membership.manage" },
-  { href: "/manage/attendance", label: "Điểm danh", permission: "attendance.read" },
-  { href: "/manage/tuition", label: "Chính sách học phí", permission: "tuition.read" },
-  { href: "/manage/invoices", label: "Hóa đơn", permission: "tuition.read" },
-  { href: "/manage/payments", label: "Phiếu thu", permission: "payment.read" },
-  { href: "/manage/reports/receivables", label: "Báo cáo công nợ", permission: "report.read" },
-  { href: "/manage/reports/collections", label: "Báo cáo thu tiền", permission: "report.read" },
-  { href: "/manage/reports/attendance", label: "Báo cáo chuyên cần", permission: "report.read" },
-  { href: "/manage/settings/bank-account", label: "Tài khoản ngân hàng", permission: "payment.read" },
+  { href: "/manage", label: "Tổng quan", icon: "home", group: "Công việc" },
+  { href: "/manage/attendance", label: "Điểm danh", icon: "check", group: "Công việc", permission: "attendance.read" },
+  { href: "/manage/students", label: "Học viên", icon: "users", group: "Đào tạo", permission: "student.read" },
+  { href: "/manage/students/import", label: "Nhập CSV", icon: "upload", group: "Đào tạo", permission: "student.create" },
+  { href: "/manage/classes", label: "Lớp", icon: "book", group: "Đào tạo", permission: "class.read" },
+  { href: "/manage/staff", label: "Nhân sự", icon: "staff", group: "Đào tạo", permission: "membership.manage" },
+  { href: "/manage/tuition", label: "Chính sách học phí", icon: "tag", group: "Học phí", permission: "tuition.read" },
+  { href: "/manage/invoices", label: "Hóa đơn", icon: "invoice", group: "Học phí", permission: "tuition.read" },
+  { href: "/manage/payments", label: "Phiếu thu", icon: "wallet", group: "Học phí", permission: "payment.read" },
+  { href: "/manage/reports/receivables", label: "Báo cáo công nợ", icon: "chart", group: "Báo cáo", permission: "report.read" },
+  { href: "/manage/reports/collections", label: "Báo cáo thu tiền", icon: "chart", group: "Báo cáo", permission: "report.read" },
+  { href: "/manage/reports/attendance", label: "Báo cáo chuyên cần", icon: "chart", group: "Báo cáo", permission: "report.read" },
+  { href: "/manage/settings/bank-account", label: "Tài khoản ngân hàng", icon: "bank", group: "Cài đặt", permission: "payment.read" },
 ];
 
 export function ManagementShell({ children }: { children: ReactNode }) {
   const { membership, isLoading } = useSelectedMembership();
   const items = isLoading || !membership ? nav : nav.filter((item) => !item.permission || membership.permissions.includes(item.permission));
-  return <PortalShell portalName="Management Portal" navItems={items}><SubscriptionBanner />{children}</PortalShell>;
+  const roleLabel = membership?.roles.map((role) => STAFF_ROLE_LABELS[role as keyof typeof STAFF_ROLE_LABELS] ?? role).join(", ");
+  return (
+    <PortalShell
+      portalName="Management Portal"
+      navItems={items}
+      roleLabel={roleLabel || "Management Portal"}
+      context={
+        <Link href="/select-organization" className="ui-topbar__chip">
+          <span>{membership?.slug ?? "Chọn tổ chức"}</span>
+          {membership ? <small>Đổi tổ chức</small> : null}
+        </Link>
+      }
+      banner={<SubscriptionBanner />}
+    >
+      {children}
+    </PortalShell>
+  );
 }

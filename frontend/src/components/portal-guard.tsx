@@ -6,6 +6,7 @@ import { useEffect, type ReactNode } from "react";
 import { ApiError } from "@/lib/api-error";
 import { useCurrentUser } from "@/hooks/use-current-user";
 
+import { CurrentUserContext } from "./current-user-context";
 import { ErrorNotice } from "./error-notice";
 import { Spinner } from "./ui/spinner";
 
@@ -38,5 +39,5 @@ export function PortalGuard({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  return user ? children : null;
+  return user ? <CurrentUserContext.Provider value={user}>{children}</CurrentUserContext.Provider> : null;
 }

@@ -45,8 +45,8 @@ export function SubscriptionBanner() {
     return () => { mounted = false; clearTimeout(timer); };
   }, []);
 
-  if (isLoading) return <div className="mb-5"><Spinner label="Đang tải thông tin gói dịch vụ" /></div>;
-  if (error) return <Alert className="mb-5" tone="danger">Không tải được thông tin gói dịch vụ. Các chức năng khác vẫn có thể sử dụng.</Alert>;
+  if (isLoading) return <div><Spinner label="Đang tải thông tin gói dịch vụ" /></div>;
+  if (error) return <Alert tone="danger">Không tải được thông tin gói dịch vụ. Các chức năng khác vẫn có thể sử dụng.</Alert>;
   if (!subscription) return null;
 
   const isTrialWarning = subscription.state === "TRIAL" && subscription.daysLeft !== null && subscription.daysLeft <= 7;
@@ -56,9 +56,9 @@ export function SubscriptionBanner() {
     : 0;
 
   return (
-    <Alert className="mb-5" tone={isTrialWarning || subscription.state === "EXPIRED" ? "danger" : "info"}>
+    <Alert tone={isTrialWarning || subscription.state === "EXPIRED" ? "danger" : "info"}>
       <div className="flex flex-wrap items-center justify-between gap-2"><strong>{stateMessage(subscription)}</strong>{studentLimit !== null ? <span>{subscription.activeStudents}/{studentLimit} học viên</span> : null}</div>
-      {studentLimit !== null ? <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/80" role="progressbar" aria-label="Mức sử dụng hạn mức học viên" aria-valuemin={0} aria-valuemax={studentLimit} aria-valuenow={Math.min(subscription.activeStudents, studentLimit)} aria-valuetext={`${subscription.activeStudents}/${studentLimit} học viên`}><div className="h-full rounded-full bg-cyan-800" style={{ width: `${progress}%` }} /></div> : null}
+      {studentLimit !== null ? <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface" role="progressbar" aria-label="Mức sử dụng hạn mức học viên" aria-valuemin={0} aria-valuemax={studentLimit} aria-valuenow={Math.min(subscription.activeStudents, studentLimit)} aria-valuetext={`${subscription.activeStudents}/${studentLimit} học viên`}><div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} /></div> : null}
     </Alert>
   );
 }

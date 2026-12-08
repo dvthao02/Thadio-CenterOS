@@ -192,9 +192,9 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-bold uppercase tracking-widest text-cyan-800">Tài khoản</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight">Bảo mật tài khoản</h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Bảo vệ tài khoản bằng mã dùng một lần từ ứng dụng xác thực.</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-primary">Tài khoản</p>
+          <h1 className="mt-1">Bảo mật tài khoản</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Bảo vệ tài khoản bằng mã dùng một lần từ ứng dụng xác thực.</p>
         </div>
         <Button type="button" variant="secondary" onClick={() => router.back()}>Quay lại cổng</Button>
       </div>
@@ -203,16 +203,16 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
       {feedback ? <Alert tone="success"><p>{feedback}</p></Alert> : null}
       {operationError ? <ErrorNotice error={operationError} /> : null}
 
-      <Card className="p-5 sm:p-6">
+      <Card className="p-4">
         {isStatusLoading ? <Spinner label="Đang tải trạng thái bảo mật" /> : null}
         {statusError ? <div className="space-y-4"><ErrorNotice error={statusError} /><Button type="button" variant="secondary" onClick={() => void loadStatus()}>Thử lại</Button></div> : null}
 
         {!isStatusLoading && !statusError && status && view === "overview" ? (
           <div className="space-y-5">
             <div>
-              <h2 className="text-xl font-bold">Xác thực hai lớp</h2>
-              <p className="mt-2 text-sm text-slate-600" aria-live="polite">
-                Trạng thái: <strong className="text-slate-900">{status.enabled ? `Đã bật (còn ${status.recoveryCodesLeft} mã khôi phục)` : "Chưa bật"}</strong>
+              <h2>Xác thực hai lớp</h2>
+              <p className="mt-2 text-sm text-muted" aria-live="polite">
+                Trạng thái: <strong className="text-ink">{status.enabled ? `Đã bật (còn ${status.recoveryCodesLeft} mã khôi phục)` : "Chưa bật"}</strong>
               </p>
             </div>
             {status.enabled ? (
@@ -228,18 +228,18 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
         {view === "enroll" && enrollment ? (
           <div className="space-y-6">
             <div>
-              <h2 className="text-xl font-bold">Thiết lập ứng dụng xác thực</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">Quét mã QR bằng Google Authenticator, Microsoft Authenticator, Authy hoặc ứng dụng tương thích.</p>
+              <h2>Thiết lập ứng dụng xác thực</h2>
+              <p className="mt-2 text-sm leading-6 text-muted">Quét mã QR bằng Google Authenticator, Microsoft Authenticator, Authy hoặc ứng dụng tương thích.</p>
             </div>
-            {qrUrl ? <Image src={qrUrl} alt="Mã QR thiết lập xác thực hai lớp" width={224} height={224} unoptimized className="mx-auto size-56 rounded-xl border border-slate-200 bg-white p-3" /> : <Alert tone="danger">Máy chủ không trả về mã QR SVG hợp lệ. Hãy hủy và thử lại.</Alert>}
-            <div className="rounded-xl bg-slate-100 p-4">
-              <p className="text-sm font-semibold text-slate-700">Không quét được? Nhập bí mật này bằng tay:</p>
-              <code className="mt-2 block break-all font-mono text-lg font-bold tracking-wider text-slate-950">{formatMfaSecret(enrollment.secret)}</code>
+            {qrUrl ? <Image src={qrUrl} alt="Mã QR thiết lập xác thực hai lớp" width={224} height={224} unoptimized className="mx-auto size-56 rounded-control border border-line bg-surface p-3" /> : <Alert tone="danger">Máy chủ không trả về mã QR SVG hợp lệ. Hãy hủy và thử lại.</Alert>}
+            <div className="rounded-control bg-hover p-4">
+              <p className="text-sm font-semibold text-ink">Không quét được? Nhập bí mật này bằng tay:</p>
+              <code className="mt-2 block break-all font-mono text-lg font-semibold tracking-wider text-ink">{formatMfaSecret(enrollment.secret)}</code>
               <Button type="button" variant="secondary" className="mt-3" onClick={() => void copyText(enrollment.secret, "Đã sao chép bí mật thiết lập.")}>Sao chép bí mật</Button>
             </div>
             <form onSubmit={handleConfirm} className="space-y-4" noValidate>
               <div>
-                <label htmlFor="confirm-mfa-code" className="mb-2 block text-sm font-semibold text-slate-800">Mã xác thực 6 số</label>
+                <label htmlFor="confirm-mfa-code" className="mb-2 block text-sm font-semibold text-ink">Mã xác thực 6 số</label>
                 <Input
                   id="confirm-mfa-code"
                   inputMode="numeric"
@@ -256,7 +256,7 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
                   disabled={isSubmitting}
                   required
                 />
-                {confirmError ? <p id="confirm-mfa-error" role="alert" className="mt-2 text-sm font-semibold text-red-700">{confirmError}</p> : null}
+                {confirmError ? <p id="confirm-mfa-error" role="alert" className="mt-2 text-sm font-semibold text-danger">{confirmError}</p> : null}
               </div>
               <div className="flex flex-wrap gap-3">
                 <Button type="submit" disabled={isSubmitting || confirmCode.length !== 6}>{isSubmitting ? "Đang xác nhận…" : "Xác nhận và bật"}</Button>
@@ -268,15 +268,15 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
 
         {view === "recovery" ? (
           <div className="space-y-5">
-            <Alert tone="danger"><p className="font-bold">Lưu ngay, sẽ không xem lại được</p><p className="mt-1">Mỗi mã khôi phục chỉ dùng một lần khi bạn không có ứng dụng xác thực.</p></Alert>
-            <div className="grid grid-cols-1 gap-2 rounded-xl bg-slate-950 p-4 text-center text-white sm:grid-cols-2" aria-label="Danh sách mã khôi phục">
-              {recoveryCodes.map((code) => <code key={code} className="rounded-lg bg-white/10 px-3 py-2 font-mono text-base">{code}</code>)}
+            <Alert tone="danger"><p className="font-semibold">Lưu ngay, sẽ không xem lại được</p><p className="mt-1">Mỗi mã khôi phục chỉ dùng một lần khi bạn không có ứng dụng xác thực.</p></Alert>
+            <div className="grid grid-cols-1 gap-2 rounded-card bg-nav p-4 text-center text-nav-text sm:grid-cols-2" aria-label="Danh sách mã khôi phục">
+              {recoveryCodes.map((code) => <code key={code} className="rounded-control bg-surface/10 px-3 py-2 font-mono text-base">{code}</code>)}
             </div>
             <div className="flex flex-wrap gap-3">
               <Button type="button" variant="secondary" onClick={() => void copyText(recoveryCodes.join("\n"), "Đã sao chép tất cả mã khôi phục.")}>Sao chép tất cả</Button>
               <Button type="button" variant="secondary" onClick={downloadRecoveryCodes}>Tải tệp .txt</Button>
             </div>
-            <label className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm font-semibold">
+            <label className="flex min-h-11 items-start gap-3 rounded-control border border-line p-3 text-sm font-semibold">
               <input type="checkbox" className="mt-1 size-4" checked={hasSavedRecoveryCodes} onChange={(event) => setHasSavedRecoveryCodes(event.target.checked)} />
               Tôi đã lưu các mã này
             </label>
@@ -287,20 +287,20 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
         {view === "disable" ? (
           <form onSubmit={handleDisable} className="space-y-5" noValidate>
             <div>
-              <h2 className="text-xl font-bold">Tắt xác thực hai lớp</h2>
-              <p className="mt-2 text-sm leading-6 text-slate-600">Nhập mật khẩu và mã xác thực hiện tại hoặc một mã khôi phục để xác nhận.</p>
+              <h2>Tắt xác thực hai lớp</h2>
+              <p className="mt-2 text-sm leading-6 text-muted">Nhập mật khẩu và mã xác thực hiện tại hoặc một mã khôi phục để xác nhận.</p>
             </div>
             <div>
-              <label htmlFor="disable-password" className="mb-2 block text-sm font-semibold text-slate-800">Mật khẩu hiện tại</label>
+              <label htmlFor="disable-password" className="mb-2 block text-sm font-semibold text-ink">Mật khẩu hiện tại</label>
               <Input id="disable-password" type="password" autoComplete="current-password" maxLength={1024} value={disablePassword} onChange={(event) => { setDisablePassword(event.target.value); setDisablePasswordError(undefined); }} aria-invalid={disablePasswordError ? true : undefined} aria-describedby={disablePasswordError ? "disable-password-error" : undefined} disabled={isSubmitting} required />
-              {disablePasswordError ? <p id="disable-password-error" role="alert" className="mt-2 text-sm font-semibold text-red-700">{disablePasswordError}</p> : null}
+              {disablePasswordError ? <p id="disable-password-error" role="alert" className="mt-2 text-sm font-semibold text-danger">{disablePasswordError}</p> : null}
             </div>
             <div>
-              <label htmlFor="disable-code" className="mb-2 block text-sm font-semibold text-slate-800">Mã xác thực hoặc mã khôi phục</label>
+              <label htmlFor="disable-code" className="mb-2 block text-sm font-semibold text-ink">Mã xác thực hoặc mã khôi phục</label>
               <Input id="disable-code" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={32} value={disableCode} onChange={(event) => { setDisableCode(event.target.value); setDisableCodeError(undefined); }} aria-invalid={disableCodeError ? true : undefined} aria-describedby={disableCodeError ? "disable-code-error" : undefined} disabled={isSubmitting} required />
-              {disableCodeError ? <p id="disable-code-error" role="alert" className="mt-2 text-sm font-semibold text-red-700">{disableCodeError}</p> : null}
+              {disableCodeError ? <p id="disable-code-error" role="alert" className="mt-2 text-sm font-semibold text-danger">{disableCodeError}</p> : null}
             </div>
-            <label className="flex min-h-11 items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-950">
+            <label className="flex min-h-11 items-start gap-3 rounded-control border border-danger-line bg-danger-soft p-3 text-sm font-semibold text-danger">
               <input type="checkbox" className="mt-1 size-4" checked={hasConfirmedDisable} onChange={(event) => setHasConfirmedDisable(event.target.checked)} />
               Tôi xác nhận muốn tắt lớp bảo vệ bổ sung này
             </label>
@@ -312,7 +312,7 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
         ) : null}
       </Card>
 
-      <p className="text-xs leading-5 text-slate-500">Mật khẩu, mã xác thực, bí mật thiết lập và mã khôi phục chỉ được giữ trong bộ nhớ của trang này; ClassOS không lưu chúng vào localStorage hoặc sessionStorage.</p>
+      <p className="text-xs leading-5 text-muted">Mật khẩu, mã xác thực, bí mật thiết lập và mã khôi phục chỉ được giữ trong bộ nhớ của trang này; ClassOS không lưu chúng vào localStorage hoặc sessionStorage.</p>
     </div>
   );
 }

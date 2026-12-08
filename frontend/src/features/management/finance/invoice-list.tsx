@@ -8,16 +8,65 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { getSelectedTenantId } from "@/lib/selected-organization";
 import { formatVndAmount } from "@/lib/utils";
 import { createInvoiceDraftBatch, listInvoices } from "@/services/finance-service";
 import type { InvoiceSummary } from "@/types/management";
 
+import { INVOICE_STATUS_LABELS, INVOICE_STATUS_TONES, PAYMENT_STATUS_LABELS, PAYMENT_STATUS_TONES } from "./finance-presenter";
+
 export function InvoiceList() {
   const [tenantId, setTenantId] = useState(""); const [items, setItems] = useState<InvoiceSummary[]>([]); const [period, setPeriod] = useState(""); const [status, setStatus] = useState(""); const [paymentStatus, setPaymentStatus] = useState(""); const [batchPeriod, setBatchPeriod] = useState(""); const [result, setResult] = useState(""); const [error, setError] = useState<unknown>(); const [isLoading, setIsLoading] = useState(true); const [isSubmitting, setIsSubmitting] = useState(false);
   const load = useCallback(async (selected?: string) => { const active = selected || tenantId; if (!active) return; setIsLoading(true); setError(undefined); try { setItems((await listInvoices(active, { period, status, paymentStatus })).items); } catch (reason) { setError(reason); } finally { setIsLoading(false); } }, [paymentStatus, period, status, tenantId]);
   useEffect(() => { const timer = setTimeout(() => { const selected = getSelectedTenantId(); if (!selected) { setIsLoading(false); return; } setTenantId(selected); void load(selected); }, 0); return () => clearTimeout(timer); }, [load]);
   async function batch(event: FormEvent) { event.preventDefault(); if (!window.confirm(`Tạo hoặc làm mới hóa đơn nháp kỳ ${batchPeriod}?`)) return; setIsSubmitting(true); setError(undefined); try { const value = await createInvoiceDraftBatch(tenantId, batchPeriod); setResult(`Đã tạo ${value.created}, làm mới ${value.refreshed}, bỏ qua ${value.skippedIssued} hóa đơn đã phát hành và ${value.skippedEmpty} học viên không có khoản tính.`); await load(); } catch (reason) { setError(reason); } finally { setIsSubmitting(false); } }
-  return <div className="mx-auto max-w-6xl"><p className="text-sm font-bold uppercase tracking-widest text-cyan-800">Tài chính</p><h1 className="mt-1 text-3xl font-black">Hóa đơn</h1><Card className="mt-6 p-5"><h2 className="font-black">Tạo nháp hàng loạt</h2><form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={batch}><Input aria-label="Kỳ lập hóa đơn hàng loạt" required type="month" value={batchPeriod} onChange={(event) => setBatchPeriod(event.target.value)} /><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang tạo…" : "Tạo nháp theo kỳ"}</Button></form>{result ? <div className="mt-3"><Alert tone="success">{result}</Alert></div> : null}</Card><div className="mt-5 grid gap-2 sm:grid-cols-3"><Input aria-label="Lọc kỳ hóa đơn" type="month" value={period} onChange={(event) => setPeriod(event.target.value)} /><select aria-label="Lọc trạng thái hóa đơn" className="min-h-11 rounded-xl border border-slate-300 bg-white px-3" value={status} onChange={(event) => setStatus(event.target.value)}><option value="">Tất cả hóa đơn</option><option value="DRAFT">Nháp</option><option value="ISSUED">Đã phát hành</option><option value="VOID">Đã hủy</option></select><select aria-label="Lọc trạng thái thanh toán" className="min-h-11 rounded-xl border border-slate-300 bg-white px-3" value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)}><option value="">Mọi thanh toán</option><option value="UNPAID">Chưa thu</option><option value="PARTIAL">Thu một phần</option><option value="PAID">Đã thu đủ</option></select></div><div className="mt-5">{isLoading ? <Spinner label="Đang tải hóa đơn" /> : null}{error ? <ErrorNotice error={error} /> : null}{!isLoading && !error && items.length === 0 ? <Alert>Không có hóa đơn phù hợp.</Alert> : <div className="grid gap-3">{items.map((item) => <Link key={item.id} href={`/manage/invoices/${item.id}`}><Card className="p-5 transition hover:border-cyan-400"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-black">{item.invoiceNumber || `Nháp kỳ ${item.period}`}</h2><p className="mt-1 text-sm text-slate-600">{item.studentName} · {item.period}</p></div><div className="text-right"><strong>{formatVndAmount(item.payableTotal ?? item.total)}</strong><p className="mt-1 text-xs font-bold text-slate-500">{item.status} {item.paymentStatus ? `· ${item.paymentStatus}` : ""}</p></div></div></Card></Link>)}</div>}</div></div>;
+  return (
+    <div>
+      <PageHeader title="Hóa đơn" meta={isLoading ? undefined : `${items.length} hóa đơn`} />
+      <Card className="p-4">
+        <h2>Tạo nháp hàng loạt</h2>
+        <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={batch}>
+          <Input className="sm:max-w-xs" aria-label="Kỳ lập hóa đơn hàng loạt" required type="month" value={batchPeriod} onChange={(event) => setBatchPeriod(event.target.value)} />
+          <Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang tạo…" : "Tạo nháp theo kỳ"}</Button>
+        </form>
+        {result ? <div className="mt-3"><Alert tone="success">{result}</Alert></div> : null}
+      </Card>
+      <div className="mt-3 grid gap-2 sm:max-w-2xl sm:grid-cols-3">
+        <Input aria-label="Lọc kỳ hóa đơn" type="month" value={period} onChange={(event) => setPeriod(event.target.value)} />
+        <select aria-label="Lọc trạng thái hóa đơn" value={status} onChange={(event) => setStatus(event.target.value)}>
+          <option value="">Tất cả hóa đơn</option><option value="DRAFT">Nháp</option><option value="ISSUED">Đã phát hành</option><option value="VOID">Đã hủy</option>
+        </select>
+        <select aria-label="Lọc trạng thái thanh toán" value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)}>
+          <option value="">Mọi thanh toán</option><option value="UNPAID">Chưa thu</option><option value="PARTIAL">Thu một phần</option><option value="PAID">Đã thu đủ</option>
+        </select>
+      </div>
+      <div className="mt-3">
+        {isLoading ? <Spinner label="Đang tải hóa đơn" /> : null}
+        {error ? <ErrorNotice error={error} /> : null}
+        {!isLoading && !error && items.length === 0 ? <Alert>Không có hóa đơn phù hợp.</Alert> : null}
+        {items.length ? (
+          <div className="ui-table-wrap">
+            <table className="ui-table ui-table--stack">
+              <thead><tr><th>Số hóa đơn</th><th>Học viên</th><th>Kỳ</th><th>Trạng thái</th><th>Thanh toán</th><th className="ui-num">Phải thu</th></tr></thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td data-label="Số hóa đơn"><Link className="ui-link" href={`/manage/invoices/${item.id}`}>{item.invoiceNumber || `Nháp kỳ ${item.period}`}</Link></td>
+                    <td data-label="Học viên">{item.studentName}</td>
+                    <td data-label="Kỳ">{item.period}</td>
+                    <td data-label="Trạng thái"><Badge tone={INVOICE_STATUS_TONES[item.status]}>{INVOICE_STATUS_LABELS[item.status]}</Badge></td>
+                    <td data-label="Thanh toán">{item.status === "ISSUED" && item.paymentStatus ? <Badge tone={PAYMENT_STATUS_TONES[item.paymentStatus]}>{PAYMENT_STATUS_LABELS[item.paymentStatus]}</Badge> : "—"}</td>
+                    <td className="ui-num font-semibold" data-label="Phải thu">{formatVndAmount(item.payableTotal ?? item.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
 }

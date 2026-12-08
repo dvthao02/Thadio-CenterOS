@@ -9,12 +9,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <div className="mt-10">{children}</div>
         </div>
       </section>
-      <aside className="hidden overflow-hidden bg-cyan-950 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <p className="text-sm font-bold uppercase tracking-[.2em] text-cyan-200">ClassOS</p>
-        <blockquote className="max-w-xl text-4xl font-black leading-tight">
+      <aside className="hidden overflow-hidden bg-nav p-12 text-nav-text lg:flex lg:flex-col lg:justify-between">
+        <p className="text-sm font-semibold uppercase tracking-[.2em] text-nav-accent">ClassOS</p>
+        <blockquote className="m-0 max-w-xl text-3xl font-semibold leading-tight">
           Một nơi để biến điểm danh thành học phí và công nợ có thể theo dõi.
         </blockquote>
-        <p className="text-sm text-cyan-100">Dữ liệu minh họa — không sử dụng thông tin cá nhân thật.</p>
+        <p className="text-sm text-nav-muted">Dữ liệu minh họa — không sử dụng thông tin cá nhân thật.</p>
       </aside>
     </main>
   );

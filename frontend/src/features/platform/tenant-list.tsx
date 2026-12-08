@@ -5,8 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
+import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { useCurrentUser } from "@/hooks/use-current-user";
 import { formatDateTime } from "@/lib/utils";
@@ -46,27 +48,20 @@ export function TenantList() {
   }, [load]);
 
   return (
-    <div className="mx-auto max-w-6xl">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-sm font-bold uppercase tracking-widest text-cyan-800">Platform</p>
-          <h1 className="mt-2 text-3xl font-black tracking-tight">Tổ chức</h1>
-          <p className="mt-2 text-slate-600">Theo dõi vòng đời và trạng thái khởi tạo tenant.</p>
-        </div>
-        {canManage ? (
-          <Link href="/platform/tenants/new" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-cyan-800 px-4 py-2 text-sm font-bold text-white hover:bg-cyan-900">
-            Tạo tổ chức
-          </Link>
-        ) : null}
-      </div>
+    <div>
+      <PageHeader
+        title="Tổ chức"
+        meta={result ? `${result.totalItems} tổ chức` : undefined}
+        actions={canManage ? <Link href="/platform/tenants/new" className={buttonClass()}>Tạo tổ chức</Link> : null}
+      />
 
       {user && user.platformPermissions === undefined ? <PermissionNote /> : null}
 
-      <Card className="mt-6 p-4 sm:p-5">
+      <Card className="p-3">
         <label htmlFor="tenant-status" className="block text-sm font-semibold">Lọc theo trạng thái</label>
         <select
           id="tenant-status"
-          className="mt-2 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 sm:max-w-xs"
+          className="mt-1 w-full sm:max-w-xs"
           value={status}
           onChange={(event) => {
             setStatus(event.target.value as TenantStatus | "");
@@ -86,18 +81,18 @@ export function TenantList() {
 
       {!isLoading && !error && result?.items.length ? (
         <>
-          <div className="mt-4 hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead className="bg-slate-50 text-slate-600">
-                <tr><th className="p-4">Tổ chức</th><th className="p-4">Trạng thái</th><th className="p-4">Cập nhật</th><th className="p-4"><span className="sr-only">Thao tác</span></th></tr>
+          <div className="ui-table-wrap mt-3 hidden md:block">
+            <table className="ui-table">
+              <thead>
+                <tr><th>Tổ chức</th><th>Trạng thái</th><th>Cập nhật</th><th><span className="sr-only">Thao tác</span></th></tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody>
                 {result.items.map((tenant) => (
                   <tr key={tenant.id}>
-                    <td className="p-4"><span className="block font-bold">{tenant.name}</span><span className="text-slate-500">{tenant.slug}</span></td>
-                    <td className="p-4"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusTone(tenant.status)}`}>{TENANT_STATUS_LABELS[tenant.status]}</span></td>
-                    <td className="p-4 text-slate-600">{formatDateTime(tenant.updatedAt)}</td>
-                    <td className="p-4 text-right"><Link className="font-bold text-cyan-800 hover:underline" href={`/platform/tenants/${tenant.id}`}>Xem chi tiết</Link></td>
+                    <td><span className="block font-semibold">{tenant.name}</span><span className="text-muted">{tenant.slug}</span></td>
+                    <td><Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge></td>
+                    <td>{formatDateTime(tenant.updatedAt)}</td>
+                    <td className="ui-num"><Link className="ui-link" href={`/platform/tenants/${tenant.id}`}>Xem chi tiết</Link></td>
                   </tr>
                 ))}
               </tbody>
@@ -106,16 +101,16 @@ export function TenantList() {
           <div className="mt-4 grid gap-3 md:hidden">
             {result.items.map((tenant) => (
               <Link key={tenant.id} href={`/platform/tenants/${tenant.id}`}>
-                <Card className="p-4 hover:border-cyan-400">
-                  <div className="flex items-start justify-between gap-3"><div><p className="font-bold">{tenant.name}</p><p className="text-sm text-slate-500">{tenant.slug}</p></div><span className={`rounded-full px-2 py-1 text-xs font-bold ${statusTone(tenant.status)}`}>{TENANT_STATUS_LABELS[tenant.status]}</span></div>
-                  <p className="mt-3 text-xs text-slate-500">Cập nhật {formatDateTime(tenant.updatedAt)}</p>
+                <Card className="p-4 hover:border-primary">
+                  <div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{tenant.name}</p><p className="text-sm text-muted">{tenant.slug}</p></div><Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge></div>
+                  <p className="mt-3 text-xs text-muted">Cập nhật {formatDateTime(tenant.updatedAt)}</p>
                 </Card>
               </Link>
             ))}
           </div>
           <div className="mt-5 flex items-center justify-between">
             <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-            <span className="text-sm text-slate-600">Trang {result.page + 1} · {result.totalItems} tổ chức</span>
+            <span className="text-sm text-muted">Trang {result.page + 1} · {result.totalItems} tổ chức</span>
             <Button variant="secondary" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
           </div>
         </>

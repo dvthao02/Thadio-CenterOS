@@ -45,7 +45,7 @@ export function ChangePasswordForm() {
   }
 
   return (
-    <Card className="mt-5 p-5">
+    <Card className="mt-3 p-4">
       <form className="space-y-4" onSubmit={handleSubmit}>
         <div>
           <label className="mb-2 block text-sm font-semibold" htmlFor="current-password">Mật khẩu hiện tại</label>
@@ -54,7 +54,7 @@ export function ChangePasswordForm() {
         <div>
           <label className="mb-2 block text-sm font-semibold" htmlFor="new-password">Mật khẩu mới</label>
           <Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} disabled={isSubmitting} />
-          <p className="mt-1 text-xs text-slate-500">Ít nhất 8 ký tự và không trùng mật khẩu hiện tại.</p>
+          <p className="mt-1 text-xs text-muted">Ít nhất 8 ký tự và không trùng mật khẩu hiện tại.</p>
         </div>
         <div>
           <label className="mb-2 block text-sm font-semibold" htmlFor="password-confirmation">Nhập lại mật khẩu mới</label>

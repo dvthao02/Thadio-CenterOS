@@ -1,0 +1,110 @@
+/* Khung ứng dụng: thanh bên, thanh trên, menu tài khoản (theo shell.css của iOrder CMS). */
+@layer components {
+  .ui-shell { display: grid; min-height: 100dvh; grid-template-columns: var(--ui-sidebar-width) minmax(0, 1fr); }
+  .ui-shell--collapsed { --ui-sidebar-width: 60px; }
+  .ui-shell__column { display: flex; min-width: 0; flex-direction: column; }
+  .ui-shell__banner { padding: var(--ui-gap) var(--ui-gutter); }
+  .ui-shell__banner:empty { display: none; }
+  .ui-shell__banner:not(:empty) + .ui-shell__content .ui-pagebar { border-top: 1px solid var(--ui-border); }
+  .ui-shell__content { min-width: 0; padding: var(--ui-gutter) var(--ui-gutter) 56px; }
+
+  .ui-sidebar { position: sticky; top: 0; z-index: 31; display: flex; height: 100dvh; min-height: 0; flex-direction: column; background: var(--ui-nav-bg); color: var(--ui-nav-text); }
+  .ui-sidebar__brand { display: flex; height: var(--ui-topbar-height); flex: 0 0 auto; align-items: center; border-bottom: 1px solid var(--ui-nav-border); padding: 0 14px; }
+  .ui-sidebar__scroll { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 12px 10px 16px; }
+  .ui-nav { display: grid; gap: 12px; }
+  .ui-nav__group { display: grid; gap: 2px; }
+  .ui-nav__group-toggle { display: flex; width: 100%; height: 28px; align-items: center; justify-content: space-between; gap: 6px; border: 0; border-radius: var(--ui-radius-control); background: transparent; padding: 0 8px; color: var(--ui-nav-muted); font-size: var(--ui-text-xs); font-weight: 500; text-align: left; }
+  .ui-nav__group-toggle:hover { color: var(--ui-nav-text); }
+  .ui-nav__group-toggle svg { width: 14px; height: 14px; transition: transform 120ms ease; }
+  .ui-nav__group-toggle[aria-expanded="false"] svg { transform: rotate(-90deg); }
+  .ui-nav__link { position: relative; display: flex; min-height: 32px; align-items: center; gap: 10px; border-radius: var(--ui-radius-control); padding: 0 8px; font-size: var(--ui-text-sm); }
+  .ui-nav__link > svg { width: 16px; height: 16px; flex: 0 0 auto; color: var(--ui-nav-muted); }
+  .ui-nav__link > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ui-nav__link:hover { background: var(--ui-nav-hover); }
+  .ui-nav__link[aria-current="page"] { background: var(--ui-nav-active-bg); font-weight: 500; }
+  .ui-nav__link[aria-current="page"] > svg { color: var(--ui-nav-accent); }
+  .ui-nav__link[aria-current="page"]::before { position: absolute; top: 7px; bottom: 7px; left: 0; width: 3px; border-radius: 3px; background: var(--ui-nav-accent); content: ""; }
+  .ui-sidebar :focus-visible { outline-color: var(--ui-nav-accent); }
+
+  .ui-sidebar-toggle { position: fixed; top: calc(var(--ui-topbar-height) / 2); left: calc(var(--ui-sidebar-width) - 12px); z-index: 50; display: grid; width: 24px; height: 24px; place-items: center; border: 1px solid var(--ui-border); border-radius: 50%; background: var(--ui-card); padding: 0; color: var(--ui-muted); transform: translateY(-50%); }
+  .ui-sidebar-toggle svg { width: 14px; height: 14px; transform: rotate(90deg); }
+  .ui-shell--collapsed .ui-sidebar-toggle svg { transform: rotate(-90deg); }
+
+  .ui-topbar { position: sticky; top: 0; z-index: 30; display: flex; height: var(--ui-topbar-height); min-width: 0; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--ui-topbar-border); background: var(--ui-topbar-accent) left bottom / 100% 2px no-repeat, var(--ui-topbar-bg); padding: 0 var(--ui-gutter); }
+  .ui-topbar__start { display: flex; min-width: 0; align-items: center; gap: 10px; }
+  .ui-topbar__chip { display: inline-flex; min-width: 0; min-height: var(--ui-control-height); align-items: center; gap: 8px; border: 1px solid var(--ui-topbar-border); border-radius: var(--ui-radius-control); background: var(--ui-card); padding: 0 12px; font-size: var(--ui-text-sm); font-weight: 500; }
+  .ui-topbar__chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ui-topbar__chip > small { color: var(--ui-muted); font-weight: 400; white-space: nowrap; }
+  a.ui-topbar__chip:hover { border-color: var(--ui-border-strong); background: var(--ui-hover); }
+  .ui-menu-button { display: none; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border: 0; border-radius: var(--ui-radius-control); background: transparent; color: var(--ui-text); }
+  .ui-menu-button svg { width: 20px; height: 20px; }
+
+  .ui-account { position: relative; flex: 0 0 auto; }
+  .ui-account > summary { display: flex; min-height: 40px; align-items: center; gap: 8px; border: 1px solid transparent; border-radius: var(--ui-radius-control); padding: 2px 8px; list-style: none; cursor: pointer; user-select: none; }
+  .ui-account > summary::-webkit-details-marker { display: none; }
+  .ui-account > summary:hover, .ui-account[open] > summary { border-color: var(--ui-topbar-border); background: var(--ui-card); }
+  .ui-account > summary > svg { width: 14px; height: 14px; color: var(--ui-muted); }
+  .ui-avatar { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: var(--ui-primary-soft); color: var(--ui-primary-strong); font-size: var(--ui-text-xs); font-weight: 600; }
+  .ui-account__name { display: grid; text-align: left; line-height: 1.25; }
+  .ui-account__name strong { max-width: 180px; overflow: hidden; font-size: var(--ui-text-sm); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .ui-account__name small { color: var(--ui-muted); font-size: var(--ui-text-xs); }
+  .ui-account__menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 70; display: grid; width: 220px; gap: 2px; border: 1px solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-card); padding: 4px; box-shadow: var(--ui-shadow-popover); }
+  .ui-account__menu > * { display: flex; width: 100%; min-height: var(--ui-control-height); align-items: center; justify-content: flex-start; border-radius: var(--ui-radius-control); padding: 0 10px; font-size: var(--ui-text-sm); }
+  .ui-account__menu > .ui-button { justify-content: flex-start; }
+  .ui-account__menu > a:hover { background: var(--ui-hover); }
+
+  .ui-backdrop { display: none; }
+
+  /* Tablet và điện thoại: thanh bên thành ngăn kéo. */
+  @media (max-width: 1100px) {
+    .ui-shell, .ui-shell--collapsed { --ui-sidebar-width: 260px; display: block; }
+    .ui-menu-button { display: grid; }
+    .ui-sidebar-toggle { display: none; }
+    .ui-sidebar { position: fixed; top: 0; bottom: 0; left: 0; z-index: 60; width: min(280px, calc(100vw - 48px)); visibility: hidden; transform: translateX(-105%); transition: transform 160ms ease, visibility 160ms; }
+    .ui-shell--open .ui-sidebar { visibility: visible; transform: translateX(0); box-shadow: 12px 0 32px rgb(16 24 40 / 24%); }
+    .ui-shell--open .ui-backdrop { position: fixed; inset: 0; z-index: 55; display: block; border: 0; background: var(--ui-scrim); }
+    .ui-nav__link { min-height: 40px; }
+    .ui-shell__column { min-height: 100dvh; }
+  }
+  @media (max-width: 680px) {
+    .ui-account__name, .ui-account > summary > svg { display: none; }
+    .ui-topbar__chip > small { display: none; }
+  }
+
+  /* Thu gọn trên máy tính: chỉ còn biểu tượng. */
+  @media (min-width: 1101px) {
+    .ui-shell--collapsed .ui-sidebar__brand { justify-content: center; padding: 0; }
+    .ui-shell--collapsed .ui-brand__text { display: none; }
+    .ui-shell--collapsed .ui-sidebar__scroll { padding-inline: 8px; }
+    .ui-shell--collapsed .ui-nav__group + .ui-nav__group { border-top: 1px solid var(--ui-nav-border); padding-top: 8px; }
+    .ui-shell--collapsed .ui-nav__group-toggle { display: none; }
+    .ui-shell--collapsed .ui-nav__link { justify-content: center; padding: 0; }
+    .ui-shell--collapsed .ui-nav__link > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+
+  /* Thương hiệu */
+  .ui-brand { display: inline-flex; align-items: center; gap: 10px; border-radius: var(--ui-radius-control); }
+  .ui-brand__mark { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: var(--ui-radius-card); background: var(--ui-primary); color: var(--ui-on-primary); font-size: 17px; font-weight: 700; }
+  .ui-brand__text { display: grid; line-height: 1.2; }
+  .ui-brand__text strong { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .ui-brand__text small { color: var(--ui-muted); font-size: 11px; }
+  .ui-brand--inverse .ui-brand__mark { background: var(--ui-nav-accent); color: var(--ui-nav-bg); }
+  .ui-brand--inverse .ui-brand__text small { color: var(--ui-nav-muted); }
+
+  /* Cổng gia đình: ưu tiên điện thoại, điều hướng dưới đáy. */
+  .ui-mobile { min-height: 100dvh; padding-bottom: 72px; }
+  .ui-mobile__header { position: sticky; top: 0; z-index: 20; display: flex; height: var(--ui-topbar-height); align-items: center; justify-content: space-between; gap: 8px; background: var(--ui-nav-bg); padding: 0 var(--ui-gutter); color: var(--ui-nav-text); }
+  .ui-mobile__header :is(a, button) { color: var(--ui-nav-text); }
+  .ui-mobile__header :is(a, button):hover:not(:disabled) { background: var(--ui-nav-hover); }
+  .ui-mobile__main { max-width: 42rem; margin: 0 auto; padding: var(--ui-gutter); }
+  .ui-mobile__nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; display: flex; justify-content: space-around; border-top: 1px solid var(--ui-border); background: var(--ui-card); padding: 6px; }
+  .ui-mobile__nav a { display: grid; min-width: 96px; min-height: 48px; place-items: center; gap: 2px; border-radius: var(--ui-radius-control); padding: 4px 12px; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: 500; }
+  .ui-mobile__nav svg { width: 18px; height: 18px; }
+  .ui-mobile__nav a[aria-current="page"] { background: var(--ui-primary-soft); color: var(--ui-primary-strong); }
+}
+
+/* Thanh hành động cố định ở đáy (chốt điểm danh), chừa chỗ cho thanh bên. */
+@layer components {
+  .ui-actionbar { position: fixed; right: 0; bottom: 0; left: var(--ui-sidebar-width); z-index: 25; border-top: 1px solid var(--ui-border); background: var(--ui-card); padding: 10px var(--ui-gutter) calc(10px + env(safe-area-inset-bottom, 0px)); }
+  @media (max-width: 1100px) { .ui-actionbar { left: 0; } }
+}

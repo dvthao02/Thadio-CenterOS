@@ -1,15 +1,15 @@
 import Link from "next/link";
 
-export function Brand({ compact = false }: { compact?: boolean }) {
+export function Brand({ compact = false, inverse = false }: { compact?: boolean; inverse?: boolean }) {
   return (
-    <Link href="/" className="inline-flex items-center gap-3 rounded-lg" aria-label="ClassOS - Trang chủ">
-      <span className="grid size-10 place-items-center rounded-xl bg-cyan-800 text-lg font-black text-white shadow-sm" aria-hidden="true">
+    <Link href="/" className={inverse ? "ui-brand ui-brand--inverse" : "ui-brand"} aria-label="ClassOS - Trang chủ">
+      <span className="ui-brand__mark" aria-hidden="true">
         C
       </span>
       {!compact ? (
-        <span>
-          <span className="block text-lg font-black tracking-tight text-slate-950">ClassOS</span>
-          <span className="block text-xs text-slate-500">Vận hành lớp học gọn hơn</span>
+        <span className="ui-brand__text">
+          <strong>ClassOS</strong>
+          <small>Vận hành lớp học gọn hơn</small>
         </span>
       ) : null}
     </Link>

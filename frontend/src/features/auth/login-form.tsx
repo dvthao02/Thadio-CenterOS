@@ -68,7 +68,7 @@ export function LoginForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       <div>
-        <label htmlFor="identifier" className="mb-2 block text-sm font-semibold text-slate-800">
+        <label htmlFor="identifier" className="mb-2 block text-sm font-semibold text-ink">
           Email hoặc số điện thoại
         </label>
         <Input
@@ -86,7 +86,7 @@ export function LoginForm() {
         />
       </div>
       <div>
-        <label htmlFor="password" className="mb-2 block text-sm font-semibold text-slate-800">
+        <label htmlFor="password" className="mb-2 block text-sm font-semibold text-ink">
           Mật khẩu
         </label>
         <Input
@@ -103,7 +103,7 @@ export function LoginForm() {
       </div>
       {isMfaStep ? (
         <div>
-          <label htmlFor="mfa-code" className="mb-2 block text-sm font-semibold text-slate-800">
+          <label htmlFor="mfa-code" className="mb-2 block text-sm font-semibold text-ink">
             Mã xác thực
           </label>
           <Input
@@ -124,10 +124,10 @@ export function LoginForm() {
             aria-invalid={mfaError ? true : undefined}
             aria-describedby={mfaError ? "mfa-code-error mfa-code-hint" : "mfa-code-hint"}
           />
-          <p id="mfa-code-hint" className="mt-2 text-xs leading-5 text-slate-600">
+          <p id="mfa-code-hint" className="mt-2 text-xs leading-5 text-muted">
             Nhập mã 6 số từ ứng dụng xác thực, hoặc một mã khôi phục
           </p>
-          {mfaError ? <p id="mfa-code-error" role="alert" className="mt-2 text-sm font-semibold text-red-700">{getFriendlyErrorMessage(mfaError)}</p> : null}
+          {mfaError ? <p id="mfa-code-error" role="alert" className="mt-2 text-sm font-semibold text-danger">{getFriendlyErrorMessage(mfaError)}</p> : null}
         </div>
       ) : null}
       {error ? <ErrorNotice error={error} /> : null}
@@ -135,7 +135,7 @@ export function LoginForm() {
         {isLoading ? "Đang đăng nhập…" : isMfaStep ? "Xác minh và đăng nhập" : "Đăng nhập"}
       </Button>
       {isMfaStep ? <Button type="button" variant="ghost" className="w-full" onClick={returnToCredentials} disabled={isLoading}>Quay lại</Button> : null}
-      <p className="text-center text-xs leading-5 text-slate-500">
+      <p className="text-center text-xs leading-5 text-muted">
         ClassOS không lưu mật khẩu hoặc token phiên trong trình duyệt. Phiên đăng nhập được backend quản lý bằng cookie HttpOnly.
       </p>
     </form>

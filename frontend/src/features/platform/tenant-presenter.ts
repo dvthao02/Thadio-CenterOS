@@ -1,3 +1,4 @@
+import type { BadgeTone } from "@/components/ui/badge";
 import type { ProvisionErrorCode, TenantStatus } from "@/types/tenant";
 
 export const TENANT_STATUS_LABELS: Record<TenantStatus, string> = {
@@ -17,17 +18,17 @@ export const PROVISION_ERROR_LABELS: Record<ProvisionErrorCode, string> = {
   UNEXPECTED: "Lỗi không mong muốn",
 };
 
-export function statusTone(status: TenantStatus): string {
+export function statusTone(status: TenantStatus): BadgeTone {
   switch (status) {
     case "ACTIVE":
-      return "bg-emerald-100 text-emerald-800";
+      return "success";
     case "FAILED":
-      return "bg-red-100 text-red-800";
+      return "danger";
     case "SUSPENDED":
-      return "bg-amber-100 text-amber-900";
+      return "warning";
     case "ARCHIVED":
-      return "bg-slate-200 text-slate-700";
+      return "neutral";
     default:
-      return "bg-cyan-100 text-cyan-900";
+      return "info";
   }
 }

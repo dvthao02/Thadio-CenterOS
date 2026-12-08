@@ -6,6 +6,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { clearSelectedOrganization, getSelectedTenantId, selectOrganization } from "@/lib/selected-organization";
 import { formatDate } from "@/lib/utils";
@@ -82,24 +83,24 @@ export function LearningPortal() {
   if (!tenantId) {
     return (
       <div>
-        <p className="text-sm font-bold uppercase tracking-widest text-cyan-800">Learning Portal</p>
-        <h1 className="mt-2 text-2xl font-black">Chọn tổ chức</h1>
-        <p className="mt-2 text-sm text-slate-600">Chỉ các tổ chức mà bạn có vai trò người giám hộ được hiển thị.</p>
+        <p className="text-sm font-semibold uppercase tracking-widest text-primary">Learning Portal</p>
+        <h1 className="mt-2 text-2xl font-semibold">Chọn tổ chức</h1>
+        <p className="mt-2 text-sm text-muted">Chỉ các tổ chức mà bạn có vai trò người giám hộ được hiển thị.</p>
         <div className="mt-5 grid gap-3">
           {memberships.map((membership) => (
             <button
               key={membership.tenantId}
               type="button"
-              className="rounded-2xl text-left focus-visible:outline-none"
+              className="rounded-card text-left focus-visible:outline-none"
               onClick={() => {
                 selectOrganization(membership.tenantId);
                 setIsLoadingChildren(true);
                 setTenantId(membership.tenantId);
               }}
             >
-              <Card className="p-5 transition hover:border-cyan-400">
-                <p className="font-bold">{membership.slug}</p>
-                <p className="mt-1 text-sm text-slate-600">Xem thông tin các con được liên kết</p>
+              <Card className="p-4 transition hover:border-primary">
+                <p className="font-semibold">{membership.slug}</p>
+                <p className="mt-1 text-sm text-muted">Xem thông tin các con được liên kết</p>
               </Card>
             </button>
           ))}
@@ -114,8 +115,8 @@ export function LearningPortal() {
     <div>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-bold uppercase tracking-widest text-cyan-800">Learning Portal</p>
-          <h1 className="mt-1 text-2xl font-black tracking-tight">Con của tôi</h1>
+          <p className="text-sm font-semibold uppercase tracking-widest text-primary">Learning Portal</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Con của tôi</h1>
         </div>
         {memberships.length > 1 ? (
           <Button variant="ghost" className="shrink-0" onClick={() => { clearSelectedOrganization(); setTenantId(null); setChildren([]); setSelectedStudentId(null); }}>Đổi tổ chức</Button>
@@ -129,14 +130,14 @@ export function LearningPortal() {
       {!isLoadingChildren && !error ? (
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {children.map((child) => (
-            <button key={child.studentId} type="button" aria-pressed={child.studentId === selectedStudentId} className="rounded-2xl text-left focus-visible:outline-none" onClick={() => setSelectedStudentId(child.studentId)}>
-              <Card className={`p-4 transition ${child.studentId === selectedStudentId ? "border-cyan-700 ring-2 ring-cyan-100" : "hover:border-cyan-400"}`}>
+            <button key={child.studentId} type="button" aria-pressed={child.studentId === selectedStudentId} className="rounded-card text-left focus-visible:outline-none" onClick={() => setSelectedStudentId(child.studentId)}>
+              <Card className={`p-4 transition ${child.studentId === selectedStudentId ? "border-primary ring-2 ring-primary-soft" : "hover:border-primary"}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <p className="font-bold">{child.fullName}</p>
-                  {child.isPrimary ? <span className="rounded-full bg-cyan-50 px-2 py-1 text-xs font-bold text-cyan-800">Liên hệ chính</span> : null}
+                  <p className="font-semibold">{child.fullName}</p>
+                  {child.isPrimary ? <Badge tone="info">Liên hệ chính</Badge> : null}
                 </div>
-                <p className="mt-1 text-sm text-slate-600">{child.birthDate ? `Ngày sinh ${formatDate(child.birthDate)}` : "Chưa có ngày sinh"}</p>
-                <p className="mt-2 text-xs text-slate-500">{child.classes.length} lớp đang liên kết</p>
+                <p className="mt-1 text-sm text-muted">{child.birthDate ? `Ngày sinh ${formatDate(child.birthDate)}` : "Chưa có ngày sinh"}</p>
+                <p className="mt-2 text-xs text-muted">{child.classes.length} lớp đang liên kết</p>
               </Card>
             </button>
           ))}

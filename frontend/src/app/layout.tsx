@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 
 import { PlatformMfaRedirect } from "@/components/platform-mfa-redirect";
 
 import "./globals.css";
+
+// Cùng phông với iOrder CMS; next/font tải sẵn lúc build và phục vụ từ chính ứng dụng.
+const inter = Inter({ display: "swap", subsets: ["latin", "vietnamese"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: {
@@ -14,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="vi">
+    <html lang="vi" className={inter.variable}>
       <body>
         <PlatformMfaRedirect />
         {children}

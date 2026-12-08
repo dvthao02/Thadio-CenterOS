@@ -1,56 +1,8 @@
 @import "tailwindcss";
-
-:root {
-  --background: #f4f7fb;
-  --foreground: #172033;
-  --surface: #ffffff;
-  --surface-muted: #eef3f8;
-  --border: #d7e0ea;
-  --primary: #155e75;
-  --primary-strong: #0e4b5e;
-  --accent: #d97706;
-  --danger: #b42318;
-  --success: #087443;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html {
-  min-width: 320px;
-  background: var(--background);
-}
-
-body {
-  margin: 0;
-  color: var(--foreground);
-  background:
-    radial-gradient(circle at top left, rgb(21 94 117 / 8%), transparent 28rem),
-    var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  text-rendering: optimizeLegibility;
-}
-
-a {
-  color: inherit;
-}
-
-button,
-input,
-select {
-  font: inherit;
-}
-
-::selection {
-  color: white;
-  background: var(--primary);
-}
-
-:focus-visible {
-  outline: 3px solid rgb(14 116 144 / 38%);
-  outline-offset: 2px;
-}
+@import "../styles/tokens.css";
+@import "../styles/base.css";
+@import "../styles/shell.css";
+@import "../styles/components.css";
 
 @media print {
   body * {

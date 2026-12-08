@@ -5,8 +5,8 @@ import { type FormEvent, useState } from "react";
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { getSelectedTenantId } from "@/lib/selected-organization";
 import { downloadBlob, formatVndAmount } from "@/lib/utils";
@@ -60,11 +60,10 @@ function ReportFrame<T>({ title, description, csvName, load, download, children 
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <p className="text-sm font-bold uppercase tracking-widest text-cyan-800">Báo cáo</p>
-      <h1 className="mt-1 text-3xl font-black">{title}</h1>
-      <p className="mt-2 text-slate-600">{description}</p>
-      <form className="mt-5 grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end" onSubmit={submit} noValidate>
+    <div>
+      <PageHeader title={title} />
+      <p className="mb-3 text-muted">{description}</p>
+      <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end" onSubmit={submit} noValidate>
         <div><label className="mb-1 block text-sm font-semibold" htmlFor="report-from">Từ ngày</label><Input id="report-from" type="date" value={range.from} onChange={(event) => setRange({ ...range, from: event.target.value })} /></div>
         <div><label className="mb-1 block text-sm font-semibold" htmlFor="report-to">Đến ngày</label><Input id="report-to" type="date" value={range.to} onChange={(event) => setRange({ ...range, to: event.target.value })} /></div>
         <Button type="submit" disabled={isBusy}>{isBusy ? "Đang tải…" : "Xem báo cáo"}</Button>
@@ -85,16 +84,16 @@ export function CollectionsReportScreen() {
       csvName="bao-cao-thu-tien.csv" load={getCollectionsReport} download={downloadCollectionsReportCsv}
     >
       {(report) => report.items.length === 0 ? <Alert>Không có khoản thu trong khoảng đã chọn.</Alert> : (
-        <Card className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm">
+        <div className="ui-table-wrap">
+          <table className="ui-table min-w-[560px]">
             <caption className="sr-only">Báo cáo thu tiền theo tháng</caption>
-            <thead className="bg-slate-50"><tr><th className="p-3">Tháng</th><th className="p-3 text-right">Số phiếu</th><th className="p-3 text-right">Tiền mặt</th><th className="p-3 text-right">Chuyển khoản</th><th className="p-3 text-right">Tổng</th></tr></thead>
-            <tbody className="divide-y divide-slate-200">
-              {report.items.map((item) => <tr key={item.month}><td className="p-3 font-semibold">{formatReportMonth(item.month)}</td><td className="p-3 text-right">{item.paymentCount}</td><td className="p-3 text-right">{formatVndAmount(item.cashAmount)}</td><td className="p-3 text-right">{formatVndAmount(item.bankTransferAmount)}</td><td className="p-3 text-right font-bold">{formatVndAmount(item.totalAmount)}</td></tr>)}
+            <thead><tr><th>Tháng</th><th className="ui-num">Số phiếu</th><th className="ui-num">Tiền mặt</th><th className="ui-num">Chuyển khoản</th><th className="ui-num">Tổng</th></tr></thead>
+            <tbody>
+              {report.items.map((item) => <tr key={item.month}><td className="font-semibold">{formatReportMonth(item.month)}</td><td className="ui-num">{item.paymentCount}</td><td className="ui-num">{formatVndAmount(item.cashAmount)}</td><td className="ui-num">{formatVndAmount(item.bankTransferAmount)}</td><td className="ui-num font-semibold">{formatVndAmount(item.totalAmount)}</td></tr>)}
             </tbody>
-            <tfoot className="border-t-2 bg-slate-50 font-bold"><tr><td className="p-3">Tổng cộng</td><td className="p-3 text-right">{report.totals.paymentCount}</td><td className="p-3 text-right">{formatVndAmount(report.totals.cashAmount)}</td><td className="p-3 text-right">{formatVndAmount(report.totals.bankTransferAmount)}</td><td className="p-3 text-right">{formatVndAmount(report.totals.totalAmount)}</td></tr></tfoot>
+            <tfoot><tr><td>Tổng cộng</td><td className="ui-num">{report.totals.paymentCount}</td><td className="ui-num">{formatVndAmount(report.totals.cashAmount)}</td><td className="ui-num">{formatVndAmount(report.totals.bankTransferAmount)}</td><td className="ui-num">{formatVndAmount(report.totals.totalAmount)}</td></tr></tfoot>
           </table>
-        </Card>
+        </div>
       )}
     </ReportFrame>
   );
@@ -110,16 +109,16 @@ export function AttendanceReportScreen() {
     >
       {(report) => report.items.length === 0 ? <Alert>Không có buổi nào đã chốt trong khoảng đã chọn.</Alert> : (
         <>
-          <Card className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+          <div className="ui-table-wrap">
+            <table className="ui-table min-w-[640px]">
               <caption className="sr-only">Báo cáo chuyên cần theo học viên và lớp</caption>
-              <thead className="bg-slate-50"><tr><th className="p-3">Học viên</th><th className="p-3">Lớp</th><th className="p-3 text-right">Có mặt</th><th className="p-3 text-right">Muộn</th><th className="p-3 text-right">Vắng có phép</th><th className="p-3 text-right">Vắng không phép</th><th className="p-3 text-right">Tổng buổi</th></tr></thead>
-              <tbody className="divide-y divide-slate-200">
-                {report.items.map((item) => <tr key={`${item.studentId}-${item.classId}`}><td className="p-3 font-semibold">{item.studentName}</td><td className="p-3">{item.className}</td><td className="p-3 text-right">{item.present}</td><td className="p-3 text-right">{item.late}</td><td className="p-3 text-right">{item.absentExcused}</td><td className="p-3 text-right">{item.absentUnexcused}</td><td className="p-3 text-right font-bold">{item.total}</td></tr>)}
+              <thead><tr><th>Học viên</th><th>Lớp</th><th className="ui-num">Có mặt</th><th className="ui-num">Muộn</th><th className="ui-num">Vắng có phép</th><th className="ui-num">Vắng không phép</th><th className="ui-num">Tổng buổi</th></tr></thead>
+              <tbody>
+                {report.items.map((item) => <tr key={`${item.studentId}-${item.classId}`}><td className="font-semibold">{item.studentName}</td><td>{item.className}</td><td className="ui-num">{item.present}</td><td className="ui-num">{item.late}</td><td className="ui-num">{item.absentExcused}</td><td className="ui-num">{item.absentUnexcused}</td><td className="ui-num font-semibold">{item.total}</td></tr>)}
               </tbody>
             </table>
-          </Card>
-          {report.totalItems > report.items.length ? <p className="mt-2 text-sm text-slate-600">Đang hiển thị {report.items.length}/{report.totalItems} dòng đầu; hãy tải CSV để có đủ dữ liệu.</p> : null}
+          </div>
+          {report.totalItems > report.items.length ? <p className="mt-2 text-sm text-muted">Đang hiển thị {report.items.length}/{report.totalItems} dòng đầu; hãy tải CSV để có đủ dữ liệu.</p> : null}
         </>
       )}
     </ReportFrame>

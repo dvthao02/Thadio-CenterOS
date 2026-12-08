@@ -16,13 +16,13 @@ export default async function AccountSecurityPage({
 
   return (
     <PortalGuard>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
-          <Brand />
+      <header className="ui-mobile__header">
+        <div className="mx-auto flex w-full max-w-4xl items-center justify-between">
+          <Brand inverse />
           <LogoutButton />
         </div>
       </header>
-      <main className="mx-auto max-w-4xl p-4 sm:p-6 lg:py-10">
+      <main className="mx-auto max-w-4xl p-4 sm:p-6">
         <AccountSecurity platformMfaRequired={reason === "platform-mfa"} />
       </main>
     </PortalGuard>

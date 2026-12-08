@@ -1,4 +1,10 @@
-import type { FeePolicy, FeePolicyType, InvoiceWarning } from "@/types/management";
+import type { BadgeTone } from "@/components/ui/badge";
+import type { FeePolicy, FeePolicyType, InvoiceStatus, InvoiceWarning, PaymentStatus } from "@/types/management";
+
+export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = { DRAFT: "Nháp", ISSUED: "Đã phát hành", VOID: "Đã hủy" };
+export const INVOICE_STATUS_TONES: Record<InvoiceStatus, BadgeTone> = { DRAFT: "neutral", ISSUED: "info", VOID: "danger" };
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = { UNPAID: "Chưa thu", PARTIAL: "Thu một phần", PAID: "Đã thu đủ" };
+export const PAYMENT_STATUS_TONES: Record<PaymentStatus, BadgeTone> = { UNPAID: "danger", PARTIAL: "warning", PAID: "success" };
 
 export const FEE_POLICY_TYPE_LABELS: Record<FeePolicyType, string> = {
   PER_SESSION: "Theo buổi",

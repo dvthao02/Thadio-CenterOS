@@ -8,7 +8,7 @@ export function isPlanLimitError(error: unknown): error is ApiError {
 export function PlanLimitNotice({ error }: { error: ApiError }) {
   return (
     <Alert tone="danger">
-      <p className="font-bold">Đã đạt giới hạn gói</p>
+      <p className="font-semibold">Đã đạt giới hạn gói</p>
       <p className="mt-1">Lưu trữ bớt học viên hoặc liên hệ nâng cấp để tiếp tục.</p>
       {error.traceId ? <p className="mt-1 text-xs">Mã hỗ trợ: <code className="font-mono">{error.traceId}</code></p> : null}
     </Alert>

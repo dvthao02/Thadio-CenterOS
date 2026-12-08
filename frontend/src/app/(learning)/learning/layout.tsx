@@ -8,8 +8,8 @@ export default function LearningLayout({ children }: { children: React.ReactNode
         portalName="Cổng gia đình"
         mobileFirst
         navItems={[
-          { href: "/learning", label: "Con của tôi" },
-          { href: "/learning/change-password", label: "Đổi mật khẩu" },
+          { href: "/learning", label: "Con của tôi", icon: "users" },
+          { href: "/learning/change-password", label: "Đổi mật khẩu", icon: "lock" },
         ]}
       >
         {children}

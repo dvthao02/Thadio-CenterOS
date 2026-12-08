@@ -1,0 +1,107 @@
+/* Token giao diện ClassOS, đồng bộ với iOrder CMS (apps/admin/src/styles/tokens.css): mỗi --ui-* tương ứng một --cms-*.
+   Bảng màu lấy theo theme đang dùng trên cms.iorder.com.vn (xanh thông + kem), không mang theo trang trí theo mùa.
+   Muốn đổi theme chỉ sửa khối :root này; component không dùng mã màu cứng. */
+:root {
+  --ui-primary: #17724a;
+  --ui-primary-strong: #115a3a;
+  --ui-primary-soft: #e6f4ec;
+  --ui-on-primary: #ffffff;
+  --ui-background: #f8f4ee;
+  --ui-card: #fffdf9;
+  --ui-input-background: #fffdf9;
+  --ui-border: #e7ddd0;
+  --ui-text: #2a2420;
+  --ui-muted: #72675e;
+  --ui-hover: #f5eee4;
+  --ui-border-strong: color-mix(in srgb, var(--ui-border), var(--ui-text) 14%);
+  --ui-subtle: color-mix(in srgb, var(--ui-card), var(--ui-background) 55%);
+  --ui-focus-ring: 0 0 0 3px color-mix(in srgb, var(--ui-primary) 20%, transparent);
+
+  --ui-neutral-bg: #f0f2f4;
+  --ui-neutral-border: #dde1e6;
+  --ui-neutral-text: #4f5966;
+  --ui-info-bg: #ebf3fd;
+  --ui-info-border: #cbdcf5;
+  --ui-info-text: #1d5fae;
+  --ui-success-bg: #e9f6ef;
+  --ui-success-border: #c4e5d2;
+  --ui-success-text: #17694a;
+  --ui-warning-bg: #fdf5e3;
+  --ui-warning-border: #ecd9a8;
+  --ui-warning-text: #8a5a0f;
+  --ui-danger-bg: #fdf0f1;
+  --ui-danger-border: #f0c8cd;
+  --ui-danger-text: #a8354a;
+
+  /* Thanh bên đậm hơn thanh trên, giống CMS. */
+  --ui-nav-bg: #0f3826;
+  --ui-nav-text: #f0f8f3;
+  --ui-nav-muted: #acccbb;
+  --ui-nav-hover: rgb(255 255 255 / 8%);
+  --ui-nav-border: rgb(255 255 255 / 12%);
+  --ui-nav-active-bg: rgb(255 255 255 / 13%);
+  --ui-nav-accent: #ffd27a;
+  --ui-topbar-bg: #f3eadb;
+  --ui-topbar-border: #e2d5bd;
+  --ui-topbar-accent: linear-gradient(90deg, #17724a, #c62833 50%, #17724a);
+
+  --ui-font: var(--font-inter), Inter, ui-sans-serif, system-ui, sans-serif;
+  --ui-font-size: 14px;
+  --ui-text-sm: 13px;
+  --ui-text-xs: 12px;
+  --ui-radius-sm: 4px;
+  --ui-radius-control: 6px;
+  --ui-radius-card: 8px;
+  --ui-control-height: 34px;
+  --ui-control-height-sm: 28px;
+  --ui-table-row: 44px;
+  --ui-gutter: 16px;
+  --ui-gap: 12px;
+  --ui-topbar-height: 56px;
+  --ui-sidebar-width: 232px;
+  --ui-shadow-popover: 0 8px 24px rgb(16 24 40 / 12%), 0 1px 2px rgb(16 24 40 / 6%);
+  --ui-scrim: rgb(16 24 40 / 32%);
+}
+
+/* Màn hình cảm ứng (điểm danh trên điện thoại): điều khiển đủ lớn để chạm. */
+@media (pointer: coarse) {
+  :root { --ui-control-height: 44px; --ui-control-height-sm: 36px; }
+}
+
+@media (max-width: 680px) {
+  :root { --ui-gutter: 12px; }
+}
+
+/* Tên tiện ích Tailwind trỏ về token: bg-surface, text-muted, border-line, rounded-card… */
+@theme inline {
+  --color-canvas: var(--ui-background);
+  --color-surface: var(--ui-card);
+  --color-subtle: var(--ui-subtle);
+  --color-hover: var(--ui-hover);
+  --color-line: var(--ui-border);
+  --color-line-strong: var(--ui-border-strong);
+  --color-ink: var(--ui-text);
+  --color-muted: var(--ui-muted);
+  --color-primary: var(--ui-primary);
+  --color-primary-strong: var(--ui-primary-strong);
+  --color-primary-soft: var(--ui-primary-soft);
+  --color-on-primary: var(--ui-on-primary);
+  --color-success: var(--ui-success-text);
+  --color-success-soft: var(--ui-success-bg);
+  --color-success-line: var(--ui-success-border);
+  --color-warning: var(--ui-warning-text);
+  --color-warning-soft: var(--ui-warning-bg);
+  --color-warning-line: var(--ui-warning-border);
+  --color-danger: var(--ui-danger-text);
+  --color-danger-soft: var(--ui-danger-bg);
+  --color-danger-line: var(--ui-danger-border);
+  --color-info: var(--ui-info-text);
+  --color-info-soft: var(--ui-info-bg);
+  --color-info-line: var(--ui-info-border);
+  --color-nav: var(--ui-nav-bg);
+  --color-nav-text: var(--ui-nav-text);
+  --color-nav-muted: var(--ui-nav-muted);
+  --color-nav-accent: var(--ui-nav-accent);
+  --radius-control: var(--ui-radius-control);
+  --radius-card: var(--ui-radius-card);
+}

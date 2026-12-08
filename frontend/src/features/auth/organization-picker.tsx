@@ -32,19 +32,19 @@ export function OrganizationPicker() {
         <button
           key={membership.tenantId}
           type="button"
-          className="rounded-2xl text-left focus-visible:outline-none"
+          className="rounded-card text-left focus-visible:outline-none"
           onClick={() => {
             selectOrganization(membership.tenantId);
             router.push("/manage");
           }}
         >
-          <Card className="p-5 transition hover:border-cyan-400 hover:shadow-md">
-            <p className="text-lg font-bold">{membership.slug}</p>
-            <p className="mt-1 text-sm text-slate-600">Vai trò: {membership.roles.join(", ")}</p>
+          <Card className="p-4 transition hover:border-primary hover:shadow-md">
+            <p className="text-lg font-semibold">{membership.slug}</p>
+            <p className="mt-1 text-sm text-muted">Vai trò: {membership.roles.join(", ")}</p>
           </Card>
         </button>
       ))}
-      {memberships.length === 0 ? <p className="text-slate-600">Tài khoản chưa thuộc tổ chức đang hoạt động nào.</p> : null}
+      {memberships.length === 0 ? <p className="text-muted">Tài khoản chưa thuộc tổ chức đang hoạt động nào.</p> : null}
     </div>
   );
 }
