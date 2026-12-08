@@ -36,7 +36,13 @@ Dùng ứng dụng xác thực chuẩn (Google/Microsoft Authenticator, Authy…
 Bắt buộc với quản trị platform: khi máy chủ cấu hình `classos.security.require-platform-mfa=true`, người có quyền platform mà CHƯA bật MFA gọi bất kỳ `/api/v1/platform/**` nào đều nhận 403 `MFA_ENROLLMENT_REQUIRED` (client chuyển người dùng tới trang thiết lập MFA). Người không có quyền platform vẫn nhận 403 `ACCESS_DENIED` như cũ. Mặc định tắt (dev); phải bật trước production. Cần cấu hình `classos.security.mfa-secret-key` (base64 của 32 byte, tạo bằng `openssl rand -base64 32`) — thiếu khóa thì enroll/confirm trả 500 và bật `require-platform-mfa` mà thiếu khóa sẽ làm ứng dụng không khởi động.
 
 ## Admin Portal (`/api/v1/platform/tenants`) — cần quyền platform
-`GET` (lọc `status`, phân trang), `POST`, `GET /{id}`, `POST /{id}/retry-provision`, `POST /{id}/suspend|reactivate|archive` (body `{reason}` mã cố định). Xem `TenantAdminController`/`TenantAdminIT`.
+`GET` (lọc, tìm, sắp xếp, phân trang), `POST`, `GET /{id}`, `PATCH /{id}`, `POST /{id}/retry-provision`, `POST /{id}/suspend|reactivate|archive` (body `{reason}` mã cố định). Xem `TenantAdminController`/`TenantAdminIT`.
+
+**Đưa khách mới vào, hồ sơ và danh sách (PA-03):**
+- `POST` body `{slug, name, ownerIdentifier, ownerDisplayName?}`. Chủ chưa có tài khoản: có `ownerDisplayName` thì tạo tài khoản (không ai biết mật khẩu, cấp link ở dưới), không có thì 404 kèm hướng dẫn trong `detail`. Đã có tài khoản thì gắn vào và bỏ qua tên. Email/số thuộc tài khoản bị khóa → 409. Slug trùng (kể cả gửi hai lần) → không tạo thêm gì.
+- `GET ?status&q&sort&page&size`: `q` ≤ 100 ký tự, tìm tên, slug (gõ không dấu), người và email liên hệ, tên/email/số điện thoại chủ; `sort` = `NEWEST` (mặc định), `OLDEST`, `NAME`, `RECENTLY_UPDATED`. Mục: `{id, slug, name, status, createdAt, updatedAt, ownerName, ownerCount, planName, subscriptionState (TRIAL|ACTIVE|EXPIRED|null), endsOn}`.
+- Chi tiết thêm `contactName, contactPhone, contactEmail, version` và `owners[].hasSignedIn`.
+- `PATCH /{id}` (`platform.tenant.manage`) body `{name, contactName?, contactPhone?, contactEmail?, version}`; thay toàn bộ (rỗng = xóa). Lệch phiên bản hoặc tổ chức đã lưu trữ → 409. `slug` không đổi được. Audit `tenant.updated` (không ghi giá trị liên hệ).
 
 **Link đặt mật khẩu (PA-02):** `POST /api/v1/platform/users/{userId}/password-link`, quyền `platform.user.manage` → 201 `{token, expiresAt}`, `Cache-Control: no-store`. Token chỉ trả đúng lần này (DB lưu SHA-256), dùng một lần, mặc định 24 giờ (`classos.security.password-link-lifetime`); cấp link mới thu hồi link cũ; tự đổi mật khẩu cũng thu hồi link. Tài khoản không tồn tại/không hoạt động → 404; tài khoản có quyền platform → 409. Audit `user.password_link_issued`. Frontend ghép link `https://center.<miền>/activate#token=…` (token sau `#` nên không gửi lên máy chủ web).
 
