@@ -54,6 +54,8 @@ Bắt buộc với quản trị platform: khi máy chủ cấu hình `classos.se
 - Từ chối bằng 409: thao tác trên chính mình; gỡ MFA của tài khoản quản trị; khóa tài khoản đã khóa, mở tài khoản đang hoạt động, gỡ MFA khi chưa bật. Khóa, mở, đăng xuất quản trị khác được phép; hai quản trị khóa nhau đồng thời thì vẫn còn một.
 - Audit: `user.disabled`, `user.enabled`, `user.sessions_revoked`, `user.mfa_reset` (kèm mã lý do).
 
+**Đăng ký gói:** `GET /api/v1/platform/subscriptions?state&page&size`, quyền `platform.tenant.read`. `state=TRIAL|ACTIVE|EXPIRING|EXPIRED|NONE` (bỏ trống = tất cả); `EXPIRING` = còn hiệu lực và còn tối đa 14 ngày tính cả hôm nay. Mục `{tenantId, tenantName, slug, tenantStatus, planName, state, endsOn, daysLeft, contactName, contactPhone}`, hết hạn sớm nhất trước, không gồm trung tâm đã lưu trữ. Số điện thoại là liên hệ của trung tâm, không có thì của chủ.
+
 **Nhật ký (PA-05):** `GET /api/v1/platform/audit-events`, quyền `platform.audit.read`. Chỉ có GET.
 
 - Lọc (đều không bắt buộc): `category=CHANGES|SIGN_IN`, `action` (mã hành động), `userId` (người làm hoặc người bị tác động), `tenantId`, `from`/`to` (`YYYY-MM-DD`, giờ Việt Nam, tính cả hai ngày), `page`, `size` ≤ 100. Tham số sai → 400.
