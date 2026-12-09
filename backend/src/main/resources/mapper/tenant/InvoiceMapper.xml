@@ -129,6 +129,31 @@
 		ORDER BY created_at, id
 	</select>
 
+	<select id="collection" resultType="com.classos.management.invoice.Invoice">
+		SELECT <include refid="invoiceColumns"/>,
+		       (SELECT max(n.noted_at) FROM invoice_notices n WHERE n.invoice_id = i.id) AS last_notified_at
+		FROM invoices i JOIN students st ON st.id = i.student_id
+		WHERE i.period_start = #{periodStart} AND i.status &lt;&gt; 'VOID'
+		<if test="classId != null">AND EXISTS (SELECT 1 FROM invoice_items it WHERE it.invoice_id = i.id AND it.class_id = #{classId})</if>
+		ORDER BY st.full_name, i.id
+		LIMIT #{limit}
+	</select>
+
+	<select id="lockStudentsOfInvoices" resultType="java.util.UUID">
+		SELECT s.id FROM students s
+		WHERE s.id IN (
+			SELECT i.student_id FROM invoices i WHERE i.id IN
+			<foreach collection="invoiceIds" item="invoiceId" open="(" separator="," close=")">#{invoiceId}</foreach>
+		)
+		ORDER BY s.id
+		FOR UPDATE
+	</select>
+
+	<select id="insertNotice" resultType="java.time.OffsetDateTime" flushCache="true">
+		INSERT INTO invoice_notices (invoice_id, noted_by) VALUES (#{invoiceId}, #{notedBy})
+		RETURNING noted_at
+	</select>
+
 	<select id="candidateStudents" resultType="java.util.UUID">
 		SELECT DISTINCT e.student_id
 		FROM enrollments e

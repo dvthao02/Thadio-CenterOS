@@ -8,9 +8,11 @@ import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { Tabs } from "@/components/ui/tabs";
 import { formatDate, formatDateTime, formatVndAmount, toLocalDateInput } from "@/lib/utils";
 import { ApiError } from "@/lib/api-error";
 import {
@@ -153,8 +155,7 @@ function InvoiceCard({ tenantId, studentId, invoice }: { tenantId: string; stude
   const [paymentQr, setPaymentQr] = useState<LearningPaymentQr>();
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(false);
-  async function toggleDetail() {
-    if (detail) { setDetail(undefined); return; }
+  async function showDetail() {
     setIsLoading(true); setError(undefined);
     try { setDetail(await getLearningInvoice(tenantId, studentId, invoice.id)); }
     catch (reason) { setError(reason); }
@@ -170,10 +171,19 @@ function InvoiceCard({ tenantId, studentId, invoice }: { tenantId: string; stude
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{invoice.invoiceNumber}</p><p className="mt-1 text-sm text-muted">Kỳ từ {formatDate(invoice.periodStart)}</p></div><Badge tone={paymentTone(invoice.paymentStatus)}>{PAYMENT_LABELS[invoice.paymentStatus]}</Badge></div>
       <dl className="mt-4 grid grid-cols-2 gap-2 text-sm"><div><dt className="text-muted">Phải thu</dt><dd className="font-semibold">{formatVndAmount(invoice.payableTotal)}</dd></div><div><dt className="text-muted">Còn lại</dt><dd className="font-semibold text-danger">{formatVndAmount(invoice.outstandingTotal)}</dd></div></dl>
-      <Button variant="secondary" className="mt-4 w-full" onClick={() => void toggleDetail()} disabled={isLoading}>{isLoading ? "Đang tải…" : detail ? "Ẩn chi tiết" : "Xem chi tiết"}</Button>
-      {invoice.paymentStatus !== "PAID" ? <Button className="mt-2 w-full" onClick={() => void showPaymentQr()} disabled={isLoading}>{paymentQr ? "Cập nhật VietQR" : "Thanh toán bằng VietQR"}</Button> : null}
-      {error ? <div className="mt-3">{error instanceof ApiError && error.status === 409 ? <Alert>Trung tâm chưa cấu hình tài khoản nhận tiền hoặc hóa đơn không còn khoản phải thu.</Alert> : <ErrorNotice error={error} />}</div> : null}{detail ? <InvoiceDetail detail={detail} /> : null}
-      {paymentQr ? <div className="mt-3 rounded-control border border-line bg-primary-soft p-3"><img className="mx-auto aspect-square w-56 rounded-control bg-surface p-2" src={learningPaymentQrImageUrl(tenantId, studentId, invoice.id)} alt={`Mã QR thanh toán ${paymentQr.invoiceNumber}`} /><dl className="mt-3 space-y-1 text-sm"><div className="flex justify-between gap-3"><dt>Số tiền</dt><dd className="font-semibold">{formatVndAmount(paymentQr.amount)}</dd></div><div className="flex justify-between gap-3"><dt>Người nhận</dt><dd className="font-semibold text-right">{paymentQr.accountName}</dd></div><div className="flex justify-between gap-3"><dt>Số tài khoản</dt><dd>{paymentQr.accountNumber}</dd></div><div className="flex justify-between gap-3"><dt>Nội dung</dt><dd className="font-mono font-semibold">{paymentQr.transferNote}</dd></div></dl><p className="mt-3 text-xs text-warning">Hãy mở lại mã để cập nhật số tiền nếu đã thanh toán một phần.</p></div> : null}
+      <div className="mt-4 grid gap-2">
+        {invoice.paymentStatus !== "PAID" ? <Button icon="wallet" className="w-full" onClick={() => void showPaymentQr()} disabled={isLoading}>Thanh toán bằng VietQR</Button> : null}
+        <Button variant="secondary" icon="eye" className="w-full" onClick={() => void showDetail()} disabled={isLoading}>{isLoading ? "Đang tải…" : "Xem chi tiết"}</Button>
+      </div>
+      {error ? <div className="mt-3">{error instanceof ApiError && error.status === 409 ? <Alert>Trung tâm chưa cấu hình tài khoản nhận tiền hoặc hóa đơn không còn khoản phải thu.</Alert> : <ErrorNotice error={error} />}</div> : null}
+      {detail ? <Dialog title={`Hóa đơn ${invoice.invoiceNumber}`} onClose={() => setDetail(undefined)}><InvoiceDetail detail={detail} /></Dialog> : null}
+      {paymentQr ? (
+        <Dialog title={`Thanh toán ${paymentQr.invoiceNumber}`} onClose={() => setPaymentQr(undefined)}>
+          <img className="mx-auto aspect-square w-56 rounded-control border border-line bg-surface p-2" src={learningPaymentQrImageUrl(tenantId, studentId, invoice.id)} alt={`Mã QR thanh toán ${paymentQr.invoiceNumber}`} />
+          <dl className="mt-3 space-y-1 text-sm"><div className="flex justify-between gap-3"><dt>Số tiền</dt><dd className="font-semibold">{formatVndAmount(paymentQr.amount)}</dd></div><div className="flex justify-between gap-3"><dt>Người nhận</dt><dd className="text-right font-semibold">{paymentQr.accountName}</dd></div><div className="flex justify-between gap-3"><dt>Số tài khoản</dt><dd>{paymentQr.accountNumber}</dd></div><div className="flex justify-between gap-3"><dt>Nội dung</dt><dd className="font-mono font-semibold">{paymentQr.transferNote}</dd></div></dl>
+          <p className="mt-3 text-xs text-warning">Hãy mở lại mã để cập nhật số tiền nếu đã thanh toán một phần.</p>
+        </Dialog>
+      ) : null}
     </Card>
   );
 }
@@ -190,14 +200,24 @@ function PaymentPanel({ tenantId, studentId }: { tenantId: string; studentId: st
   return <section aria-labelledby="payment-heading"><h2 id="payment-heading">Thanh toán</h2><div className="mt-4">{isLoading ? <Spinner label="Đang tải thanh toán" /> : null}{error ? <ErrorNotice error={error} /> : null}{!isLoading && !error && items.length === 0 ? <Alert>Chưa có khoản thanh toán.</Alert> : null}<div className="grid gap-3">{items.map((payment) => <Card key={payment.id} className="p-4"><div className="flex items-start justify-between gap-3"><div><p className="font-semibold">{formatVndAmount(payment.amount)}</p><p className="mt-1 text-sm text-muted">Ngày thu {formatDate(payment.receivedOn)}</p></div><Badge>{payment.method === "CASH" ? "Tiền mặt" : "Chuyển khoản"}</Badge></div><div className="mt-3 border-t border-line pt-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted">Phân bổ</p>{payment.allocations.map((allocation) => <div key={allocation.invoiceId} className="mt-2 flex justify-between gap-3 text-sm"><span>{allocation.invoiceNumber}</span><strong>{formatVndAmount(allocation.amount)}</strong></div>)}</div></Card>)}</div></div></section>;
 }
 
+const SECTIONS = [
+  { id: "schedule", label: "Lịch học" },
+  { id: "attendance", label: "Chuyên cần" },
+  { id: "invoices", label: "Hóa đơn" },
+  { id: "payments", label: "Thanh toán" },
+] as const;
+
 export function LearningChildPanels({ tenantId, child }: { tenantId: string; child: LearningChild }) {
+  const [section, setSection] = useState<(typeof SECTIONS)[number]["id"]>("schedule");
+  const props = { tenantId, studentId: child.studentId };
   return (
-    <div className="mt-6 space-y-8 border-t border-line pt-6">
-      <div><p className="text-xs font-semibold uppercase tracking-widest text-muted">Đang xem</p><h2>{child.fullName}</h2>{child.classes.length ? <p className="mt-2 text-sm text-muted">{child.classes.map((item) => item.className).join(" · ")}</p> : null}</div>
-      <SchedulePanel tenantId={tenantId} studentId={child.studentId} />
-      <AttendancePanel tenantId={tenantId} studentId={child.studentId} />
-      <InvoicePanel tenantId={tenantId} studentId={child.studentId} />
-      <PaymentPanel tenantId={tenantId} studentId={child.studentId} />
+    <div className="space-y-3">
+      {child.classes.length ? <p className="text-sm text-muted">{child.classes.map((item) => item.className).join(" · ")}</p> : null}
+      <Tabs label="Thông tin học viên" items={[...SECTIONS]} active={section} onChange={setSection} />
+      {section === "schedule" ? <SchedulePanel {...props} /> : null}
+      {section === "attendance" ? <AttendancePanel {...props} /> : null}
+      {section === "invoices" ? <InvoicePanel {...props} /> : null}
+      {section === "payments" ? <PaymentPanel {...props} /> : null}
     </div>
   );
 }

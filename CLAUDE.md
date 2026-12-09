@@ -48,6 +48,7 @@ Phần này bổ sung cho AGENTS.md, ghi những quy tắc mà mã hiện tại 
 
 - Không đặt nghiệp vụ, tính tiền hay kiểm quyền thật ở frontend; ẩn nút chỉ để dễ dùng.
 - Thao tác nguy hiểm: nêu hậu quả, bắt xác nhận, có lý do khi ghi audit.
-- Dùng sẵn `components/ui`: `Dialog` (`side` để xem nhanh và nhập liệu, `center` để xác nhận), `useToast` cho "đã làm xong" (lỗi vẫn hiện tại chỗ), `Tabs`. Không thêm thư viện giao diện khi chưa được duyệt.
+- Dùng sẵn `components/ui`: `Dialog` (`side` để xem chi tiết và nhập liệu, `center` để xác nhận), `useToast` cho "đã làm xong" (lỗi vẫn hiện tại chỗ), `Tabs`. Không thêm thư viện giao diện khi chưa được duyệt.
+- Ngăn chồng lớp: chi tiết, thêm, sửa mở trong ngăn trên danh sách (`ActionLayer`, `DrawerLink`, `rowOpen`); không dùng `window.confirm`/`prompt`. Thao tác phụ là `IconButton` có `label`; nút chính giữ chữ kèm `icon`.
 - Vùng platform muốn biết gì về dữ liệu của trung tâm thì chỉ lấy con số tổng qua giao diện ở `tenancy` (ADR-026).
 - Mục menu chỉ xuất hiện khi dùng được thật; không số liệu giả.

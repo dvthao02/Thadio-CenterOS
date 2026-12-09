@@ -23,8 +23,11 @@ import { usePlatformPermissions } from "./platform-access";
 const NAV: Array<PortalNavItem & { permission: string }> = [
   { href: "/platform", label: "Tổng quan", icon: "grid", permission: PLATFORM_TENANT_READ },
   { href: "/platform/tenants", label: "Trung tâm", icon: "building", group: "Kinh doanh", permission: PLATFORM_TENANT_READ },
+  { href: "/platform/registrations", label: "Đăng ký chờ duyệt", icon: "check", group: "Kinh doanh", permission: PLATFORM_TENANT_READ },
+  { href: "/platform/customers", label: "Sức khỏe khách hàng", icon: "pulse", group: "Kinh doanh", permission: PLATFORM_TENANT_READ },
   { href: "/platform/plans", label: "Gói dịch vụ", icon: "box", group: "Kinh doanh", permission: PLATFORM_TENANT_READ },
   { href: "/platform/subscriptions", label: "Đăng ký gói", icon: "wallet", group: "Kinh doanh", permission: PLATFORM_TENANT_READ },
+  { href: "/platform/renewals", label: "Thu gia hạn", icon: "bank", group: "Kinh doanh", permission: PLATFORM_BILLING_READ },
   { href: "/platform/payments", label: "Thanh toán", icon: "invoice", group: "Kinh doanh", permission: PLATFORM_BILLING_READ },
   { href: "/platform/revenue", label: "Doanh thu", icon: "chart", group: "Kinh doanh", permission: PLATFORM_BILLING_READ },
   { href: "/platform/accounts", label: "Tài khoản", icon: "users", group: "Quản trị", permission: PLATFORM_USER_READ },

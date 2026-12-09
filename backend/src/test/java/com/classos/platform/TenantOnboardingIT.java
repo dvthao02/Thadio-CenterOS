@@ -121,13 +121,28 @@ class TenantOnboardingIT extends AbstractIntegrationTest {
 		userService.createUser("khoa@example.com", null, "Bị khóa", PASSWORD);
 		TestPostgres.execute("UPDATE platform.users SET status = 'DISABLED' WHERE email = 'khoa@example.com'");
 
-		Response reused = create("lop-cu", "Lớp cũ", "chu@example.com", "Tên khác");
+		Response refused = create("lop-cu", "Lớp cũ", "chu@example.com", "Tên khác");
+		assertThat(refused.status()).isEqualTo(409);
+		assertThat(refused.<String>json("$.code")).isEqualTo("ACCOUNT_EXISTS");
+		assertThat(count("SELECT count(*) FROM platform.tenants")).isZero();
+		Response reused = admin.post(BASE, createBody("lop-cu", "Lớp cũ", "chu@example.com", "Tên khác").replace("}", ",\"useExistingAccount\":true}"));
 		assertThat(reused.status()).isEqualTo(201);
 		assertThat(reused.<List<String>>json("$.owners[*].displayName")).containsExactly("Tên thật");
 		loggedIn("chu@example.com", PASSWORD);
 
 		assertThat(create("lop-khoa", "Lớp khóa", "khoa@example.com", "Ai đó").status()).isEqualTo(409);
 		assertThat(count("SELECT count(*) FROM platform.tenants")).isEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("Tài khoản nhân viên ClassOS không làm chủ được khi tạo trung tâm, kể cả khi xác nhận dùng tài khoản có sẵn (ADR-025)")
+	void shouldRefusePlatformAccountAsOwner() throws Exception {
+		Response refused = admin.post(BASE,
+				createBody("lop-noi-bo", "Lớp nội bộ", "admin@example.com", null).replace("}", ",\"useExistingAccount\":true}"));
+
+		assertThat(refused.status()).isEqualTo(409);
+		assertThat(refused.<String>json("$.code")).isEqualTo("RESOURCE_CONFLICT");
+		assertThat(count("SELECT count(*) FROM platform.tenants")).isZero();
 	}
 
 	@Test
@@ -166,7 +181,7 @@ class TenantOnboardingIT extends AbstractIntegrationTest {
 	@DisplayName("Người không phải quản trị platform (kể cả chủ tổ chức) không sửa được hồ sơ tổ chức")
 	void shouldRejectNonAdminUpdate() throws Exception {
 		userService.createUser("chu@example.com", null, "Chủ", PASSWORD);
-		String id = create("lop-quyen", "Lớp quyền", "chu@example.com", null).json("$.id");
+		String id = admin.post(BASE, createBody("lop-quyen", "Lớp quyền", "chu@example.com", null).replace("}", ",\"useExistingAccount\":true}")).json("$.id");
 
 		Response response = loggedIn("chu@example.com", PASSWORD).patch(BASE + "/" + id, updateBody("Chiếm", "", "", "", 0));
 

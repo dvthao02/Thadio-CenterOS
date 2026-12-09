@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.Year;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -138,37 +140,99 @@ public class InvoiceService {
 	public InvoiceResponse issue(AccessContext access, UUID id, IssueInvoiceRequest request) {
 		Invoice invoice = find(access, id);
 		mapper.lockStudent(invoice.getStudentId());
-		invoice = find(access, id);
-		if (invoice.getStatus() != InvoiceStatus.DRAFT) {
-			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Chỉ phát hành được hóa đơn nháp; hóa đơn này đang ở trạng thái " + invoice.getStatus() + ".");
+		issueLocked(access, find(access, id), request.version(), Boolean.TRUE.equals(request.acceptWarnings())).ifPresent(refusal -> {
+			throw refusal.error();
+		});
+		return detail(find(access, id), List.of());
+	}
+
+	/** Phát hành nhiều nháp trong một transaction; nháp không đủ điều kiện được bỏ qua kèm lý do, các nháp còn lại vẫn phát hành. */
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public IssueBatchResponse issueBatch(AccessContext access, IssueBatchRequest request) {
+		requireScope(access);
+		mapper.lockStudentsOfInvoices(request.invoices().stream().map(IssueBatchRequest.Draft::id).toList());
+		int issued = 0;
+		List<IssueBatchResponse.Skipped> skipped = new ArrayList<>();
+		for (IssueBatchRequest.Draft draft : request.invoices()) {
+			Invoice invoice = find(access, draft.id());
+			Optional<Refusal> refusal = issueLocked(access, invoice, draft.version(), Boolean.TRUE.equals(request.acceptWarnings()));
+			if (refusal.isEmpty()) {
+				issued++;
+				continue;
+			}
+			skipped.add(new IssueBatchResponse.Skipped(invoice.getId(), invoice.getStudentName(), refusal.get().error().getMessage(), refusal.get().needsConfirmation()));
 		}
-		if (invoice.getVersion() != request.version()) {
-			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Hóa đơn nháp đã được thay đổi. Hãy tải lại rồi xem lại trước khi phát hành.");
+		return new IssueBatchResponse(issued, skipped);
+	}
+
+	private record Refusal(ApiException error, boolean needsConfirmation) {
+	}
+
+	private static Optional<Refusal> refuse(ErrorCode code, String message) {
+		return Optional.of(new Refusal(new ApiException(code, message), false));
+	}
+
+	/** Gọi khi đã khóa học viên. Mọi điều kiện được kiểm trước khi ghi nên bị từ chối thì chưa có gì thay đổi. */
+	private Optional<Refusal> issueLocked(AccessContext access, Invoice invoice, long version, boolean acceptWarnings) {
+		UUID id = invoice.getId();
+		if (invoice.getStatus() != InvoiceStatus.DRAFT) {
+			return refuse(ErrorCode.RESOURCE_CONFLICT, "Chỉ phát hành được hóa đơn nháp; hóa đơn này đang ở trạng thái " + invoice.getStatus() + ".");
+		}
+		if (invoice.getVersion() != version) {
+			return refuse(ErrorCode.RESOURCE_CONFLICT, "Hóa đơn nháp đã được thay đổi. Hãy tải lại rồi xem lại trước khi phát hành.");
 		}
 		BillingPeriod period = BillingPeriod.of(invoice.getPeriodStart());
 		if (!period.end().isBefore(calendar.today())) {
-			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Kỳ " + period + " chưa kết thúc; chỉ phát hành hóa đơn sau khi kỳ đã kết thúc để không bỏ sót buổi học.");
+			return refuse(ErrorCode.RESOURCE_CONFLICT, "Kỳ " + period + " chưa kết thúc; chỉ phát hành hóa đơn sau khi kỳ đã kết thúc để không bỏ sót buổi học.");
 		}
 		InvoiceCalculator.Result result = calculate(invoice.getStudentId(), period);
 		List<InvoiceItem> stored = mapper.listItems(id);
 		if (stored.isEmpty() || result.total().signum() <= 0) {
-			throw new ApiException(ErrorCode.NOTHING_TO_BILL, "Hóa đơn không có khoản phí nào để phát hành.");
+			return refuse(ErrorCode.NOTHING_TO_BILL, "Hóa đơn không có khoản phí nào để phát hành.");
 		}
 		if (!sameLines(stored, result)) {
-			throw new ApiException(ErrorCode.RESOURCE_CONFLICT,
+			return refuse(ErrorCode.RESOURCE_CONFLICT,
 					"Điểm danh hoặc chính sách học phí đã thay đổi sau lần tính nháp gần nhất. Hãy tính lại nháp, xem lại rồi phát hành.");
 		}
-		if (!result.warnings().isEmpty() && !Boolean.TRUE.equals(request.acceptWarnings())) {
-			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Còn cảnh báo khi tính (" + result.warnings().stream().map(InvoiceCalculator.Warning::code).distinct().toList()
-					+ "). Hãy xử lý hoặc gửi acceptWarnings=true để vẫn phát hành.");
+		if (!result.warnings().isEmpty() && !acceptWarnings) {
+			return Optional.of(new Refusal(new ApiException(ErrorCode.RESOURCE_CONFLICT,
+					"Còn cảnh báo khi tính (" + result.warnings().stream().map(InvoiceCalculator.Warning::code).distinct().toList()
+							+ "). Hãy xử lý hoặc gửi acceptWarnings=true để vẫn phát hành."),
+					true));
 		}
 		int year = Year.from(calendar.today()).getValue();
 		String number = String.format("HD-%d-%06d", year, mapper.nextInvoiceNumber(year));
-		if (mapper.issue(id, number, access.userId(), request.version()) == 0) {
+		if (mapper.issue(id, number, access.userId(), version) == 0) {
+			// Ném chứ không trả về: số vừa cấp phải được rollback để dãy số không hở.
 			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Hóa đơn nháp đã được thay đổi. Hãy tải lại rồi thử lại.");
 		}
 		audit.record(access.userId(), "invoice.issued", "invoice", id, null, number + ":" + FeeAmount.format(invoice.getTotal()), null);
-		return detail(find(access, id), List.of());
+		return Optional.empty();
+	}
+
+	/** Hóa đơn của một kỳ cho màn thu theo đợt. */
+	@Transactional(transactionManager = "tenantTransactionManager", readOnly = true)
+	public CollectionResponse collection(AccessContext access, String periodText, UUID classId) {
+		BillingPeriod period = BillingPeriod.parse(periodText);
+		boolean periodEnded = period.end().isBefore(calendar.today());
+		if (!OrganizationScope.covers(access)) {
+			return new CollectionResponse(period.toString(), periodEnded, List.of());
+		}
+		List<Invoice> invoices = mapper.collection(period.start(), classId, MAX_BATCH_STUDENTS + 1);
+		if (invoices.size() > MAX_BATCH_STUDENTS) {
+			throw new ApiException(ErrorCode.VALIDATION_FAILED, "Kỳ này có hơn " + MAX_BATCH_STUDENTS + " hóa đơn. Hãy lọc theo lớp.");
+		}
+		return new CollectionResponse(period.toString(), periodEnded, invoices.stream().map(InvoiceAssembler::collectionItem).toList());
+	}
+
+	/** Ghi lại là đã báo phí cho phụ huynh (người dùng tự gửi; ClassOS không gửi tin). */
+	@Transactional(transactionManager = "tenantTransactionManager")
+	public InvoiceNoticeResponse recordNotice(AccessContext access, UUID id) {
+		Invoice invoice = find(access, id);
+		if (invoice.getStatus() != InvoiceStatus.ISSUED) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Chỉ báo phí cho hóa đơn đã phát hành.");
+		}
+		return new InvoiceNoticeResponse(mapper.insertNotice(id, access.userId()));
 	}
 
 	/** Điều chỉnh số phải thu của hóa đơn đã phát hành bằng một dòng điều chỉnh có dấu, có lý do (BR-008); không sửa dòng hay tổng gốc. */

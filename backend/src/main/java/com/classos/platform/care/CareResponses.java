@@ -18,6 +18,15 @@ public final class CareResponses {
 	public record Due(List<Note> items, long total) {
 	}
 
+	/** Một trung tâm đang hoạt động; các số đếm null khi không đọc được dữ liệu của trung tâm. */
+	public record Customer(UUID tenantId, String name, OffsetDateTime createdAt, String contactName, String contactPhone,
+			OffsetDateTime lastStaffSignInAt, Long activeStudents, Long activeClasses, Long completedSessions, Long issuedInvoices, CustomerStage stage) {
+	}
+
+	/** Xếp trung tâm cần chú ý lên trước; {@code isTruncated} khi còn trung tâm ngoài danh sách. */
+	public record Customers(List<Customer> items, boolean isTruncated) {
+	}
+
 	/** {@code activeStudents} null khi trung tâm không hoạt động hoặc không đọc được; {@code studentLimit} null = không giới hạn. */
 	public record Usage(Long activeStudents, Integer studentLimit, String planName, long activeMembers, OffsetDateTime lastSignInAt) {
 	}

@@ -24,6 +24,7 @@ public class Invoice {
 	private OffsetDateTime createdAt;
 	private OffsetDateTime updatedAt;
 	private long version;
+	private OffsetDateTime lastNotifiedAt;
 
 	public UUID getId() { return id; }
 	public void setId(UUID id) { this.id = id; }
@@ -69,5 +70,8 @@ public class Invoice {
 	public void setUpdatedAt(OffsetDateTime updatedAt) { this.updatedAt = updatedAt; }
 	public long getVersion() { return version; }
 	public void setVersion(long version) { this.version = version; }
+	/** Chỉ được nạp ở truy vấn đợt thu. */
+	public OffsetDateTime getLastNotifiedAt() { return lastNotifiedAt; }
+	public void setLastNotifiedAt(OffsetDateTime lastNotifiedAt) { this.lastNotifiedAt = lastNotifiedAt; }
 
 }

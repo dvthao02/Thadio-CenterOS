@@ -4,8 +4,10 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
@@ -69,7 +71,9 @@ export function StaffScreen() {
   const [loadError, setLoadError] = useState<unknown>();
   const [actionError, setActionError] = useState<string>();
   const [message, setMessage] = useState("");
-  const [editing, setEditing] = useState<string>();
+  const [editing, setEditing] = useState<StaffMember>();
+  const [adding, setAdding] = useState<"member" | "teacher">();
+  const [revoking, setRevoking] = useState<StaffMember>();
   const [editRoles, setEditRoles] = useState<string[]>([]);
   const [tab, setTab] = useState<"members" | "permissions">("members");
   const [roleTable, setRoleTable] = useState<CenterRoleTable>();
@@ -119,6 +123,16 @@ export function StaffScreen() {
     finally { setIsBusy(false); }
   }
 
+  function openAdd(kind: "member" | "teacher") {
+    setActionError(undefined); setMessage(""); setTeacherName(""); setTeacherPhone("");
+    setAdding(kind);
+  }
+
+  /** Đóng ngăn thì bỏ luôn mật khẩu đang gõ dở. */
+  function closeLayer() {
+    setAdding(undefined); setEditing(undefined); setInitialPassword(""); setActionError(undefined);
+  }
+
   async function submitMember(event: FormEvent) {
     event.preventDefault();
     const ok = await run(async () => {
@@ -134,13 +148,13 @@ export function StaffScreen() {
       });
     }, "Đã thêm nhân sự. Hãy trao mật khẩu khởi tạo (nếu có) riêng cho họ và nhắc đổi ngay sau khi đăng nhập.");
     setInitialPassword("");
-    if (ok) { setIdentifier(""); setDisplayName(""); setTeacherId(""); setTeacherName(""); setTeacherPhone(""); }
+    if (ok) { setIdentifier(""); setDisplayName(""); setTeacherId(""); setTeacherName(""); setTeacherPhone(""); setAdding(undefined); }
   }
 
   async function submitTeacher(event: FormEvent) {
     event.preventDefault();
     const ok = await run(() => createTeacherProfile(tenantId, { fullName: teacherName.trim(), phone: teacherPhone.trim() || undefined }), "Đã tạo hồ sơ giáo viên.");
-    if (ok) { setTeacherName(""); setTeacherPhone(""); }
+    if (ok) { setTeacherName(""); setTeacherPhone(""); setAdding(undefined); }
   }
 
   if (isLoading) return <Spinner label="Đang tải nhân sự" />;
@@ -150,7 +164,15 @@ export function StaffScreen() {
 
   return (
     <div className="space-y-3">
-      <PageHeader title="Nhân sự" />
+      <PageHeader
+        title="Nhân sự"
+        actions={tab === "members" ? (
+          <>
+            {canManageTeachers ? <Button variant="secondary" size="sm" icon="plus" onClick={() => openAdd("teacher")}>Tạo hồ sơ giáo viên</Button> : null}
+            {canManageMembers ? <Button size="sm" icon="userPlus" onClick={() => openAdd("member")}>Thêm thành viên</Button> : null}
+          </>
+        ) : undefined}
+      />
       {canManageMembers ? <Tabs label="Nhân sự" items={[{ id: "members", label: "Nhân sự" }, { id: "permissions", label: "Phân quyền" }]} active={tab} onChange={setTab} /> : null}
       {roleError ? <ErrorNotice error={roleError} /> : null}
       {canManageMembers ? (
@@ -160,7 +182,7 @@ export function StaffScreen() {
       ) : null}
       <div className="space-y-3" hidden={tab !== "members"}>
       <p className="text-muted">Thêm giáo viên, kế toán, quản lý và cấp quyền đăng nhập. Phụ huynh được cấp tài khoản ở trang chi tiết học viên.</p>
-      {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
+      {actionError && !adding && !editing ? <Alert tone="danger">{actionError}</Alert> : null}
       {message ? <Alert tone="success">{message}</Alert> : null}
 
       {canManageMembers ? (
@@ -169,22 +191,14 @@ export function StaffScreen() {
           <div className="ui-table-wrap mt-3">
             <table className="ui-table ui-table--stack min-[681px]:min-w-[640px]">
               <caption className="sr-only">Danh sách nhân sự của tổ chức</caption>
-              <thead><tr><th>Tên</th><th>Email / SĐT</th><th>Vai trò</th><th>Hồ sơ giáo viên</th><th>Thao tác</th></tr></thead>
+              <thead><tr><th>Tên</th><th>Email / SĐT</th><th>Vai trò</th><th>Hồ sơ giáo viên</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
               <tbody>
                 {staffOnly(members).map((member) => (
                   <tr key={member.userId}>
                     <td className="font-semibold" data-label="Tên"><div>{member.displayName}<div className="text-xs font-normal text-muted">{STAFF_STATUS_LABELS[member.status]}</div></div></td>
                     <td data-label="Email / SĐT">{member.email ?? member.phone ?? "—"}</td>
                     <td data-label="Vai trò">
-                      {editing === member.userId ? (
-                        <div>
-                          <RoleCheckboxes idPrefix={`edit-${member.userId}`} value={editRoles} customRoles={customRoles} onChange={setEditRoles} disabled={isBusy} />
-                          <div className="mt-2 flex gap-2">
-                            <Button disabled={isBusy || editRoles.length === 0} onClick={() => void run(() => { const chosen = splitRoles(editRoles); return updateStaffMemberRoles(tenantId, member.userId, chosen.roles, chosen.customRoleIds); }, "Đã đổi vai trò.").then((ok) => ok && setEditing(undefined))}>Lưu vai trò</Button>
-                            <Button variant="secondary" onClick={() => setEditing(undefined)}>Hủy</Button>
-                          </div>
-                        </div>
-                      ) : [...member.roles.map((role) => STAFF_ROLE_LABELS[role]), ...member.customRoles.map((role) => role.name)].filter(Boolean).join(", ")}
+                      {[...member.roles.map((role) => STAFF_ROLE_LABELS[role]), ...member.customRoles.map((role) => role.name)].filter(Boolean).join(", ")}
                     </td>
                     <td data-label="Hồ sơ giáo viên">
                       {member.status === "ACTIVE" && (member.roles.includes("TEACHER") || member.customRoles.some((role) => role.dataScope === "ASSIGNED_CLASSES")) ? (
@@ -196,10 +210,10 @@ export function StaffScreen() {
                       ) : member.teacherName ?? "—"}
                     </td>
                     <td>
-                      {member.status === "ACTIVE" && editing !== member.userId ? (
-                        <div className="flex flex-wrap gap-2">
-                          <Button variant="secondary" disabled={isBusy} onClick={() => { setEditing(member.userId); setEditRoles([...member.roles, ...member.customRoles.map((role) => role.id)]); }}>Đổi vai trò</Button>
-                          <Button variant="danger" disabled={isBusy} onClick={() => { if (window.confirm(`Thu hồi quyền truy cập của ${member.displayName}?`)) void run(() => revokeStaffMember(tenantId, member.userId), "Đã thu hồi quyền truy cập."); }}>Thu hồi</Button>
+                      {member.status === "ACTIVE" ? (
+                        <div className="flex justify-end gap-1">
+                          <IconButton icon="edit" label="Đổi vai trò" disabled={isBusy} onClick={() => { setActionError(undefined); setEditing(member); setEditRoles([...member.roles, ...member.customRoles.map((role) => role.id)]); }} />
+                          <IconButton icon="userMinus" label="Thu hồi" variant="danger" disabled={isBusy} onClick={() => setRevoking(member)} />
                         </div>
                       ) : null}
                     </td>
@@ -209,24 +223,6 @@ export function StaffScreen() {
             </table>
           </div>
 
-          <form className="mt-6 space-y-4 border-t border-line pt-5" onSubmit={submitMember}>
-            <h3>Thêm nhân sự</h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-identifier">Email hoặc số điện thoại</label><Input id="staff-identifier" required value={identifier} onChange={(event) => setIdentifier(event.target.value)} /></div>
-              <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-display-name">Tên hiển thị (nếu tạo tài khoản mới)</label><Input id="staff-display-name" maxLength={100} value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></div>
-            </div>
-            <div><span className="mb-1 block text-sm font-semibold">Vai trò</span><RoleCheckboxes idPrefix="add" value={roles} customRoles={customRoles} onChange={setRoles} disabled={isBusy} /></div>
-            {usesTeacherProfile(roles) ? (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-teacher">Gắn hồ sơ giáo viên có sẵn</label>
-                  <select id="staff-teacher" className={selectClass} value={teacherId} onChange={(event) => setTeacherId(event.target.value)}><option value="">Không / tạo mới bên dưới</option>{activeTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.fullName}</option>)}</select></div>
-                {!teacherId ? <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-teacher-name">Hoặc tạo hồ sơ mới: họ tên giáo viên</label><Input id="staff-teacher-name" value={teacherName} onChange={(event) => setTeacherName(event.target.value)} /></div> : null}
-              </div>
-            ) : null}
-            <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-password">Mật khẩu khởi tạo</label><Input id="staff-password" type="password" autoComplete="new-password" minLength={8} maxLength={72} value={initialPassword} onChange={(event) => setInitialPassword(event.target.value)} />
-              <p className="mt-1 text-xs text-muted">Chỉ cần khi email/SĐT chưa có tài khoản. Hãy trao riêng và yêu cầu người đó đổi ngay sau khi đăng nhập.</p></div>
-            <Button type="submit" disabled={isBusy || roles.length === 0}>{isBusy ? "Đang lưu…" : "Thêm nhân sự"}</Button>
-          </form>
         </Card>
       ) : null}
 
@@ -239,19 +235,60 @@ export function StaffScreen() {
               {teachers.map((teacher) => (
                 <li key={teacher.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div><span className="font-semibold">{teacher.fullName}</span> <span className="text-sm text-muted">· {TEACHER_STATUS_LABELS[teacher.status]}{teacher.phone ? ` · ${teacher.phone}` : ""}</span></div>
-                  <Button variant="secondary" disabled={isBusy} onClick={() => void run(() => changeTeacherProfileStatus(tenantId, teacher.id, teacher.status === "ACTIVE" ? "archive" : "restore"), teacher.status === "ACTIVE" ? "Đã lưu trữ hồ sơ." : "Đã khôi phục hồ sơ.")}>{teacher.status === "ACTIVE" ? "Lưu trữ" : "Khôi phục"}</Button>
+                  <IconButton icon={teacher.status === "ACTIVE" ? "archive" : "refresh"} label={teacher.status === "ACTIVE" ? "Lưu trữ" : "Khôi phục"} disabled={isBusy} onClick={() => void run(() => changeTeacherProfileStatus(tenantId, teacher.id, teacher.status === "ACTIVE" ? "archive" : "restore"), teacher.status === "ACTIVE" ? "Đã lưu trữ hồ sơ." : "Đã khôi phục hồ sơ.")} />
                 </li>
               ))}
             </ul>
           )}
-          <form className="mt-5 grid gap-4 border-t border-line pt-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end" onSubmit={submitTeacher}>
-            <div><label className="mb-1 block text-sm font-semibold" htmlFor="teacher-name">Họ tên</label><Input id="teacher-name" required value={teacherName} onChange={(event) => setTeacherName(event.target.value)} /></div>
-            <div><label className="mb-1 block text-sm font-semibold" htmlFor="teacher-phone">Điện thoại</label><Input id="teacher-phone" value={teacherPhone} onChange={(event) => setTeacherPhone(event.target.value)} /></div>
-            <Button type="submit" disabled={isBusy}>Tạo hồ sơ</Button>
-          </form>
         </Card>
       ) : null}
       </div>
+      {adding === "member" ? (
+        <Dialog title="Thêm nhân sự" onClose={closeLayer}>
+          <form className="space-y-4" onSubmit={submitMember}>
+            <div className="grid gap-4">
+              <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-identifier">Email hoặc số điện thoại</label><Input id="staff-identifier" required value={identifier} onChange={(event) => setIdentifier(event.target.value)} /></div>
+              <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-display-name">Tên hiển thị (nếu tạo tài khoản mới)</label><Input id="staff-display-name" maxLength={100} value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></div>
+            </div>
+            <div><span className="mb-1 block text-sm font-semibold">Vai trò</span><RoleCheckboxes idPrefix="add" value={roles} customRoles={customRoles} onChange={setRoles} disabled={isBusy} /></div>
+            {usesTeacherProfile(roles) ? (
+              <div className="grid gap-4">
+                <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-teacher">Gắn hồ sơ giáo viên có sẵn</label>
+                  <select id="staff-teacher" className={selectClass} value={teacherId} onChange={(event) => setTeacherId(event.target.value)}><option value="">Không / tạo mới bên dưới</option>{activeTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.fullName}</option>)}</select></div>
+                {!teacherId ? <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-teacher-name">Hoặc tạo hồ sơ mới: họ tên giáo viên</label><Input id="staff-teacher-name" value={teacherName} onChange={(event) => setTeacherName(event.target.value)} /></div> : null}
+              </div>
+            ) : null}
+            <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-password">Mật khẩu khởi tạo</label><Input id="staff-password" type="password" autoComplete="new-password" minLength={8} maxLength={72} value={initialPassword} onChange={(event) => setInitialPassword(event.target.value)} />
+              <p className="mt-1 text-xs text-muted">Chỉ cần khi email/SĐT chưa có tài khoản. Hãy trao riêng và yêu cầu người đó đổi ngay sau khi đăng nhập.</p></div>
+            {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
+            <Button type="submit" icon="done" disabled={isBusy || roles.length === 0}>{isBusy ? "Đang lưu…" : "Thêm nhân sự"}</Button>
+          </form>
+        </Dialog>
+      ) : null}
+      {adding === "teacher" ? (
+        <Dialog title="Tạo hồ sơ giáo viên" onClose={closeLayer}>
+          <form className="grid gap-4" onSubmit={submitTeacher}>
+            <div><label className="mb-1 block text-sm font-semibold" htmlFor="teacher-name">Họ tên</label><Input id="teacher-name" required value={teacherName} onChange={(event) => setTeacherName(event.target.value)} /></div>
+            <div><label className="mb-1 block text-sm font-semibold" htmlFor="teacher-phone">Điện thoại</label><Input id="teacher-phone" value={teacherPhone} onChange={(event) => setTeacherPhone(event.target.value)} /></div>
+            {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
+            <div><Button type="submit" icon="done" disabled={isBusy}>Tạo hồ sơ</Button></div>
+          </form>
+        </Dialog>
+      ) : null}
+      {editing ? (
+        <Dialog title={`Vai trò của ${editing.displayName}`} onClose={closeLayer}>
+          <div className="grid gap-4">
+            <RoleCheckboxes idPrefix={`edit-${editing.userId}`} value={editRoles} customRoles={customRoles} onChange={setEditRoles} disabled={isBusy} />
+            {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
+            <div><Button icon="save" disabled={isBusy || editRoles.length === 0} onClick={() => void run(() => { const chosen = splitRoles(editRoles); return updateStaffMemberRoles(tenantId, editing.userId, chosen.roles, chosen.customRoleIds); }, "Đã đổi vai trò.").then((ok) => ok && setEditing(undefined))}>Lưu vai trò</Button></div>
+          </div>
+        </Dialog>
+      ) : null}
+      {revoking ? (
+        <ConfirmDialog title={`Thu hồi quyền của ${revoking.displayName}`} confirmLabel="Thu hồi quyền" tone="danger" onCancel={() => setRevoking(undefined)} onConfirm={async () => { await run(() => revokeStaffMember(tenantId, revoking.userId), "Đã thu hồi quyền truy cập."); setRevoking(undefined); }}>
+          Người này sẽ không còn vào được trung tâm. Dữ liệu họ đã ghi vẫn giữ nguyên.
+        </ConfirmDialog>
+      ) : null}
     </div>
   );
 }

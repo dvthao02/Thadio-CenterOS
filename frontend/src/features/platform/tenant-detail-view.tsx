@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass, IconButton } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
@@ -22,6 +23,7 @@ import { PaymentList } from "./payment-list";
 import { usePlatformPermission } from "./platform-access";
 import { SubscriptionPanel } from "./subscription-panel";
 import { TENANT_TABS, type TenantTab } from "./tenant-tabs";
+import { TenantMembers } from "./tenant-members";
 import { TenantProfileCard } from "./tenant-profile-card";
 import { PROVISION_ERROR_LABELS, statusTone, TENANT_STATUS_LABELS } from "./tenant-presenter";
 import { TenantStatusActions } from "./tenant-status-actions";
@@ -59,7 +61,8 @@ export function TenantDetailView({ id, initialTab = "overview" }: { id: string; 
   function selectTab(next: TenantTab) {
     setTab(next);
     // Giữ tab khi tải lại trang hoặc gửi đường dẫn, không thêm mục vào lịch sử trình duyệt.
-    window.history.replaceState(window.history.state, "", next === "overview" ? window.location.pathname : `?tab=${next}`);
+    // Đang xem trong ngăn trên một danh sách thì không đụng đường dẫn của danh sách.
+    if (window.location.pathname.endsWith(id)) window.history.replaceState(window.history.state, "", next === "overview" ? window.location.pathname : `?tab=${next}`);
   }
 
   if (isLoading) return <Spinner label="Đang tải chi tiết trung tâm" />;
@@ -71,7 +74,7 @@ export function TenantDetailView({ id, initialTab = "overview" }: { id: string; 
 
   return (
     <div>
-      <PageHeader back={{ href: "/platform/tenants", label: "Danh sách trung tâm" }} title={tenant.name} meta={tenant.slug} actions={<Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge>} />
+      <PageHeader back={{ href: "/platform/tenants", label: "Danh sách trung tâm" }} title={tenant.name} meta={tenant.slug} actions={<><Badge tone={statusTone(tenant.status)}>{TENANT_STATUS_LABELS[tenant.status]}</Badge>{canManage ? <TenantStatusActions tenant={tenant} onChanged={setTenant} onError={setError} /> : null}</>} />
       <Tabs label="Hồ sơ trung tâm" items={tabs} active={active} onChange={selectTab} />
       {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
 
@@ -92,7 +95,6 @@ export function TenantDetailView({ id, initialTab = "overview" }: { id: string; 
                 ) : <p className="mt-3 text-sm text-muted">Chưa có job provisioning.</p>}
               </Card>
             </div>
-            {canManage ? <TenantStatusActions tenant={tenant} onChanged={setTenant} /> : null}
           </>
         ) : null}
 
@@ -100,8 +102,8 @@ export function TenantDetailView({ id, initialTab = "overview" }: { id: string; 
           <>
             {canBill && tenant.status !== "ARCHIVED" ? (
               <div className="flex flex-wrap gap-2">
-                {canRecord ? <Button onClick={() => setTask("pay")}>Ghi thu và gia hạn</Button> : null}
-                <Button variant="secondary" onClick={() => setTask("remind")}>Nhắc phí</Button>
+                {canRecord ? <Button icon="wallet" onClick={() => setTask("pay")}>Ghi thu và gia hạn</Button> : null}
+                <IconButton icon="bell" label="Nhắc phí" variant="secondary" size="md" onClick={() => setTask("remind")} />
               </div>
             ) : null}
             <SubscriptionPanel key={`subscription-${billingRevision}`} tenantId={tenant.id} canManage={canSubscribe} />
@@ -109,12 +111,17 @@ export function TenantDetailView({ id, initialTab = "overview" }: { id: string; 
           </>
         ) : null}
 
-        {active === "people" ? <OwnerManager tenant={tenant} onChanged={setTenant} /> : null}
+        {active === "people" ? (
+          <>
+            <OwnerManager tenant={tenant} onChanged={setTenant} />
+            <TenantMembers tenant={tenant} />
+          </>
+        ) : null}
 
         {active === "care" ? (
           <div className="grid items-start gap-3 lg:grid-cols-2">
             {canAnnounce && tenant.status !== "ARCHIVED" ? (
-              <p className="text-sm lg:col-span-2"><Link className="ui-link" href={`/platform/announcements?tenant=${tenant.id}`}>Gửi thông báo đến trung tâm này</Link></p>
+              <p className="text-sm lg:col-span-2"><Link className={buttonClass("secondary", "sm")} href={`/platform/announcements?tenant=${tenant.id}`}><Icon name="send" />Gửi thông báo đến trung tâm này</Link></p>
             ) : null}
             <CareNotes tenantId={tenant.id} />
             <TenantSupportCases tenantId={tenant.id} tenantName={tenant.name} />

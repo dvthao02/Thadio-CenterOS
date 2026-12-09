@@ -32,11 +32,13 @@ public class SaasPaymentController {
 	private final SaasPaymentService service;
 	private final FeeReminderService reminders;
 	private final RevenueService revenue;
+	private final RenewalService renewals;
 
-	SaasPaymentController(SaasPaymentService service, FeeReminderService reminders, RevenueService revenue) {
+	SaasPaymentController(SaasPaymentService service, FeeReminderService reminders, RevenueService revenue, RenewalService renewals) {
 		this.service = service;
 		this.reminders = reminders;
 		this.revenue = revenue;
+		this.renewals = renewals;
 	}
 
 	@GetMapping("/tenants/{id}/fee-reminder")
@@ -45,6 +47,20 @@ public class SaasPaymentController {
 			@RequestParam(name = "planCode", required = false) String planCode,
 			@RequestParam(name = "months", defaultValue = "1") int months) {
 		return reminders.compose(id, planCode, months);
+	}
+
+	@GetMapping("/renewals")
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_READ)
+	public SubscriptionResponses.Renewals renewals(@RequestParam(name = "months", defaultValue = "1") int months) {
+		return renewals.list(months);
+	}
+
+	/** Người vận hành tự gửi tin; đây chỉ là dấu đã nhắc cho kỳ hạn hiện tại. */
+	@PostMapping("/tenants/{id}/fee-reminder/sent")
+	@RequirePlatformPermission(Permission.PLATFORM_BILLING_RECORD)
+	public ResponseEntity<Void> reminded(@PathVariable("id") UUID id) {
+		renewals.markReminded(id);
+		return ResponseEntity.noContent().build();
 	}
 
 	@GetMapping("/revenue")

@@ -2,6 +2,7 @@ package com.classos.platform.tenant;
 
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DuplicateKeyException;
@@ -49,7 +50,8 @@ class TenantRegistrar {
 	}
 
 	@Transactional(transactionManager = "platformTransactionManager")
-	UUID register(String slug, String name, String ownerIdentifier, String ownerDisplayName, String schemaName) {
+	UUID register(String slug, String name, String ownerIdentifier, String ownerDisplayName, Boolean useExistingAccount, String schemaName,
+			Consumer<UUID> afterRegistered) {
 		Tenant tenant = new Tenant();
 		tenant.setId(UUID.randomUUID());
 		tenant.setSlug(slug);
@@ -59,7 +61,7 @@ class TenantRegistrar {
 		tenantMapper.insert(tenant);
 
 		// Sau khi giữ được slug mới tạo tài khoản: gửi hai lần cùng lúc thì lần sau báo trùng slug, không tạo gì thêm.
-		User owner = findOrCreateOwner(tenant.getId(), ownerIdentifier, ownerDisplayName);
+		User owner = findOrCreateOwner(tenant.getId(), ownerIdentifier, ownerDisplayName, useExistingAccount);
 		membershipService.grant(tenant.getId(), owner.getId(), Set.of(TenantRole.OWNER));
 		// Job tạo schema nằm trong cùng transaction với tenant: không có tenant PROVISIONING mồ côi thiếu job.
 		provisionJobMapper.insertPending(UUID.randomUUID(), tenant.getId());
@@ -67,12 +69,20 @@ class TenantRegistrar {
 				TenantStatus.PROVISIONING.name(), null);
 		// Mỗi tổ chức mới được dùng thử 30 ngày (cùng transaction nên không có tổ chức thiếu thuê bao).
 		subscriptionService.startTrial(tenant.getId());
+		afterRegistered.accept(tenant.getId());
 		return tenant.getId();
 	}
 
 	// Admin API nên nói rõ lý do lỗi (khác với đăng nhập); không lộ gì cho người ngoài vì chỉ platform admin gọi được.
-	private User findOrCreateOwner(UUID tenantId, String identifier, String displayName) {
-		return userService.findActiveByIdentifier(identifier).orElseGet(() -> {
+	private User findOrCreateOwner(UUID tenantId, String identifier, String displayName, Boolean useExistingAccount) {
+		var existing = userService.findActiveByIdentifier(identifier);
+		existing.ifPresent(account -> {
+			if (!membershipService.listMyPlatformPermissions(account.getId()).isEmpty()) {
+				throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Tài khoản nhân viên ClassOS không được làm chủ trung tâm.");
+			}
+			ExistingAccount.requireConfirmed(account, useExistingAccount);
+		});
+		return existing.orElseGet(() -> {
 			if (displayName == null || displayName.isBlank()) {
 				throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND,
 						"Chưa có tài khoản đang hoạt động với email hoặc số điện thoại này. Nhập tên chủ để tạo tài khoản mới.");

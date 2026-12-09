@@ -62,7 +62,7 @@ export function ChangePasswordForm() {
         </div>
         {error ? <ErrorNotice error={error} /> : null}
         {isComplete ? <Alert tone="success">Đã đổi mật khẩu. Các phiên đăng nhập khác đã được thu hồi.</Alert> : null}
-        <Button type="submit" className="w-full" disabled={isSubmitting}>{isSubmitting ? "Đang đổi…" : "Đổi mật khẩu"}</Button>
+        <Button type="submit" icon="key" className="w-full" disabled={isSubmitting}>{isSubmitting ? "Đang đổi…" : "Đổi mật khẩu"}</Button>
       </form>
     </Card>
   );

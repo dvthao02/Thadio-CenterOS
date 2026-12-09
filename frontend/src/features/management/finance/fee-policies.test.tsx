@@ -18,6 +18,7 @@ describe("FeePolicies", () => {
     const user = userEvent.setup();
     render(<FeePolicies />);
     await screen.findByText("Chưa có chính sách học phí.");
+    await user.click(screen.getByRole("button", { name: "Thêm chính sách" }));
     await user.type(screen.getByLabelText("Tên chính sách"), "Combo 20 buổi");
     await user.selectOptions(screen.getByLabelText("Loại chính sách"), "PACKAGE");
     await user.type(screen.getByLabelText("Số tiền VND"), "2000000");
@@ -36,6 +37,7 @@ describe("FeePolicies", () => {
     const user = userEvent.setup();
     render(<FeePolicies />);
     await screen.findByText("Chưa có chính sách học phí.");
+    await user.click(screen.getByRole("button", { name: "Thêm chính sách" }));
     await user.type(screen.getByLabelText("Tên chính sách"), "Khóa luyện thi");
     await user.selectOptions(screen.getByLabelText("Loại chính sách"), "COURSE");
     await user.type(screen.getByLabelText("Số tiền VND"), "5000000");

@@ -1,6 +1,7 @@
 package com.classos.platform.subscription;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +23,15 @@ public final class SubscriptionResponses {
 	/** {@code qrSvg} null khi chưa khai tài khoản nhận tiền. */
 	public record FeeReminder(UUID tenantId, String tenantName, String planCode, String planName, int months, String amount, String state,
 			LocalDate endsOn, String contactName, String contactPhone, String message, String qrSvg) {
+	}
+
+	/** {@code amount} null khi gói tính phí có giá 0; {@code daysLeft} âm là đã quá hạn. */
+	public record RenewalItem(UUID tenantId, String tenantName, String slug, String planName, String state, LocalDate endsOn, long daysLeft,
+			String amount, String contactName, String contactPhone, OffsetDateTime lastRemindedAt, String lastRemindedByName) {
+	}
+
+	/** {@code totalAmount} là số dự kiến thu của các trung tâm trong danh sách, tính theo {@code months} tháng, chưa giảm giá. */
+	public record Renewals(int months, int expiringDays, String totalAmount, boolean isTruncated, List<RenewalItem> items) {
 	}
 
 	public record RevenueByMonth(String month, String amount, long payments) {

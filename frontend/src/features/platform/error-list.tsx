@@ -1,14 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { DrawerLink, rowOpen } from "@/components/ui/layers";
+import { Pager } from "@/components/ui/pager";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
@@ -17,6 +19,7 @@ import type { PageResponse } from "@/types/api";
 import { PLATFORM_DIAGNOSTICS_READ } from "@/types/auth";
 import type { ErrorItem, ErrorSource, ErrorStatus } from "@/types/diagnostics";
 
+import { ErrorDetail } from "./error-detail";
 import { ERROR_SOURCE, ERROR_STATUS } from "./error-presenter";
 import { usePlatformPermission } from "./platform-access";
 
@@ -27,6 +30,7 @@ export function ErrorList() {
   const [term, setTerm] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
+  const [viewing, setViewing] = useState<ErrorItem>();
   const [result, setResult] = useState<PageResponse<ErrorItem>>();
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
@@ -64,7 +68,7 @@ export function ErrorList() {
       <PageHeader
         title="Developer Console"
         meta={result ? `${result.totalItems} loại lỗi` : undefined}
-        actions={<Button variant="secondary" size="sm" disabled={isLoading} onClick={() => void load()}>Tải lại</Button>}
+        actions={<IconButton icon="refresh" label="Tải lại" variant="secondary" disabled={isLoading} onClick={() => void load()} />}
       />
 
       <Card className="p-3">
@@ -87,26 +91,32 @@ export function ErrorList() {
               {Object.entries(ERROR_SOURCE).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </div>
-          <Button type="submit">Tìm</Button>
+          <IconButton type="submit" icon="search" label="Tìm" variant="primary" size="md" />
         </form>
       </Card>
 
+      {viewing ? (
+        <Dialog size="wide" title={viewing.errorType.split(".").pop()} fullHref={`/platform/errors/${viewing.id}`} onClose={() => { setViewing(undefined); void load(); }}>
+          <ErrorDetail id={viewing.id} />
+        </Dialog>
+      ) : null}
+
       <div className="mt-3" aria-live="polite">
-        {isLoading ? <Spinner label="Đang tải danh sách lỗi" /> : null}
+        {isLoading && !result ? <Spinner label="Đang tải danh sách lỗi" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
         {!isLoading && !error && result?.items.length === 0 ? <Alert>Không có lỗi nào khớp bộ lọc.</Alert> : null}
       </div>
 
-      {!isLoading && !error && result?.items.length ? (
+      {!error && result?.items.length ? (
         <>
           <div className="ui-table-wrap mt-3">
             <table className="ui-table">
               <thead><tr><th>Lỗi</th><th>Nguồn</th><th>Số lần</th><th>Gần nhất</th><th>Trạng thái</th></tr></thead>
               <tbody>
                 {result.items.map((item) => (
-                  <tr key={item.id}>
+                  <tr key={item.id} className="ui-row-open" onClick={rowOpen(() => setViewing(item))}>
                     <td className="max-w-xl">
-                      <Link className="ui-link font-semibold break-all" href={`/platform/errors/${item.id}`}>{item.errorType.split(".").pop()}</Link>
+                      <DrawerLink className="ui-link font-semibold break-all" href={`/platform/errors/${item.id}`} onOpen={() => setViewing(item)}>{item.errorType.split(".").pop()}</DrawerLink>
                       <span className="block truncate text-muted">{item.message}</span>
                       <span className="block truncate font-mono text-xs text-muted">{item.location}</span>
                     </td>
@@ -119,11 +129,7 @@ export function ErrorList() {
               </tbody>
             </table>
           </div>
-          <div className="mt-5 flex items-center justify-between">
-            <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-            <span className="text-sm text-muted">Trang {result.page + 1} · {result.totalItems} loại lỗi</span>
-            <Button variant="secondary" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
-          </div>
+          <Pager page={page} size={result.size} total={result.totalItems} unit="loại lỗi" onPage={setPage} />
         </>
       ) : null}
     </div>

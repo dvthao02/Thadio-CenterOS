@@ -5,13 +5,16 @@ import { useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { DrawerLink, rowOpen } from "@/components/ui/layers";
 import { useToast } from "@/components/ui/toast";
 import { addPlatformStaff, assignPlatformStaff } from "@/services/role-service";
 import type { PlatformAccessTable, PlatformStaff } from "@/types/role";
 import type { PasswordLink } from "@/types/tenant";
 
+import { AccountDetailView } from "./account-detail-view";
 import { ConfirmedDialog } from "./confirmed-dialog";
 import { OneTimeLink } from "./one-time-link";
 
@@ -20,6 +23,7 @@ type Action = { kind: "add" } | { kind: "roles" | "remove"; staff: PlatformStaff
 export function PlatformStaffList({ table, onChanged, onCreateRole }: { table: PlatformAccessTable; onChanged: (table: PlatformAccessTable) => void; onCreateRole: () => void }) {
   const notify = useToast();
   const [action, setAction] = useState<Action>();
+  const [viewing, setViewing] = useState<PlatformStaff>();
   const [identifier, setIdentifier] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [roleIds, setRoleIds] = useState<string[]>([]);
@@ -61,12 +65,12 @@ export function PlatformStaffList({ table, onChanged, onCreateRole }: { table: P
     <div className="mt-3">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">Người toàn quyền được thêm hoặc gỡ ở trang <Link className="ui-link" href="/platform/accounts">Tài khoản</Link>.</p>
-        {table.roles.length ? <Button size="sm" onClick={() => open({ kind: "add" })}>Thêm nhân viên</Button> : null}
+        {table.roles.length ? <Button size="sm" icon="userPlus" onClick={() => open({ kind: "add" })}>Thêm nhân viên</Button> : null}
       </div>
       {!table.roles.length ? (
         <Alert className="mb-3">
           Nhân viên phải có vai để biết được làm gì. Tạo một vai trước, ví dụ “Chăm sóc khách”.
-          <div className="mt-2"><Button size="sm" onClick={onCreateRole}>Tạo vai</Button></div>
+          <div className="mt-2"><Button size="sm" icon="plus" onClick={onCreateRole}>Tạo vai</Button></div>
         </Alert>
       ) : null}
       {link ? <Alert tone="success" className="mb-3">Đã tạo tài khoản cho {link.name}. Gửi link dưới đây để họ tự đặt mật khẩu.<OneTimeLink link={link.link} name={link.name} /></Alert> : null}
@@ -76,9 +80,9 @@ export function PlatformStaffList({ table, onChanged, onCreateRole }: { table: P
           <thead><tr><th>Người</th><th>Vai</th><th>Thao tác</th></tr></thead>
           <tbody>
             {table.staff.map((staff) => (
-              <tr key={staff.userId}>
+              <tr key={staff.userId} className="ui-row-open" onClick={rowOpen(() => setViewing(staff))}>
                 <td>
-                  <Link className="ui-link font-semibold" href={`/platform/accounts/${staff.userId}`}>{staff.displayName}</Link>
+                  <DrawerLink className="ui-link font-semibold" href={`/platform/accounts/${staff.userId}`} onOpen={() => setViewing(staff)}>{staff.displayName}</DrawerLink>
                   <span className="block break-all text-muted">{[staff.email, staff.phone].filter(Boolean).join(" · ")}</span>
                   {staff.status === "DISABLED" ? <Badge tone="danger">Đã khóa</Badge> : null}
                 </td>
@@ -86,8 +90,8 @@ export function PlatformStaffList({ table, onChanged, onCreateRole }: { table: P
                 <td>
                   {staff.isFullAdmin ? null : (
                     <div className="flex flex-wrap gap-1">
-                      <Button variant="ghost" size="sm" onClick={() => open({ kind: "roles", staff })}>Đổi vai</Button>
-                      <Button variant="ghost" size="sm" onClick={() => open({ kind: "remove", staff })}>Gỡ</Button>
+                      <IconButton icon="edit" label="Đổi vai" onClick={() => open({ kind: "roles", staff })} />
+                      <IconButton icon="userMinus" label="Gỡ" onClick={() => open({ kind: "remove", staff })} />
                     </div>
                   )}
                 </td>
@@ -96,6 +100,12 @@ export function PlatformStaffList({ table, onChanged, onCreateRole }: { table: P
           </tbody>
         </table>
       </div>
+
+      {viewing ? (
+        <Dialog size="wide" title={viewing.displayName} fullHref={`/platform/accounts/${viewing.userId}`} onClose={() => setViewing(undefined)}>
+          <AccountDetailView id={viewing.userId} />
+        </Dialog>
+      ) : null}
 
       {action?.kind === "add" ? (
         <ConfirmedDialog

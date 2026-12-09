@@ -1,33 +1,67 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button, IconButton } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { getSelectedTenantId } from "@/lib/selected-organization";
-import { formatDate, formatVndAmount, isIntegerVndAmount } from "@/lib/utils";
-import { listInvoices, listPayments, recordPayment, voidPayment } from "@/services/finance-service";
-import { getStudent, listStudents } from "@/services/student-service";
-import type { InvoiceSummary, PaymentSummary } from "@/types/management";
-import type { Student } from "@/types/student";
+import { formatDate, formatVndAmount } from "@/lib/utils";
+import { listPayments, voidPayment } from "@/services/finance-service";
+import type { PaymentSummary } from "@/types/management";
+
+import { PaymentDrawer } from "./payment-form";
 
 export function Payments() {
-  const [tenantId, setTenantId] = useState(""); const [items, setItems] = useState<PaymentSummary[]>([]); const [students, setStudents] = useState<Student[]>([]); const [query, setQuery] = useState(""); const [student, setStudent] = useState<Student>(); const [hasSearched, setHasSearched] = useState(false); const [invoices, setInvoices] = useState<InvoiceSummary[]>([]); const [studentId, setStudentId] = useState(""); const [amount, setAmount] = useState(""); const [method, setMethod] = useState<"CASH" | "BANK_TRANSFER">("BANK_TRANSFER"); const [receivedOn, setReceivedOn] = useState(""); const [note, setNote] = useState(""); const [allocationMode, setAllocationMode] = useState<"AUTO" | "SELECT">("AUTO"); const [invoiceId, setInvoiceId] = useState(""); const [error, setError] = useState<unknown>(); const [validation, setValidation] = useState(""); const [message, setMessage] = useState(""); const [isLoading, setIsLoading] = useState(true); const [isSubmitting, setIsSubmitting] = useState(false); const keyRef = useRef("");
-  const load = useCallback(async (selected?: string) => { const active = selected || tenantId; if (!active) return; try { setItems((await listPayments(active)).items); } catch (reason) { setError(reason); } finally { setIsLoading(false); } }, [tenantId]);
+  const [tenantId, setTenantId] = useState("");
+  const [items, setItems] = useState<PaymentSummary[]>([]);
+  const [recording, setRecording] = useState<{ studentId?: string }>();
+  const [cancelling, setCancelling] = useState<PaymentSummary>();
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<unknown>();
+  const [isLoading, setIsLoading] = useState(true);
+  const load = useCallback(async (selected?: string) => { const active = selected || tenantId; if (!active) return; try { setItems((await listPayments(active)).items); } catch (failure) { setError(failure); } finally { setIsLoading(false); } }, [tenantId]);
   useEffect(() => { const timer = setTimeout(() => { const selected = getSelectedTenantId(); if (!selected) { setIsLoading(false); return; } setTenantId(selected); void load(selected); }, 0); return () => clearTimeout(timer); }, [load]);
-  // Mở từ danh sách học viên hoặc công nợ ("Thu tiền") thì học viên đã được chọn sẵn.
-  useEffect(() => { const timer = setTimeout(() => { const selected = getSelectedTenantId(); const preset = new URLSearchParams(window.location.search).get("studentId"); if (!selected || !preset) return; Promise.all([getStudent(selected, preset), listInvoices(selected, { studentId: preset, status: "ISSUED" })]).then(([found, page]) => { setStudent(found); setStudentId(found.id); setInvoices(page.items.filter((invoice) => invoice.paymentStatus !== "PAID")); }).catch(setError); }, 0); return () => clearTimeout(timer); }, []);
-  function changed() { keyRef.current = ""; setMessage(""); }
-  async function search() { if (!query.trim()) return; setError(undefined); try { setStudents((await listStudents(tenantId, { q: query.trim(), size: 20 })).items); setHasSearched(true); } catch (reason) { setError(reason); } }
-  async function pick(next?: Student) { setStudent(next); setStudents([]); setHasSearched(false); setQuery(""); await chooseStudent(next?.id ?? ""); }
-  async function chooseStudent(value: string) { setStudentId(value); setInvoiceId(""); changed(); if (!value) { setInvoices([]); return; } try { setInvoices((await listInvoices(tenantId, { studentId: value, status: "ISSUED" })).items.filter((invoice) => invoice.paymentStatus !== "PAID")); } catch (reason) { setError(reason); } }
-  async function submit(event: FormEvent) { event.preventDefault(); setValidation(""); if (!studentId) { setValidation("Hãy tìm và chọn học viên."); return; } if (!isIntegerVndAmount(amount) || amount === "0") { setValidation("Số tiền phải là chuỗi số nguyên VND lớn hơn 0."); return; } if (allocationMode === "SELECT" && !invoiceId) { setValidation("Hãy chọn hóa đơn cần phân bổ."); return; } if (!keyRef.current) keyRef.current = crypto.randomUUID(); setIsSubmitting(true); setError(undefined); try { await recordPayment(tenantId, keyRef.current, { studentId, amount: amount.trim(), method, receivedOn: receivedOn || undefined, note: note.trim() || undefined, allocations: allocationMode === "SELECT" ? [{ invoiceId, amount: amount.trim() }] : undefined }); keyRef.current = ""; setAmount(""); setNote(""); setInvoiceId(""); setMessage("Đã ghi nhận phiếu thu."); await load(); } catch (reason) { setError(reason); } finally { setIsSubmitting(false); } }
-  async function cancel(paymentId: string) { const reason = window.prompt("Lý do hủy phiếu thu (bắt buộc):", ""); if (!reason?.trim()) return; try { await voidPayment(tenantId, paymentId, reason.trim()); await load(); } catch (cause) { setError(cause); } }
-  return <div><PageHeader title="Phiếu thu" meta={isLoading ? undefined : `${items.length} phiếu gần nhất`} /><Card className="p-4"><h2>Ghi nhận thu tiền</h2><p className="mt-1 text-sm text-muted">Nếu mạng lỗi, bấm lại sẽ dùng cùng khóa chống ghi trùng cho đến khi bạn sửa nội dung.</p><form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={submit}><div className="sm:col-span-2">{student ? <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line p-3"><span className="font-semibold">{student.fullName}{student.status === "ARCHIVED" ? " (đã nghỉ)" : ""}</span><Button variant="ghost" size="sm" onClick={() => void pick()}>Đổi học viên</Button></div> : <><div className="flex gap-2"><Input aria-label="Tìm học viên để thu tiền" placeholder="Nhập tên học viên" value={query} onChange={(event) => { setQuery(event.target.value); setHasSearched(false); }} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void search(); } }} /><Button variant="secondary" disabled={!query.trim()} onClick={() => void search()}>Tìm</Button></div>{students.length ? <div className="mt-2 divide-y divide-line rounded-control border border-line">{students.map((item) => <button key={item.id} type="button" className="block w-full px-3 py-2 text-left hover:bg-hover" onClick={() => void pick(item)}>{item.fullName}{item.status === "ARCHIVED" ? " (đã nghỉ)" : ""}</button>)}</div> : hasSearched ? <p className="mt-2 text-sm text-muted">Không tìm thấy học viên.</p> : null}</>}</div><Input required aria-label="Số tiền thu" inputMode="numeric" pattern="[0-9]+" placeholder="Số tiền VND" value={amount} onChange={(event) => { setAmount(event.target.value); changed(); }} /><select aria-label="Phương thức thu" value={method} onChange={(event) => { setMethod(event.target.value as "CASH" | "BANK_TRANSFER"); changed(); }}><option value="BANK_TRANSFER">Chuyển khoản</option><option value="CASH">Tiền mặt</option></select><Input aria-label="Ngày nhận tiền" type="date" value={receivedOn} onChange={(event) => { setReceivedOn(event.target.value); changed(); }} /><select aria-label="Cách phân bổ" value={allocationMode} onChange={(event) => { setAllocationMode(event.target.value as "AUTO" | "SELECT"); changed(); }}><option value="AUTO">Tự phân bổ hóa đơn cũ nhất</option><option value="SELECT">Chọn một hóa đơn</option></select>{allocationMode === "SELECT" ? <select aria-label="Hóa đơn phân bổ" value={invoiceId} onChange={(event) => { setInvoiceId(event.target.value); changed(); }}><option value="">Chọn hóa đơn còn nợ</option>{invoices.map((invoice) => <option key={invoice.id} value={invoice.id}>{invoice.invoiceNumber} · còn {formatVndAmount(invoice.outstandingTotal ?? invoice.total)}</option>)}</select> : <div />}<Input className="sm:col-span-2" aria-label="Ghi chú phiếu thu" placeholder="Ghi chú nội bộ" value={note} onChange={(event) => { setNote(event.target.value); changed(); }} /><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang ghi nhận…" : "Ghi nhận phiếu thu"}</Button></form>{validation ? <div className="mt-3"><Alert tone="danger">{validation}</Alert></div> : null}{message ? <div className="mt-3"><Alert tone="success">{message}</Alert></div> : null}{error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}</Card><div className="mt-3">{isLoading ? <Spinner label="Đang tải phiếu thu" /> : null}{!isLoading && items.length === 0 ? <Alert>Chưa có phiếu thu.</Alert> : null}{items.length ? <div className="ui-table-wrap"><table className="ui-table ui-table--stack"><thead><tr><th>Học viên</th><th>Ngày thu</th><th>Phương thức</th><th>Trạng thái</th><th className="ui-num">Số tiền</th><th><span className="sr-only">Thao tác</span></th></tr></thead><tbody>{items.map((item) => <tr key={item.id}><td className="font-semibold" data-label="Học viên">{item.studentName}</td><td data-label="Ngày thu">{formatDate(item.receivedOn)}</td><td data-label="Phương thức">{item.method === "CASH" ? "Tiền mặt" : "Chuyển khoản"}</td><td data-label="Trạng thái"><Badge tone={item.status === "RECORDED" ? "success" : "danger"}>{item.status === "RECORDED" ? "Đã ghi nhận" : "Đã hủy"}</Badge></td><td className="ui-num font-semibold" data-label="Số tiền">{formatVndAmount(item.amount)}</td><td className="ui-num">{item.status === "RECORDED" ? <Button size="sm" variant="danger" onClick={() => void cancel(item.id)}>Hủy phiếu</Button> : null}</td></tr>)}</tbody></table></div> : null}</div></div>;
+  // Đường dẫn có ?studentId= thì mở sẵn ngăn thu tiền cho học viên đó.
+  useEffect(() => { const timer = setTimeout(() => { const preset = new URLSearchParams(window.location.search).get("studentId"); if (preset) setRecording({ studentId: preset }); }, 0); return () => clearTimeout(timer); }, []);
+
+  return (
+    <div>
+      <PageHeader title="Phiếu thu" meta={isLoading ? undefined : `${items.length} phiếu gần nhất`} actions={<Button icon="wallet" onClick={() => setRecording({})}>Ghi nhận thu tiền</Button>} />
+      {isLoading ? <Spinner label="Đang tải phiếu thu" /> : null}
+      {error ? <div className="mb-3"><ErrorNotice error={error} /></div> : null}
+      {!isLoading && items.length === 0 ? <Alert>Chưa có phiếu thu.</Alert> : null}
+      {items.length ? (
+        <div className="ui-table-wrap">
+          <table className="ui-table ui-table--stack">
+            <thead><tr><th>Học viên</th><th>Ngày thu</th><th>Phương thức</th><th>Trạng thái</th><th className="ui-num">Số tiền</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.id}>
+                  <td className="font-semibold" data-label="Học viên">{item.studentName}</td>
+                  <td data-label="Ngày thu">{formatDate(item.receivedOn)}</td>
+                  <td data-label="Phương thức">{item.method === "CASH" ? "Tiền mặt" : "Chuyển khoản"}</td>
+                  <td data-label="Trạng thái"><Badge tone={item.status === "RECORDED" ? "success" : "danger"}>{item.status === "RECORDED" ? "Đã ghi nhận" : "Đã hủy"}</Badge></td>
+                  <td className="ui-num font-semibold" data-label="Số tiền">{formatVndAmount(item.amount)}</td>
+                  <td className="ui-num">{item.status === "RECORDED" ? <IconButton icon="ban" label="Hủy phiếu" variant="danger" onClick={() => { setReason(""); setCancelling(item); }} /> : null}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {recording && tenantId ? <PaymentDrawer tenantId={tenantId} studentId={recording.studentId} onRecorded={() => void load()} onClose={() => setRecording(undefined)} /> : null}
+      {cancelling ? (
+        <ConfirmDialog title={`Hủy phiếu thu của ${cancelling.studentName}`} confirmLabel="Hủy phiếu thu" tone="danger" isBlocked={!reason.trim()} onCancel={() => setCancelling(undefined)} onConfirm={async () => { await voidPayment(tenantId, cancelling.id, reason.trim()); setCancelling(undefined); await load(); }}>
+          <p>Phiếu {formatVndAmount(cancelling.amount)} ngày {formatDate(cancelling.receivedOn)} sẽ không còn được tính vào công nợ. Phiếu vẫn lưu trong lịch sử.</p>
+          <label className="mt-3 grid gap-1 font-semibold">Lý do hủy (bắt buộc)<Input value={reason} onChange={(event) => setReason(event.target.value)} /></label>
+        </ConfirmDialog>
+      ) : null}
+    </div>
+  );
 }

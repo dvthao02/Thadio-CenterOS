@@ -70,7 +70,7 @@ export function SupportDetail({ id }: { id: string }) {
         <p className="mt-1 text-sm text-muted">Ghi bởi {item.createdByName ?? "tài khoản không còn"} lúc {formatDateTime(item.createdAt)}</p>
         <div className="mt-3 flex flex-wrap gap-3">
           {(Object.keys(SUPPORT_STATUS) as SupportStatus[]).filter((status) => canWrite && status !== item.status).map((status) => (
-            <Button key={status} variant="secondary" size="sm" disabled={isSubmitting} onClick={() => void run(() => changeSupportStatus(id, status, item.version))}>
+            <Button key={status} variant="secondary" size="sm" icon="right" disabled={isSubmitting} onClick={() => void run(() => changeSupportStatus(id, status, item.version))}>
               Chuyển sang {SUPPORT_STATUS[status].label}
             </Button>
           ))}
@@ -95,7 +95,7 @@ export function SupportDetail({ id }: { id: string }) {
           <label htmlFor="support-new-note" className="mb-1 block text-sm font-semibold">Thêm ghi chú</label>
           <textarea id="support-new-note" className="w-full" maxLength={2000} value={note} onChange={(event) => setNote(event.target.value)} disabled={isSubmitting} />
           <p className="mt-1 text-xs text-muted">{SUPPORT_PRIVACY_HINT} Ghi chú đã lưu không sửa hay xóa được.</p>
-          <div className="mt-2"><Button type="submit" disabled={isSubmitting || !note.trim()}>Lưu ghi chú</Button></div>
+          <div className="mt-2"><Button type="submit" icon="save" disabled={isSubmitting || !note.trim()}>Lưu ghi chú</Button></div>
         </form> : null}
       </Card>
     </div>

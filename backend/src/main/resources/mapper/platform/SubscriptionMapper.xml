@@ -122,6 +122,40 @@
 		AND t.id = #{tenantId}
 	</select>
 
+	<select id="renewals" resultType="com.classos.platform.subscription.RenewalRow">
+		SELECT t.id AS tenant_id, t.name AS tenant_name, t.slug, t.status AS tenant_status, s.plan_code, p.name AS plan_name,
+		       CASE WHEN s.ends_on &lt; #{today} THEN 'EXPIRED' ELSE s.status END AS state,
+		       s.ends_on,
+		       CASE WHEN t.contact_phone IS NULL THEN owner.display_name ELSE t.contact_name END AS contact_name,
+		       coalesce(t.contact_phone, owner.phone_e164) AS contact_phone,
+		       r.reminded_at AS last_reminded_at, reminder.display_name AS last_reminded_by_name
+		FROM platform.tenants t
+		JOIN platform.subscriptions s ON s.tenant_id = t.id AND s.status IN ('TRIAL', 'ACTIVE')
+		JOIN platform.plans p ON p.code = s.plan_code
+		LEFT JOIN platform.users owner ON owner.id = (
+			SELECT m.user_id
+			FROM platform.memberships m
+			JOIN platform.membership_roles mr ON mr.membership_id = m.id AND mr.role_code = 'OWNER'
+			JOIN platform.users u ON u.id = m.user_id
+			WHERE m.tenant_id = t.id AND m.status = 'ACTIVE'
+			ORDER BY u.display_name, u.id
+			LIMIT 1)
+		LEFT JOIN platform.renewal_reminders r ON r.id = (
+			SELECT latest.id
+			FROM platform.renewal_reminders latest
+			WHERE latest.tenant_id = t.id AND latest.ends_on = s.ends_on
+			ORDER BY latest.reminded_at DESC, latest.id DESC
+			LIMIT 1)
+		LEFT JOIN platform.users reminder ON reminder.id = r.reminded_by
+		WHERE t.status &lt;&gt; 'ARCHIVED' AND s.ends_on &lt;= #{expiringUntil}
+		ORDER BY s.ends_on, lower(t.name), t.id
+		LIMIT #{limit}
+	</select>
+
+	<insert id="insertRenewalReminder">
+		INSERT INTO platform.renewal_reminders (tenant_id, ends_on, reminded_by) VALUES (#{tenantId}, #{endsOn}, #{remindedBy})
+	</insert>
+
 	<select id="countOverview" resultType="long">
 		SELECT count(*)
 		<include refid="overviewFrom"/>

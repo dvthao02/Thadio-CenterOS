@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { downloadBlob } from "@/lib/utils";
 
 /** Tải CSV theo đúng bộ lọc đang xem. Máy chủ ghi nhật ký mỗi lần xuất. */
@@ -25,7 +25,7 @@ export function ExportButton({ fileName, load }: { fileName: string; load: () =>
 
   return (
     <>
-      <Button variant="secondary" size="sm" disabled={isBusy} onClick={() => void download()}>{isBusy ? "Đang xuất…" : "Xuất CSV"}</Button>
+      <IconButton icon="download" label={isBusy ? "Đang xuất…" : "Xuất CSV"} variant="secondary" disabled={isBusy} onClick={() => void download()} />
       {error ? <ErrorNotice error={error} /> : null}
     </>
   );

@@ -1,6 +1,6 @@
 import { apiRequest, apiRequestBlob } from "@/lib/api-client";
 import type { PageResponse } from "@/types/api";
-import type { FeePolicy, FeePolicyType, InvoiceDetail, InvoiceSummary, InvoiceWarning, PaymentDetail, PaymentSummary, ReceivablesReport } from "@/types/management";
+import type { Collection, IssueBatchResult, FeePolicy, FeePolicyType, InvoiceDetail, InvoiceSummary, InvoiceWarning, PaymentDetail, PaymentSummary, ReceivablesReport } from "@/types/management";
 
 function tenantPath(tenantId: string, path: string): string {
   return `/api/v1/tenants/${encodeURIComponent(tenantId)}${path}`;
@@ -32,6 +32,17 @@ export function createInvoiceDraftBatch(tenantId: string, period: string, classI
 }
 export function issueInvoice(tenantId: string, invoiceId: string, version: number, acceptWarnings: boolean): Promise<InvoiceDetail> {
   return apiRequest(tenantPath(tenantId, `/invoices/${encodeURIComponent(invoiceId)}/issue`), { method: "POST", body: { version, acceptWarnings } });
+}
+export function getCollection(tenantId: string, period: string, classId?: string): Promise<Collection> {
+  const search = new URLSearchParams({ period });
+  if (classId) search.set("classId", classId);
+  return apiRequest(tenantPath(tenantId, `/invoices/collection?${search}`));
+}
+export function issueInvoiceBatch(tenantId: string, invoices: Array<{ id: string; version: number }>, acceptWarnings: boolean): Promise<IssueBatchResult> {
+  return apiRequest(tenantPath(tenantId, "/invoices/issue-batch"), { method: "POST", body: { invoices, acceptWarnings } });
+}
+export function recordInvoiceNotice(tenantId: string, invoiceId: string): Promise<{ notifiedAt: string }> {
+  return apiRequest(tenantPath(tenantId, `/invoices/${encodeURIComponent(invoiceId)}/notices`), { method: "POST", body: {} });
 }
 export function adjustInvoice(tenantId: string, invoiceId: string, amount: string, reason: string): Promise<InvoiceDetail> {
   return apiRequest(tenantPath(tenantId, `/invoices/${encodeURIComponent(invoiceId)}/adjustments`), { method: "POST", body: { amount, reason } });

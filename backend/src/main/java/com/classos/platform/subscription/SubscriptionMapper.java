@@ -49,6 +49,11 @@ public interface SubscriptionMapper {
 	List<SubscriptionOverviewRow> overview(@Param("filter") String filter, @Param("today") LocalDate today,
 			@Param("expiringUntil") LocalDate expiringUntil, @Param("limit") int limit, @Param("offset") long offset);
 
+	/** Thuê bao còn sống có hạn đến hết {@code expiringUntil}, hạn gần nhất (kể cả đã quá) trước. */
+	List<RenewalRow> renewals(@Param("today") LocalDate today, @Param("expiringUntil") LocalDate expiringUntil, @Param("limit") int limit);
+
+	void insertRenewalReminder(@Param("tenantId") UUID tenantId, @Param("endsOn") LocalDate endsOn, @Param("remindedBy") UUID remindedBy);
+
 	long countOverview(@Param("filter") String filter, @Param("today") LocalDate today, @Param("expiringUntil") LocalDate expiringUntil);
 
 	/** Một tổ chức chưa lưu trữ; {@code filter} để null. */

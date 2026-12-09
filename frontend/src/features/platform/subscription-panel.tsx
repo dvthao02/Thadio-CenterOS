@@ -4,9 +4,10 @@ import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
@@ -59,6 +60,7 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [asking, setAsking] = useState<"change" | "cancel">();
+  const [isEditing, setIsEditing] = useState(false);
   const today = useMemo(() => toLocalDateInput(new Date()), []);
   const trialMaxDate = useMemo(() => addDays(today, 90), [today]);
 
@@ -113,6 +115,7 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
       setDetail(await action());
       setMessage(done);
       setNote("");
+      setIsEditing(false);
     } catch (reason) {
       setError(reason);
     } finally {
@@ -134,7 +137,11 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
     <Card className="mt-3 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h2>Thuê bao</h2><p className="mt-1 text-sm text-muted">Giá và hạn mức dưới đây là thông tin tham khảo do hệ thống cấu hình.</p></div>
-        <Badge tone={subscriptionStateTone(detail.effective.state)}>{SUBSCRIPTION_STATE_LABELS[detail.effective.state]}</Badge>
+        <div className="flex items-center gap-1">
+          <Badge tone={subscriptionStateTone(detail.effective.state)}>{SUBSCRIPTION_STATE_LABELS[detail.effective.state]}</Badge>
+          {canManage ? <IconButton icon="edit" label="Kích hoạt/đổi gói" variant="secondary" onClick={() => { setValidation(""); setMessage(""); setError(undefined); setIsEditing(true); }} /> : null}
+          {canManage && canCancel ? <IconButton icon="ban" label="Ngừng thuê bao" variant="danger" disabled={isSubmitting} onClick={() => setAsking("cancel")} /> : null}
+        </div>
       </div>
       <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div><dt className="text-sm text-muted">Gói hiện tại</dt><dd className="mt-1 font-semibold">{detail.effective.planName}</dd></div>
@@ -144,20 +151,22 @@ export function SubscriptionPanel({ tenantId, canManage }: { tenantId: string; c
       </dl>
 
       {message ? <Alert className="mt-4" tone="success">{message}</Alert> : null}
-      {error ? <div className="mt-4"><SubscriptionError error={error} /></div> : null}
+      {error && !isEditing ? <div className="mt-4"><SubscriptionError error={error} /></div> : null}
 
-      {canManage ? (
-        <form className="mt-6 border-t border-line pt-5" onSubmit={submit}>
-          <h3 className="font-semibold">Kích hoạt/đổi gói</h3>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      {canManage && isEditing ? (
+        <Dialog title="Kích hoạt/đổi gói" onClose={() => { if (!isSubmitting) setIsEditing(false); }}>
+        <form onSubmit={submit} aria-label="Kích hoạt/đổi gói">
+          <div className="grid gap-4">
             <div><label className="mb-1 block text-sm font-semibold" htmlFor="subscription-plan">Gói dịch vụ</label><select id="subscription-plan" required className="w-full" value={selectedPlan?.code ?? ""} onChange={(event) => setPlanCode(event.target.value)} disabled={isSubmitting}>{choices.map((plan) => <option key={plan.code} value={plan.code}>{plan.name} · {formatVndAmount(plan.monthlyPrice)} · {studentLimitLabel(plan.studentLimit)}</option>)}</select>{selectedPlan ? <p className="mt-1 text-xs text-muted">Giá tham khảo {formatVndAmount(selectedPlan.monthlyPrice)}/tháng · {studentLimitLabel(selectedPlan.studentLimit)}</p> : null}</div>
             <div><label className="mb-1 block text-sm font-semibold" htmlFor="subscription-status">Trạng thái</label><select id="subscription-status" className="w-full" value={status} onChange={(event) => setStatus(event.target.value as "TRIAL" | "ACTIVE")} disabled={isSubmitting}><option value="TRIAL">Dùng thử</option><option value="ACTIVE">Đang hoạt động</option></select></div>
             <div><label className="mb-1 block text-sm font-semibold" htmlFor="subscription-ends-on">Ngày hết hạn {status === "TRIAL" ? "(bắt buộc)" : "(không bắt buộc)"}</label><Input id="subscription-ends-on" type="date" required={status === "TRIAL"} min={status === "TRIAL" ? today : undefined} max={status === "TRIAL" ? trialMaxDate : undefined} value={endsOn} onChange={(event) => setEndsOn(event.target.value)} disabled={isSubmitting} /><p className="mt-1 text-xs text-muted">Dùng thử tối đa 90 ngày. Gói hoạt động để trống nghĩa là không hết hạn.</p></div>
             <div><label className="mb-1 block text-sm font-semibold" htmlFor="subscription-note">Ghi chú</label><textarea id="subscription-note" className="w-full" value={note} onChange={(event) => setNote(event.target.value)} disabled={isSubmitting} /></div>
           </div>
           {validation ? <Alert className="mt-3" tone="danger">{validation}</Alert> : null}
-          <div className="mt-4 flex flex-wrap gap-3"><Button type="submit" disabled={isSubmitting || plans.length === 0}>{isSubmitting ? "Đang cập nhật…" : "Kích hoạt/đổi gói"}</Button>{canCancel ? <Button type="button" variant="danger" disabled={isSubmitting} onClick={() => setAsking("cancel")}>Ngừng thuê bao</Button> : null}</div>
+          {error ? <div className="mt-3"><SubscriptionError error={error} /></div> : null}
+          <div className="mt-4"><Button type="submit" icon="done" disabled={isSubmitting || plans.length === 0}>{isSubmitting ? "Đang cập nhật…" : "Kích hoạt/đổi gói"}</Button></div>
         </form>
+        </Dialog>
       ) : null}
 
       {asking === "change" && selectedPlan ? (

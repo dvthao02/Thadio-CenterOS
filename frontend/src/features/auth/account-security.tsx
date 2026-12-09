@@ -6,7 +6,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
@@ -196,7 +196,7 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
           <h1 className="mt-1">Bảo mật tài khoản</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Bảo vệ tài khoản bằng mã dùng một lần từ ứng dụng xác thực.</p>
         </div>
-        <Button type="button" variant="secondary" onClick={() => router.back()}>Quay lại cổng</Button>
+        <Button type="button" variant="secondary" size="sm" icon="left" onClick={() => router.back()}>Quay lại cổng</Button>
       </div>
 
       {platformMfaRequired ? <Alert tone="danger"><p className="font-semibold">Tài khoản quản trị cần bật xác thực hai lớp để tiếp tục.</p></Alert> : null}
@@ -205,7 +205,7 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
 
       <Card className="p-4">
         {isStatusLoading ? <Spinner label="Đang tải trạng thái bảo mật" /> : null}
-        {statusError ? <div className="space-y-4"><ErrorNotice error={statusError} /><Button type="button" variant="secondary" onClick={() => void loadStatus()}>Thử lại</Button></div> : null}
+        {statusError ? <div className="space-y-4"><ErrorNotice error={statusError} /><Button type="button" variant="secondary" icon="refresh" onClick={() => void loadStatus()}>Thử lại</Button></div> : null}
 
         {!isStatusLoading && !statusError && status && view === "overview" ? (
           <div className="space-y-5">
@@ -216,9 +216,9 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
               </p>
             </div>
             {status.enabled ? (
-              <Button type="button" variant="danger" onClick={openDisableForm}>Tắt xác thực hai lớp</Button>
+              <Button type="button" variant="danger" icon="unlock" onClick={openDisableForm}>Tắt xác thực hai lớp</Button>
             ) : (
-              <Button type="button" onClick={() => void startEnrollment()} disabled={isSubmitting}>
+              <Button type="button" icon="shield" onClick={() => void startEnrollment()} disabled={isSubmitting}>
                 {isSubmitting ? "Đang chuẩn bị…" : "Bật xác thực hai lớp"}
               </Button>
             )}
@@ -235,7 +235,7 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
             <div className="rounded-control bg-hover p-4">
               <p className="text-sm font-semibold text-ink">Không quét được? Nhập bí mật này bằng tay:</p>
               <code className="mt-2 block break-all font-mono text-lg font-semibold tracking-wider text-ink">{formatMfaSecret(enrollment.secret)}</code>
-              <Button type="button" variant="secondary" className="mt-3" onClick={() => void copyText(enrollment.secret, "Đã sao chép bí mật thiết lập.")}>Sao chép bí mật</Button>
+              <IconButton icon="copy" label="Sao chép bí mật" variant="secondary" className="mt-3" onClick={() => void copyText(enrollment.secret, "Đã sao chép bí mật thiết lập.")} />
             </div>
             <form onSubmit={handleConfirm} className="space-y-4" noValidate>
               <div>
@@ -259,7 +259,7 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
                 {confirmError ? <p id="confirm-mfa-error" role="alert" className="mt-2 text-sm font-semibold text-danger">{confirmError}</p> : null}
               </div>
               <div className="flex flex-wrap gap-3">
-                <Button type="submit" disabled={isSubmitting || confirmCode.length !== 6}>{isSubmitting ? "Đang xác nhận…" : "Xác nhận và bật"}</Button>
+                <Button type="submit" icon="done" disabled={isSubmitting || confirmCode.length !== 6}>{isSubmitting ? "Đang xác nhận…" : "Xác nhận và bật"}</Button>
                 <Button type="button" variant="ghost" disabled={isSubmitting} onClick={() => { setEnrollment(null); setView("overview"); }}>Hủy</Button>
               </div>
             </form>
@@ -273,8 +273,8 @@ export function AccountSecurity({ platformMfaRequired = false }: { platformMfaRe
               {recoveryCodes.map((code) => <code key={code} className="rounded-control bg-surface/10 px-3 py-2 font-mono text-base">{code}</code>)}
             </div>
             <div className="flex flex-wrap gap-3">
-              <Button type="button" variant="secondary" onClick={() => void copyText(recoveryCodes.join("\n"), "Đã sao chép tất cả mã khôi phục.")}>Sao chép tất cả</Button>
-              <Button type="button" variant="secondary" onClick={downloadRecoveryCodes}>Tải tệp .txt</Button>
+              <IconButton icon="copy" label="Sao chép tất cả" variant="secondary" onClick={() => void copyText(recoveryCodes.join("\n"), "Đã sao chép tất cả mã khôi phục.")} />
+              <IconButton icon="download" label="Tải tệp .txt" variant="secondary" onClick={downloadRecoveryCodes} />
             </div>
             <label className="flex min-h-11 items-start gap-3 rounded-control border border-line p-3 text-sm font-semibold">
               <input type="checkbox" className="mt-1 size-4" checked={hasSavedRecoveryCodes} onChange={(event) => setHasSavedRecoveryCodes(event.target.checked)} />

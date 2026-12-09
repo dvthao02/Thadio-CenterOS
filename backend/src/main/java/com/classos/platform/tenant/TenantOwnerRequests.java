@@ -12,8 +12,8 @@ final class TenantOwnerRequests {
 	private TenantOwnerRequests() {
 	}
 
-	/** {@code displayName} chỉ cần khi chủ chưa có tài khoản. */
-	record Add(@NotBlank @Size(max = 254) String identifier, @Size(max = 200) String displayName,
+	/** {@code displayName} chỉ cần khi chủ chưa có tài khoản; đã có thì cần {@code useExistingAccount}. */
+	record Add(@NotBlank @Size(max = 254) String identifier, @Size(max = 200) String displayName, Boolean useExistingAccount,
 			@NotNull @Valid IdentityConfirmation confirmation) {
 	}
 

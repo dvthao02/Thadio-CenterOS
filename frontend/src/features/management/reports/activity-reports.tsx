@@ -4,7 +4,7 @@ import { type FormEvent, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
@@ -66,8 +66,8 @@ function ReportFrame<T>({ title, description, csvName, load, download, children 
       <form className="grid gap-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end" onSubmit={submit} noValidate>
         <div><label className="mb-1 block text-sm font-semibold" htmlFor="report-from">Từ ngày</label><Input id="report-from" type="date" value={range.from} onChange={(event) => setRange({ ...range, from: event.target.value })} /></div>
         <div><label className="mb-1 block text-sm font-semibold" htmlFor="report-to">Đến ngày</label><Input id="report-to" type="date" value={range.to} onChange={(event) => setRange({ ...range, to: event.target.value })} /></div>
-        <Button type="submit" disabled={isBusy}>{isBusy ? "Đang tải…" : "Xem báo cáo"}</Button>
-        <Button variant="secondary" disabled={isBusy} onClick={() => void exportCsv()}>Tải CSV</Button>
+        <Button type="submit" icon="eye" disabled={isBusy}>{isBusy ? "Đang tải…" : "Xem báo cáo"}</Button>
+        <IconButton icon="download" label="Tải CSV" variant="secondary" size="md" disabled={isBusy} onClick={() => void exportCsv()} />
       </form>
       {rangeError ? <div className="mt-3"><Alert tone="danger">{rangeError}</Alert></div> : null}
       {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}

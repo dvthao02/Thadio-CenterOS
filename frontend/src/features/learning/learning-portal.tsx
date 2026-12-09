@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
 import { clearSelectedOrganization, getSelectedTenantId, selectOrganization } from "@/lib/selected-organization";
@@ -119,7 +120,7 @@ export function LearningPortal() {
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Con của tôi</h1>
         </div>
         {memberships.length > 1 ? (
-          <Button variant="ghost" className="shrink-0" onClick={() => { clearSelectedOrganization(); setTenantId(null); setChildren([]); setSelectedStudentId(null); }}>Đổi tổ chức</Button>
+          <IconButton icon="building" label="Đổi tổ chức" onClick={() => { clearSelectedOrganization(); setTenantId(null); setChildren([]); setSelectedStudentId(null); }} />
         ) : null}
       </div>
 
@@ -130,8 +131,8 @@ export function LearningPortal() {
       {!isLoadingChildren && !error ? (
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {children.map((child) => (
-            <button key={child.studentId} type="button" aria-pressed={child.studentId === selectedStudentId} className="rounded-card text-left focus-visible:outline-none" onClick={() => setSelectedStudentId(child.studentId)}>
-              <Card className={`p-4 transition ${child.studentId === selectedStudentId ? "border-primary ring-2 ring-primary-soft" : "hover:border-primary"}`}>
+            <button key={child.studentId} type="button" className="rounded-card text-left focus-visible:outline-none" onClick={() => setSelectedStudentId(child.studentId)}>
+              <Card className="p-4 transition hover:border-primary">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-semibold">{child.fullName}</p>
                   {child.isPrimary ? <Badge tone="info">Liên hệ chính</Badge> : null}
@@ -144,7 +145,11 @@ export function LearningPortal() {
         </div>
       ) : null}
 
-      {selectedChild ? <LearningChildPanels key={`${tenantId}-${selectedChild.studentId}`} tenantId={tenantId} child={selectedChild} /> : children.length > 0 ? <Alert className="mt-5">Chọn một học viên để xem lịch học, chuyên cần, hóa đơn và thanh toán.</Alert> : null}
+      {selectedChild ? (
+        <Dialog size="wide" title={selectedChild.fullName} onClose={() => setSelectedStudentId(null)}>
+          <LearningChildPanels key={`${tenantId}-${selectedChild.studentId}`} tenantId={tenantId} child={selectedChild} />
+        </Dialog>
+      ) : children.length > 0 ? <p className="mt-4 text-sm text-muted">Chọn một học viên để xem lịch học, chuyên cần, hóa đơn và thanh toán.</p> : null}
     </div>
   );
 }

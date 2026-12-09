@@ -29,7 +29,7 @@
 - **Quản trị platform thấy tên, email, số điện thoại của mọi tài khoản**, gồm phụ huynh (PA-04), nhưng không thấy hồ sơ học viên. Cần Product Owner xác nhận khi rà soát quyền riêng tư.
 - **Quản trị duy nhất mất thiết bị MFA và mã khôi phục** thì chưa có cách khôi phục trong ứng dụng hay bằng lệnh. Nên có ít nhất hai quản trị.
 - **Nhật ký đăng nhập không có IP, thiết bị hay định danh đã gõ** (PA-05): không lưu thêm dữ liệu cá nhân, đổi lại không biết đăng nhập sai đến từ đâu và không thấy dò tài khoản không tồn tại. Chưa có thời hạn lưu, bảng chỉ tăng; cần chốt khi rà soát lưu giữ dữ liệu. Nhật ký trong schema tổ chức (điểm danh, học phí) không hiện ở màn quản trị.
-- **Số điện thoại/email của chủ do quản trị gõ và không được xác minh** (PA-03): gõ nhầm sang một tài khoản có sẵn thì người đó thành chủ tổ chức mới. Màn chi tiết hiện tên chủ để kiểm tra trước khi gửi link.
+- **Số điện thoại/email của chủ do quản trị gõ và không được xác minh** (PA-03): gõ nhầm sang một tài khoản có sẵn thì hệ thống dừng lại, nêu tên người đó và đòi xác nhận (`ACCOUNT_EXISTS`); xác nhận nhầm thì người đó vẫn thành chủ. Gõ nhầm sang một số chưa ai dùng thì không phát hiện được.
 - **Tài khoản quản trị platform không khôi phục được bằng link**; quên mật khẩu thì chưa có đường khôi phục trong ứng dụng.
 - **Chưa xác minh số điện thoại/email** (không có OTP/email): chưa mở đăng ký công khai; tài khoản do nhân viên tạo.
 - **Phụ huynh:** mật khẩu khởi tạo do nhân viên trao tay (Q11 chưa quyết định luồng mời/OTP).
@@ -42,6 +42,8 @@
 - **Thông báo là văn bản tự do** gửi tới nhiều trung tâm: gửi nhầm phạm vi thì chỉ gỡ được, người đã đọc vẫn đã đọc. Hiển thị dạng chữ thuần, không nhận HTML.
 - **Dữ liệu lỗi kỹ thuật có thể lọt thông tin cá nhân** dù đã che theo mẫu (ADR-024). Chỉ quyền `platform.diagnostics.manage` xem được; đọc lại trước khi dán Error Report ra ngoài.
 
+- **Trang đăng ký công khai** (`/auth/registration-requests`) là endpoint ghi không cần đăng nhập. Bù: CSRF, giới hạn theo IP chung với đăng nhập, tối đa 200 đăng ký đang chờ, không tạo tài khoản khi chưa duyệt, trả lời không phân biệt số đã đăng ký. Chưa có CAPTCHA hay OTP: kẻ phá đổi IP có thể làm đầy 200 chỗ và chặn người đăng ký thật; số điện thoại chưa được xác minh nên phải gọi trước khi duyệt.
+- **Quản trị platform thêm được nhân sự cho một trung tâm** (cùng quyền `platform.owner.manage`): tự thêm mình vào là đọc được dữ liệu học viên. Bù: nhập lại mật khẩu, audit; trung tâm chưa được thông báo.
 - **Hai quyền platform mạnh khi tích cho nhân viên** (ADR-028): `platform.owner.manage` thêm được một chủ trung tâm rồi qua đó đọc dữ liệu học viên; `platform.user.recover` chiếm được tài khoản không phải nhân viên ClassOS. Bảng quyền ghi rõ hậu quả cạnh hai ô này; chỉ tích cho người thật sự cần.
 - **Chủ trung tâm tích được quyền rộng cho vai khác** (ví dụ Kế toán xem phụ huynh): trách nhiệm thuộc trung tâm, thay đổi có audit.
 

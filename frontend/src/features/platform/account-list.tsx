@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { useGuardedUser } from "@/components/current-user-context";
@@ -8,10 +7,12 @@ import { ErrorNotice } from "@/components/error-notice";
 import { Dialog } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { DrawerLink, rowOpen } from "@/components/ui/layers";
 import { PageHeader } from "@/components/ui/page-header";
+import { Pager } from "@/components/ui/pager";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
 import { useToast } from "@/components/ui/toast";
@@ -21,14 +22,15 @@ import type { PageResponse } from "@/types/api";
 import { PLATFORM_ACCESS_MANAGE, PLATFORM_USER_MANAGE, PLATFORM_USER_READ } from "@/types/auth";
 import type { ReasonCode } from "@/types/tenant";
 
+import { AccountDetailView } from "./account-detail-view";
 import { NewAccountForm } from "./new-account-form";
 import { usePlatformPermission } from "./platform-access";
 import { ReasonConfirm } from "./reason-confirm";
 
 const ROW_ACTIONS = {
-  disable: { label: "Khóa", effect: "Người này bị đăng xuất ngay và không đăng nhập được cho tới khi mở lại." },
-  enable: { label: "Mở khóa", effect: "Người này đăng nhập lại được bằng mật khẩu cũ." },
-  "revoke-sessions": { label: "Đăng xuất", effect: "Mọi phiên đang mở bị thu hồi. Mật khẩu không đổi." },
+  disable: { label: "Khóa", icon: "lock", effect: "Người này bị đăng xuất ngay và không đăng nhập được cho tới khi mở lại." },
+  enable: { label: "Mở khóa", icon: "unlock", effect: "Người này đăng nhập lại được bằng mật khẩu cũ." },
+  "revoke-sessions": { label: "Đăng xuất", icon: "logout", effect: "Mọi phiên đang mở bị thu hồi. Mật khẩu không đổi." },
 } as const;
 
 const ACCOUNT_REASONS: { value: ReasonCode; label: string }[] = [
@@ -45,6 +47,7 @@ export function AccountList() {
   const notify = useToast();
   const [creating, setCreating] = useState<"user" | "admin">();
   const [acting, setActing] = useState<{ account: AccountListItem; action: keyof typeof ROW_ACTIONS }>();
+  const [viewing, setViewing] = useState<AccountListItem>();
   const [status, setStatus] = useState<AccountStatus | "">("");
   const [draft, setDraft] = useState("");
   const [query, setQuery] = useState("");
@@ -81,8 +84,8 @@ export function AccountList() {
         meta={result ? `${result.totalItems} tài khoản` : undefined}
         actions={(
           <div className="flex gap-2">
-            {canAct ? <Button size="sm" onClick={() => setCreating("user")}>Tạo tài khoản</Button> : null}
-            {canAccess ? <Button size="sm" variant="secondary" onClick={() => setCreating("admin")}>Thêm quản trị</Button> : null}
+            {canAct ? <Button size="sm" icon="plus" onClick={() => setCreating("user")}>Tạo tài khoản</Button> : null}
+            {canAccess ? <Button size="sm" variant="secondary" icon="shield" onClick={() => setCreating("admin")}>Thêm quản trị</Button> : null}
           </div>
         )}
       />
@@ -105,7 +108,7 @@ export function AccountList() {
           <label htmlFor="account-query" className="block text-sm font-semibold">Tìm tài khoản</label>
           <div className="mt-1 flex gap-2">
             <Input id="account-query" type="search" maxLength={100} placeholder="Tên, email, số điện thoại" value={draft} onChange={(event) => setDraft(event.target.value)} />
-            <Button type="submit" variant="secondary">Tìm</Button>
+            <IconButton type="submit" icon="search" label="Tìm" variant="secondary" size="md" />
           </div>
         </form>
         <div>
@@ -117,6 +120,12 @@ export function AccountList() {
           </select>
         </div>
       </Card>
+
+      {viewing ? (
+        <Dialog size="wide" title={viewing.displayName} fullHref={`/platform/accounts/${viewing.id}`} onClose={() => { setViewing(undefined); void load(); }}>
+          <AccountDetailView id={viewing.id} />
+        </Dialog>
+      ) : null}
 
       {acting ? (
         <ReasonConfirm
@@ -136,12 +145,12 @@ export function AccountList() {
       ) : null}
 
       <div className="mt-5" aria-live="polite">
-        {isLoading ? <Spinner label="Đang tải danh sách tài khoản" /> : null}
+        {isLoading && !result ? <Spinner label="Đang tải danh sách tài khoản" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
         {!isLoading && !error && result?.items.length === 0 ? <Alert>Không có tài khoản nào phù hợp.</Alert> : null}
       </div>
 
-      {!isLoading && !error && result?.items.length ? (
+      {!error && result?.items.length ? (
         <>
           <div className="ui-table-wrap mt-3">
             <table className="ui-table">
@@ -150,9 +159,9 @@ export function AccountList() {
               </thead>
               <tbody>
                 {result.items.map((account) => (
-                  <tr key={account.id}>
+                  <tr key={account.id} className="ui-row-open" onClick={rowOpen(() => setViewing(account))}>
                     <td>
-                      <Link className="ui-link font-semibold" href={`/platform/accounts/${account.id}`}>{account.displayName}</Link>
+                      <DrawerLink className="ui-link font-semibold" href={`/platform/accounts/${account.id}`} onOpen={() => setViewing(account)}>{account.displayName}</DrawerLink>
                       <span className="block break-all text-muted">{[account.email, account.phone].filter(Boolean).join(" · ")}</span>
                     </td>
                     <td>
@@ -165,7 +174,7 @@ export function AccountList() {
                       {account.id === currentUser?.id ? <span className="text-sm text-muted">Bạn</span> : !canAct || (account.hasPlatformRole && !canAccess) ? null : (
                         <div className="flex flex-wrap gap-1">
                           {(account.status === "ACTIVE" ? ["disable", "revoke-sessions"] as const : ["enable"] as const).map((action) => (
-                            <Button key={action} variant="ghost" size="sm" onClick={() => setActing({ account, action })}>{ROW_ACTIONS[action].label}</Button>
+                            <IconButton key={action} icon={ROW_ACTIONS[action].icon} label={ROW_ACTIONS[action].label} onClick={() => setActing({ account, action })} />
                           ))}
                         </div>
                       )}
@@ -175,11 +184,7 @@ export function AccountList() {
               </tbody>
             </table>
           </div>
-          <div className="mt-5 flex items-center justify-between">
-            <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-            <span className="text-sm text-muted">Trang {result.page + 1} · {result.totalItems} tài khoản</span>
-            <Button variant="secondary" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
-          </div>
+          <Pager page={page} size={result.size} total={result.totalItems} unit="tài khoản" onPage={setPage} />
         </>
       ) : null}
     </div>

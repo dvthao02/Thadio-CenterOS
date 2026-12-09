@@ -36,6 +36,12 @@ public class CareController {
 		return service.usage(id);
 	}
 
+	@GetMapping("/customer-health")
+	@RequirePlatformPermission(Permission.PLATFORM_TENANT_READ)
+	public CareResponses.Customers customers() {
+		return service.customers();
+	}
+
 	@GetMapping("/tenants/{id}/care-notes")
 	@RequirePlatformPermission(Permission.PLATFORM_SUPPORT_READ)
 	public List<CareResponses.Note> notes(@PathVariable("id") UUID id) {

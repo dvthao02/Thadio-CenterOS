@@ -253,6 +253,8 @@ Reviewer đọc mã (không chạy test) và nêu 5 phát hiện; kết luận c
 - **Lý do:** cần biết trung tâm nào sắp chạm hạn mức hoặc bỏ không mà vẫn giữ AGENTS §5.1: quản trị không đọc hồ sơ học viên.
 - **Đánh đổi:** đây là lần đầu một yêu cầu của platform mở transaction tenant. Thêm chỉ số mới phải giữ nguyên tắc chỉ trả số tổng. "Đăng nhập gần nhất" tính theo người, không phân biệt họ vào trung tâm nào.
 
+**Bổ sung (2026-12-08, PO duyệt):** `TenantUsage` trả thêm bốn số đếm cho màn Sức khỏe khách hàng (học viên, lớp, buổi đã điểm danh, hóa đơn phát hành); vẫn không có mapper tenant nào trong vùng `platform`. Admin cũng thêm được nhân sự cho trung tâm (không chỉ chủ), cùng điều kiện và rủi ro như ADR-025; admin không đăng nhập thay người của trung tâm.
+
 ## ADR-027 — Danh mục gói, thông báo và xuất dữ liệu trên Admin Portal (2026-12-08)
 
 - Trạng thái: Product Owner duyệt "đợt 2"; các chi tiết dưới đây do trợ lý chọn trong phạm vi đó.

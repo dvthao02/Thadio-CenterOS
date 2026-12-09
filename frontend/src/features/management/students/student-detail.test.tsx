@@ -30,7 +30,7 @@ describe("StudentDetail", () => {
 
     expect(await screen.findByRole("heading", { name: "Nam" })).toBeInTheDocument();
     expect(mocks.guardians).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Họ và tên")).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Sửa hồ sơ" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Lưu trữ" })).not.toBeInTheDocument();
   });
 
@@ -41,7 +41,8 @@ describe("StudentDetail", () => {
     mocks.link.mockRejectedValueOnce(new Error("mất mạng")).mockResolvedValue({});
     render(<StudentDetail studentId="st1" />);
 
-    await user.type(await screen.findByLabelText("Họ tên phụ huynh mới"), "Trần Thị Lan");
+    await user.click(await screen.findByRole("button", { name: "Thêm người giám hộ mới" }));
+    await user.type(screen.getByLabelText("Họ tên phụ huynh mới"), "Trần Thị Lan");
     await user.type(screen.getByLabelText("Số điện thoại phụ huynh mới"), "0912345678");
     await user.click(screen.getByRole("button", { name: "Thêm và liên kết" }));
     await user.click(screen.getByRole("button", { name: "Thêm và liên kết" }));

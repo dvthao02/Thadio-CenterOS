@@ -45,6 +45,7 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   CSV_TOO_LARGE: "Tệp CSV vượt quá giới hạn 1 MB.",
   CSV_READ_FAILED: "Không thể đọc tệp đã chọn. Hãy chọn lại tệp CSV UTF-8.",
   RESOURCE_CONFLICT: "Dữ liệu đã thay đổi. Hãy tải lại và thử lại.",
+  ACCOUNT_EXISTS: "Email hoặc số điện thoại này đã có tài khoản.",
   NOTHING_TO_BILL: "Không có khoản học phí nào để lập hóa đơn.",
   PAYMENT_EXCEEDS_OUTSTANDING: "Số tiền thu vượt quá số còn phải thu.",
   IDEMPOTENCY_KEY_REUSED: "Yêu cầu thu tiền đã được dùng cho nội dung khác. Hãy tạo khoản thu mới.",
@@ -55,7 +56,7 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
 
 /** Các mã mà máy chủ viết lý do cụ thể (tiếng Việt) vào detail; câu chung ở trên chỉ dùng khi không có. */
 const SERVER_DETAIL_CODES = new Set([
-  "VALIDATION_FAILED", "RESOURCE_CONFLICT", "NOTHING_TO_BILL", "PAYMENT_EXCEEDS_OUTSTANDING", "PLAN_LIMIT_REACHED", "LAST_OWNER_REQUIRED", "PASSWORD_LINK_INVALID",
+  "VALIDATION_FAILED", "RESOURCE_CONFLICT", "ACCOUNT_EXISTS", "NOTHING_TO_BILL", "PAYMENT_EXCEEDS_OUTSTANDING", "PLAN_LIMIT_REACHED", "LAST_OWNER_REQUIRED", "PASSWORD_LINK_INVALID",
 ]);
 
 export function getFriendlyErrorMessage(error: unknown): string {

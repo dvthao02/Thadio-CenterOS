@@ -37,6 +37,7 @@ const view = () => render(<ToastProvider><TenantDetailView id="t-1" /></ToastPro
 
 describe("Hồ sơ trung tâm", () => {
   it("tổng quan báo mức dùng sắp chạm hạn mức; chuyển tab giữ trên đường dẫn", async () => {
+    window.history.replaceState({}, "", "/platform/tenants/t-1");
     const user = userEvent.setup();
     view();
 
@@ -47,6 +48,7 @@ describe("Hồ sơ trung tâm", () => {
     await user.click(screen.getByRole("tab", { name: "Chăm sóc" }));
     expect(screen.getByRole("tab", { name: "Chăm sóc" })).toHaveAttribute("aria-selected", "true");
     expect(window.location.search).toBe("?tab=care");
+    await user.click(screen.getByRole("button", { name: "Thêm ghi chú" }));
     await user.type(screen.getByLabelText("Ghi chú"), "Gọi hỏi thăm");
     mocks.addCareNote.mockResolvedValue({});
     await user.click(screen.getByRole("button", { name: "Lưu ghi chú" }));

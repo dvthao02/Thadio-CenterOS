@@ -100,7 +100,7 @@ function TrialForm({ settings, plans, onSaved }: { settings: PlatformSettings; p
           </div>
         </div>
         {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
-        <div className="mt-3"><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu cài đặt"}</Button></div>
+        <div className="mt-3"><Button type="submit" icon="save" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu cài đặt"}</Button></div>
       </form>
     </Card>
   );
@@ -150,7 +150,7 @@ function BankForm({ settings, onSaved }: { settings: PlatformSettings; onSaved: 
           </div>
         </div>
         {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
-        <div className="mt-3"><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu tài khoản"}</Button></div>
+        <div className="mt-3"><Button type="submit" icon="save" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu tài khoản"}</Button></div>
       </form>
     </Card>
   );

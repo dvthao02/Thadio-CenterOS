@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { passwordLinkUrl } from "@/lib/portal";
 import { formatDateTime } from "@/lib/utils";
@@ -26,7 +26,7 @@ export function OneTimeLink({ link, name }: { link: PasswordLink; name: string }
     <div className="mt-2">
       <div className="flex gap-2">
         <Input aria-label={`Link đặt mật khẩu của ${name}`} readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
-        <Button variant="secondary" onClick={() => void copy()}>Chép</Button>
+        <IconButton icon="copy" label="Chép" variant="secondary" size="md" onClick={() => void copy()} />
       </div>
       <p className="mt-1 text-xs text-muted">Dùng một lần, hết hạn {formatDateTime(link.expiresAt)}. Link chỉ hiện lần này; chỉ gửi cho đúng người.</p>
       {message ? <p className="mt-1 text-xs" role="status">{message}</p> : null}

@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Brand } from "./brand";
 import { useGuardedUser } from "./current-user-context";
 import { LogoutButton } from "./logout-button";
+import { IconLink } from "./ui/button";
 import { Icon, type IconName } from "./ui/icon";
 
 export interface PortalNavItem {
@@ -54,7 +55,7 @@ function AccountMenu({ roleLabel }: { roleLabel: string }) {
         <Icon name="chevron" />
       </summary>
       <div className="ui-account__menu">
-        <Link href="/account/security">Bảo mật tài khoản</Link>
+        <Link href="/account/security"><Icon name="shield" />Bảo mật tài khoản</Link>
         <LogoutButton />
       </div>
     </details>
@@ -99,10 +100,8 @@ export function PortalShell({
           <Brand compact inverse />
           <span className="text-sm font-semibold">{portalName}</span>
           <div className="flex items-center gap-1">
-            <Link href="/account/security" className="ui-button" aria-label="Bảo mật tài khoản">
-              Bảo mật
-            </Link>
-            <LogoutButton />
+            <IconLink icon="shield" label="Bảo mật tài khoản" href="/account/security" />
+            <LogoutButton iconOnly />
           </div>
         </header>
         <main className="ui-mobile__main">{children}</main>

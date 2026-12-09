@@ -57,6 +57,19 @@ export interface IdentityConfirmation {
   mfaCode?: string;
 }
 
+export interface TenantMember {
+  userId: string;
+  displayName: string;
+  email: string | null;
+  phone: string | null;
+  accountStatus: "ACTIVE" | "DISABLED";
+  roles: string[];
+  customRoles: string[];
+  lastSignInAt: string | null;
+  hasMfa: boolean;
+  otherTenants: number;
+}
+
 export interface PasswordLink {
   token: string;
   expiresAt: string;
@@ -151,6 +164,8 @@ export interface CreateTenantRequest {
   ownerIdentifier: string;
   /** Chỉ cần khi chủ chưa có tài khoản. */
   ownerDisplayName?: string;
+  /** Bắt buộc true khi định danh đã có tài khoản. */
+  useExistingAccount?: boolean;
 }
 
 export interface UpdateTenantRequest {

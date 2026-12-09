@@ -14,6 +14,7 @@ public enum ErrorCode {
 	METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, "Phương thức không được hỗ trợ"),
 	UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Kiểu dữ liệu không được hỗ trợ"),
 	RESOURCE_CONFLICT(HttpStatus.CONFLICT, "Dữ liệu xung đột với dữ liệu đã có"),
+	ACCOUNT_EXISTS(HttpStatus.CONFLICT, "Email hoặc số điện thoại đã có tài khoản"),
 	UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "Cần đăng nhập"),
 	// Một mã duy nhất cho mọi lý do đăng nhập thất bại (sai mật khẩu, không có tài khoản, đang bị khóa, bị vô hiệu)
 	// để không lộ tài khoản có tồn tại hay không.

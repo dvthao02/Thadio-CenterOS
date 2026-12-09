@@ -203,3 +203,29 @@ Chưa làm: ước tính tiền sắp thu (Tổng quan chỉ đếm trung tâm c
 - Thêm vai được ở cả hai tab; chưa có vai nào thì tab Nhân viên hiện nút "Tạo vai" thay cho nút "Thêm nhân viên".
 - Quy tắc và giới hạn: ADR-028.
 - Hạn chế: nhân viên mới làm mất link đặt mật khẩu thì phải gỡ vai, cấp link ở màn Tài khoản, rồi gán lại.
+
+## 14. Bốn chức năng vận hành khách hàng (2026-12-08, Product Owner duyệt)
+
+| Việc | Ở đâu | Nội dung |
+|---|---|---|
+| Tài khoản trong trung tâm | Hồ sơ trung tâm, tab Người dùng | Mọi tài khoản đăng nhập (nhân sự, phụ huynh): email/SĐT, vai, trạng thái, lần vào gần nhất. Cấp link mật khẩu, khóa/mở, đăng xuất, gỡ xác thực hai lớp tại chỗ. Thêm và gỡ nhân sự (Quản lý, Giáo viên, Kế toán), nhập lại mật khẩu. Không ai xem được mật khẩu; không có đăng nhập thay |
+| Sức khỏe khách hàng | Menu cùng tên | Mỗi trung tâm đang hoạt động: học viên, lớp, buổi đã điểm danh 30 ngày, hóa đơn phát hành 60 ngày, nhân sự đăng nhập gần nhất, liên hệ. Tình trạng theo thứ tự: không đọc được, chưa đăng nhập, chưa nhập lớp/học viên, bỏ dùng hơn 14 ngày, chưa điểm danh, chưa thu phí qua ClassOS, đang dùng tốt. Tối đa 200 trung tâm |
+| Thu gia hạn | Menu cùng tên | Gói sắp hoặc đã hết hạn, số dự kiến thu theo 1/3/6/12 tháng (giá niêm yết, chưa giảm giá), tin soạn sẵn, đánh dấu đã nhắc rồi sang trung tâm kế, ghi thu tại chỗ. Dấu đã nhắc gắn với kỳ hạn: gia hạn xong thì hết (platform `V026`) |
+| Đăng ký chờ duyệt | Trang công khai `/register` (link ở trang đăng nhập cổng trung tâm) và menu cùng tên | Trung tâm để lại tên, người liên hệ, số di động. Duyệt thì tạo trung tâm dùng thử và tài khoản chủ trong cùng một giao dịch; từ chối có mã lý do. Không gửi email hay tin nhắn (platform `V027`) |
+
+- Một số điện thoại hoặc email là một tài khoản. Gõ trúng tài khoản có sẵn khi tạo trung tâm, duyệt đăng ký, thêm chủ hoặc nhân sự thì phải tích "Dùng tài khoản này"; một người vẫn làm chủ nhiều trung tâm được (BR-002).
+- Ngưỡng 30/60/14 ngày do trợ lý chọn, sửa trong `CareService` và `CustomerStage`.
+- Endpoint công khai: CSRF, giới hạn theo IP chung với đăng nhập, tối đa 200 đăng ký đang chờ, một số điện thoại một đăng ký đang chờ, trả lời như nhau dù số đã đăng ký hay chưa.
+- Chưa làm: gửi tin tự động, xác minh số điện thoại (OTP), CAPTCHA, thời hạn xóa đăng ký đã xử lý.
+
+## 15. Giao diện nhiều lớp và nút biểu tượng (2026-12-09, Product Owner duyệt; cả ba cổng)
+
+| Việc | Nội dung |
+|---|---|
+| Ngăn chồng lớp | Bấm một dòng thì chi tiết trượt ra trên danh sách; thêm, sửa, xác nhận mở thêm một lớp; Esc đóng lớp trên cùng. Ctrl hoặc ⌘ bấm vào tên vẫn mở trang riêng, trong ngăn có nút "Mở trang riêng" |
+| Nút | Thao tác phụ (sửa, xóa, gỡ, khóa, tải, chép, nhắc phí) là biểu tượng, rê chuột hiện tên. Nút chính giữ chữ kèm biểu tượng |
+| Hộp hỏi lại | Thay hết hộp `confirm`/`prompt` của trình duyệt |
+| Bỏ | "Xem nhanh" trung tâm (§10, §11): bấm dòng mở thẳng hồ sơ đầy đủ trong ngăn |
+| Đổi luồng | Duyệt đăng ký mở ngăn trung tâm vừa tạo thay vì chuyển trang. "Thu tiền" mở ngăn tại chỗ. Cổng phụ huynh: bấm tên con mở ngăn có tab Lịch học, Chuyên cần, Hóa đơn, Thanh toán |
+
+Điểm danh và nhập CSV vẫn là trang riêng (nhiều bước, đóng nhầm sẽ mất dữ liệu đang nhập).

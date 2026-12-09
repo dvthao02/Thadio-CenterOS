@@ -40,7 +40,7 @@ public class TenantOwnerController {
 			@AuthenticationPrincipal AuthenticatedUser principal) {
 		authService.confirmIdentity(principal, request.confirmation().password(), request.confirmation().mfaCode());
 		return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
-				.body(service.add(id, request.identifier(), request.displayName(), principal.userId()));
+				.body(service.add(id, request.identifier(), request.displayName(), request.useExistingAccount(), principal.userId()));
 	}
 
 	@PostMapping("/{userId}/remove")

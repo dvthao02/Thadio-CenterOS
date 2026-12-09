@@ -53,6 +53,20 @@
 		SELECT count(*) FROM platform.memberships m WHERE m.tenant_id = #{tenantId} AND m.status = 'ACTIVE'
 	</select>
 
+	<!-- Chỉ tính đăng nhập của nhân sự: phụ huynh vào xem không nói lên trung tâm có đang dùng hay không. -->
+	<select id="activeCustomers" resultType="com.classos.platform.care.CustomerRow">
+		SELECT t.id AS tenant_id, t.name, t.created_at, t.contact_name, t.contact_phone,
+		       (SELECT max(s.created_at) FROM platform.sessions s
+		        JOIN platform.memberships m ON m.user_id = s.user_id AND m.status = 'ACTIVE'
+		        WHERE m.tenant_id = t.id
+		          AND (EXISTS (SELECT 1 FROM platform.membership_roles r WHERE r.membership_id = m.id AND r.role_code &lt;&gt; 'GUARDIAN')
+		               OR EXISTS (SELECT 1 FROM platform.membership_tenant_roles c WHERE c.membership_id = m.id))) AS last_staff_sign_in_at
+		FROM platform.tenants t
+		WHERE t.status = 'ACTIVE'
+		ORDER BY t.created_at DESC, t.id
+		LIMIT #{limit}
+	</select>
+
 	<select id="lastMemberSignIn" resultType="java.time.OffsetDateTime">
 		SELECT max(s.created_at) FROM platform.sessions s
 		JOIN platform.memberships m ON m.user_id = s.user_id AND m.status = 'ACTIVE'

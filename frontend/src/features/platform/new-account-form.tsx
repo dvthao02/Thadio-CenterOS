@@ -67,7 +67,7 @@ export function NewAccountForm({ isAdmin, onDone }: { isAdmin: boolean; onDone: 
       </div>
       {isAdmin ? <IdentityFields id="new-admin" value={confirmation} onChange={setConfirmation} disabled={isSubmitting} /> : null}
       {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
-      <div className="mt-3"><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : isAdmin ? "Cấp quyền quản trị" : "Tạo tài khoản"}</Button></div>
+      <div className="mt-3"><Button type="submit" icon="done" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : isAdmin ? "Cấp quyền quản trị" : "Tạo tài khoản"}</Button></div>
     </form>
   );
 }

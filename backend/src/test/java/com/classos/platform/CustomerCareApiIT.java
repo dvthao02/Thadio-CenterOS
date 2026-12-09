@@ -107,6 +107,29 @@ class CustomerCareApiIT extends AbstractTenantIT {
 		assertThat(admin.get(url).<Object>json("$.activeStudents")).isNull();
 	}
 
+	@Test
+	@DisplayName("Sức khỏe khách hàng xếp tình trạng từ con số; không lộ hồ sơ, không tính trung tâm đã khóa")
+	void shouldRankCustomers() throws Exception {
+		ProvisionedTenant b = provisionTenant("to-chuc-b", "chu.b@example.com");
+		String url = "/api/v1/platform/customer-health";
+		TestHttpClient owner = loggedIn("chu.a@example.com");
+		assertThat(owner.post("/api/v1/tenants/" + a.id() + "/students", "{\"fullName\":\"Học viên 1\"}").status()).isEqualTo(201);
+
+		Response health = admin.get(url);
+		assertThat(health.status()).as(health.body()).isEqualTo(200);
+		assertThat(health.<List<String>>json("$.items[*].stage")).containsExactly("NOT_SIGNED_IN", "NO_DATA");
+		assertThat(health.<List<String>>json("$.items[*].tenantId")).containsExactly(b.id().toString(), a.id().toString());
+		assertThat(health.<Integer>json("$.items[1].activeStudents")).isEqualTo(1);
+		assertThat(health.<Integer>json("$.items[1].issuedInvoices")).isZero();
+		assertThat(health.<Boolean>json("$.isTruncated")).isFalse();
+		assertThat(health.body()).doesNotContain("Học viên");
+
+		assertThat(admin.post("/api/v1/platform/tenants/" + b.id() + "/suspend", "{\"reason\":\"OTHER\"}").status()).isEqualTo(200);
+		assertThat(admin.get(url).<List<String>>json("$.items[*].tenantId")).containsExactly(a.id().toString());
+		assertThat(owner.get(url).status()).isEqualTo(403);
+		assertThat(new TestHttpClient(port).get(url).status()).isEqualTo(401);
+	}
+
 	private TestHttpClient loggedIn(String email) throws Exception {
 		TestHttpClient client = new TestHttpClient(port);
 		client.get("/api/v1/auth/csrf");

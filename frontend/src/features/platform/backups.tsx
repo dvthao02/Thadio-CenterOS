@@ -6,6 +6,7 @@ import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Pager } from "@/components/ui/pager";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
@@ -87,7 +88,7 @@ export function Backups() {
       <PageHeader
         title="Backup"
         meta={result?.lastSuccessAt ? `Thành công gần nhất ${formatDateTime(result.lastSuccessAt)}` : undefined}
-        actions={canRequest && <Button size="sm" disabled={isSubmitting || isOpen || !result} onClick={() => void backUp()}>{isSubmitting ? "Đang gửi…" : "Sao lưu ngay"}</Button>}
+        actions={canRequest && <Button size="sm" icon="database" disabled={isSubmitting || isOpen || !result} onClick={() => void backUp()}>{isSubmitting ? "Đang gửi…" : "Sao lưu ngay"}</Button>}
       />
 
       <Alert>
@@ -126,11 +127,7 @@ export function Backups() {
               </tbody>
             </table>
           </div>
-          <div className="mt-5 flex items-center justify-between">
-            <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-            <span className="text-sm text-muted">Trang {result.page + 1} · {result.totalItems} lần</span>
-            <Button variant="secondary" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
-          </div>
+          <Pager page={page} size={result.size} total={result.totalItems} unit="lần" onPage={setPage} />
         </>
       ) : null}
     </div>

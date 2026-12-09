@@ -4,7 +4,7 @@ import { type ChangeEvent, type FormEvent, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -88,14 +88,14 @@ export function StudentImport() {
   const result = committed ?? preview;
   return (
     <div>
-      <PageHeader back={{ href: "/manage/students", label: "Danh sách học viên" }} title="Nhập học viên từ CSV" meta="Luôn xem trước từng dòng trước khi ghi dữ liệu" actions={<Button variant="secondary" onClick={() => void downloadTemplate()} disabled={isDownloading}>{isDownloading ? "Đang tải…" : "Tải tệp mẫu"}</Button>} />
+      <PageHeader back={{ href: "/manage/students", label: "Danh sách học viên" }} title="Nhập học viên từ CSV" meta="Luôn xem trước từng dòng trước khi ghi dữ liệu" actions={<IconButton icon="download" label={isDownloading ? "Đang tải…" : "Tải tệp mẫu"} variant="secondary" onClick={() => void downloadTemplate()} disabled={isDownloading} />} />
 
       <Card className="p-4">
         <form className="space-y-4" onSubmit={showPreview}>
           <div><label className="mb-2 block text-sm font-semibold" htmlFor="student-csv">Tệp CSV UTF-8</label><input id="student-csv" type="file" accept=".csv,text/csv" className="block w-full" onChange={(event) => void chooseFile(event)} disabled={isReading || isPreviewing || isCommitting} /><p className="mt-2 text-xs text-muted">Tối đa 1 MB và 2.000 dòng. Không dùng tệp .xlsx.</p></div>
           {fileName ? <Alert>Đã chọn: <strong>{fileName}</strong>. Nội dung tệp sẽ được gửi trực tiếp dưới dạng <code>text/csv</code>, không phải multipart.</Alert> : null}
           {error ? isPlanLimitError(error) ? <PlanLimitNotice error={error} /> : <ErrorNotice error={error} /> : null}
-          <Button type="submit" disabled={!csv || isReading || isPreviewing || isCommitting}>{isReading ? "Đang đọc tệp…" : isPreviewing ? "Đang xem trước…" : "Xem trước dữ liệu"}</Button>
+          <Button type="submit" icon="eye" disabled={!csv || isReading || isPreviewing || isCommitting}>{isReading ? "Đang đọc tệp…" : isPreviewing ? "Đang xem trước…" : "Xem trước dữ liệu"}</Button>
         </form>
       </Card>
 
@@ -106,7 +106,7 @@ export function StudentImport() {
           <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="preview-heading">{committed ? "Kết quả nhập" : "Kết quả xem trước"}</h2><p className="mt-1 text-sm text-muted">{committed ? "Dữ liệu dưới đây đã được xử lý." : "Kiểm tra lỗi trước khi nhấn Nhập."}</p></div>{result.ignoredColumns.length ? <p className="text-sm text-warning">Cột bị bỏ qua: {result.ignoredColumns.join(", ")}</p> : null}</div>
           <div className="mt-4"><ImportSummary result={result} /></div>
           <div className="ui-table-wrap mt-3"><table className="ui-table"><thead><tr><th>Dòng</th><th>Trạng thái</th><th>Học viên</th><th>Người giám hộ</th><th>Lớp</th><th>Lý do/Ghi chú</th></tr></thead><tbody>{result.rows.map((row) => <tr key={row.row}><td className="font-mono">{row.row}</td><td><Badge tone={STATUS_TONES[row.status]}>{STATUS_LABELS[row.status]}</Badge></td><td className="font-semibold">{row.fullName || "—"}</td><td>{row.guardian === "NEW" ? "Tạo mới" : row.guardian === "EXISTING" ? "Dùng hồ sơ có sẵn" : "—"}</td><td>{row.className || "—"}</td><td>{row.messages.length ? <ul className="list-disc space-y-1 pl-4">{row.messages.map((message, index) => <li key={`${row.row}-${index}`}>{message}</li>)}</ul> : "—"}</td></tr>)}</tbody></table></div>
-          {!committed ? <Card className="mt-3 p-4">{preview?.errorRows ? <><Alert tone="danger"><strong>Có {preview.errorRows} dòng lỗi.</strong> Mặc định hệ thống sẽ không nhập bất kỳ dòng nào.</Alert><label className="mt-4 flex items-start gap-3 rounded-control border border-warning-line bg-warning-soft p-4 text-sm"><input className="mt-1" type="checkbox" checked={skipInvalid} onChange={(event) => setSkipInvalid(event.target.checked)} /><span><strong>Bỏ qua dòng lỗi và nhập các dòng hợp lệ</strong><span className="mt-1 block text-warning">Các dòng ERROR sẽ không được tạo. Hãy kiểm tra kỹ trước khi tiếp tục.</span></span></label></> : <Alert tone="success">Không có dòng lỗi. Các dòng trùng sẽ tự động được bỏ qua.</Alert>}<Button className="mt-4" onClick={() => void commit()} disabled={isCommitting || Boolean(preview?.errorRows && !skipInvalid)}>{isCommitting ? "Đang nhập…" : "Nhập học viên"}</Button></Card> : null}
+          {!committed ? <Card className="mt-3 p-4">{preview?.errorRows ? <><Alert tone="danger"><strong>Có {preview.errorRows} dòng lỗi.</strong> Mặc định hệ thống sẽ không nhập bất kỳ dòng nào.</Alert><label className="mt-4 flex items-start gap-3 rounded-control border border-warning-line bg-warning-soft p-4 text-sm"><input className="mt-1" type="checkbox" checked={skipInvalid} onChange={(event) => setSkipInvalid(event.target.checked)} /><span><strong>Bỏ qua dòng lỗi và nhập các dòng hợp lệ</strong><span className="mt-1 block text-warning">Các dòng ERROR sẽ không được tạo. Hãy kiểm tra kỹ trước khi tiếp tục.</span></span></label></> : <Alert tone="success">Không có dòng lỗi. Các dòng trùng sẽ tự động được bỏ qua.</Alert>}<Button className="mt-4" icon="upload" onClick={() => void commit()} disabled={isCommitting || Boolean(preview?.errorRows && !skipInvalid)}>{isCommitting ? "Đang nhập…" : "Nhập học viên"}</Button></Card> : null}
         </section>
       ) : null}
     </div>

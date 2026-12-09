@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Chỉ dùng #{...}. Không bao giờ chọn mật khẩu, token_hash hay bí mật MFA. -->
+<mapper namespace="com.classos.platform.tenant.TenantMemberMapper">
+
+	<!-- Nhân sự là người có ít nhất một vai không phải phụ huynh (vai có sẵn hoặc vai riêng); còn lại là phụ huynh. -->
+	<sql id="isStaff">
+		(EXISTS (SELECT 1 FROM platform.membership_roles r WHERE r.membership_id = m.id AND r.role_code &lt;&gt; 'GUARDIAN')
+		 OR EXISTS (SELECT 1 FROM platform.membership_tenant_roles c WHERE c.membership_id = m.id))
+	</sql>
+
+	<sql id="filter">
+		FROM platform.memberships m
+		JOIN platform.users u ON u.id = m.user_id
+		WHERE m.tenant_id = #{tenantId} AND m.status = 'ACTIVE'
+		<choose>
+			<when test="guardians">AND NOT <include refid="isStaff"/></when>
+			<otherwise>AND <include refid="isStaff"/></otherwise>
+		</choose>
+		<if test="text != null">
+			AND (u.display_name ILIKE #{text} OR u.email ILIKE #{text}
+			     <if test="digits != null">OR u.phone_e164 LIKE #{digits}</if>)
+		</if>
+	</sql>
+
+	<select id="search" resultType="com.classos.platform.tenant.TenantMemberRow">
+		SELECT u.id AS user_id, u.display_name, u.email, u.phone_e164 AS phone, u.status AS account_status,
+		       (SELECT string_agg(r.role_code, chr(10) ORDER BY r.role_code) FROM platform.membership_roles r WHERE r.membership_id = m.id) AS roles,
+		       (SELECT string_agg(t.name, chr(10) ORDER BY t.name)
+		        FROM platform.membership_tenant_roles c JOIN platform.tenant_roles t ON t.id = c.tenant_role_id
+		        WHERE c.membership_id = m.id) AS custom_roles,
+		       (SELECT max(s.created_at) FROM platform.sessions s WHERE s.user_id = u.id) AS last_sign_in_at,
+		       EXISTS (SELECT 1 FROM platform.user_mfa f WHERE f.user_id = u.id AND f.confirmed_at IS NOT NULL) AS has_mfa,
+		       (SELECT count(*) FROM platform.memberships o WHERE o.user_id = u.id AND o.status = 'ACTIVE' AND o.id &lt;&gt; m.id) AS other_tenants
+		<include refid="filter"/>
+		ORDER BY u.display_name, u.id
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*)
+		<include refid="filter"/>
+	</select>
+
+</mapper>

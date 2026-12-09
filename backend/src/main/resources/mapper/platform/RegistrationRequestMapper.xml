@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.classos.platform.tenant.RegistrationRequestMapper">
+
+	<insert id="insertIfNotPending">
+		INSERT INTO platform.registration_requests (center_name, contact_name, phone, email, note)
+		VALUES (#{centerName}, #{contactName}, #{phone}, #{email,jdbcType=VARCHAR}, #{note,jdbcType=VARCHAR})
+		ON CONFLICT (phone) WHERE status = 'PENDING' DO NOTHING
+	</insert>
+
+	<sql id="columns">
+		r.id, r.center_name, r.contact_name, r.phone, r.email, r.note, r.status, r.reason, r.tenant_id, r.created_at, r.decided_at,
+		u.display_name AS decided_by_name,
+		(SELECT x.display_name FROM platform.users x
+		 WHERE x.phone_e164 = r.phone OR x.email = r.email
+		 ORDER BY x.phone_e164 = r.phone DESC NULLS LAST LIMIT 1) AS existing_account_name
+	</sql>
+
+	<!-- Đang chờ thì ai gửi trước xử lý trước; đã xử lý thì mới nhất trước. -->
+	<select id="list" resultType="com.classos.platform.tenant.RegistrationRequestRow">
+		SELECT <include refid="columns"/>
+		FROM platform.registration_requests r LEFT JOIN platform.users u ON u.id = r.decided_by
+		WHERE r.status = #{status}
+		<choose>
+			<when test="status == 'PENDING'">ORDER BY r.created_at, r.id</when>
+			<otherwise>ORDER BY r.decided_at DESC, r.id DESC</otherwise>
+		</choose>
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
+
+	<select id="count" resultType="long">
+		SELECT count(*) FROM platform.registration_requests WHERE status = #{status}
+	</select>
+
+	<select id="find" resultType="com.classos.platform.tenant.RegistrationRequestRow">
+		SELECT <include refid="columns"/>
+		FROM platform.registration_requests r LEFT JOIN platform.users u ON u.id = r.decided_by
+		WHERE r.id = #{id}
+	</select>
+
+	<update id="approve">
+		UPDATE platform.registration_requests
+		SET status = 'APPROVED', tenant_id = #{tenantId}, decided_by = #{decidedBy}, decided_at = now()
+		WHERE id = #{id} AND status = 'PENDING'
+	</update>
+
+	<update id="reject">
+		UPDATE platform.registration_requests
+		SET status = 'REJECTED', reason = #{reason}, decided_by = #{decidedBy}, decided_at = now()
+		WHERE id = #{id} AND status = 'PENDING'
+	</update>
+
+</mapper>

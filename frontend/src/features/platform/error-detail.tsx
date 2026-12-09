@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
@@ -72,11 +72,11 @@ export function ErrorDetail({ id }: { id: string }) {
   const { item } = detail;
   return (
     <div>
-      <Link className="ui-link text-sm" href="/platform/errors">Quay lại danh sách lỗi</Link>
       <PageHeader
+        back={{ href: "/platform/errors", label: "Quay lại danh sách lỗi" }}
         title={item.errorType.split(".").pop() ?? item.errorType}
         meta={`${ERROR_SOURCE[item.source]} · ${item.occurrences} lần`}
-        actions={<Button size="sm" onClick={() => void copy(detail)}>{copied ? "Đã chép" : "Sao chép báo cáo lỗi"}</Button>}
+        actions={<Button size="sm" icon={copied ? "done" : "copy"} onClick={() => void copy(detail)}>{copied ? "Đã chép" : "Sao chép báo cáo lỗi"}</Button>}
       />
       {error ? <ErrorNotice error={error} /> : null}
       {report ? (
@@ -91,9 +91,9 @@ export function ErrorDetail({ id }: { id: string }) {
           <Badge tone={ERROR_STATUS[item.status].tone}>{ERROR_STATUS[item.status].label}</Badge>
           {item.severity === "FATAL" ? <Badge tone="danger">FATAL</Badge> : null}
           {(["RESOLVED", "IGNORED", "OPEN"] as ErrorStatus[]).filter((status) => canTriage && status !== item.status).map((status) => (
-            <Button key={status} size="sm" variant="secondary" disabled={isSaving} onClick={() => void setStatus(status)}>
-              {status === "RESOLVED" ? "Đánh dấu đã sửa" : status === "IGNORED" ? "Bỏ qua lỗi này" : "Mở lại"}
-            </Button>
+            <IconButton key={status} variant="secondary" disabled={isSaving} onClick={() => void setStatus(status)}
+              icon={status === "RESOLVED" ? "done" : status === "IGNORED" ? "ban" : "refresh"}
+              label={status === "RESOLVED" ? "Đánh dấu đã sửa" : status === "IGNORED" ? "Bỏ qua lỗi này" : "Mở lại"} />
           ))}
         </div>
         {detail.statusChangedAt ? <p className="mt-2 text-sm text-muted">Đổi trạng thái {formatDateTime(detail.statusChangedAt)}{detail.statusChangedByName ? ` bởi ${detail.statusChangedByName}` : ""}</p> : null}

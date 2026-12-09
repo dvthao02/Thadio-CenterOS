@@ -1,6 +1,7 @@
 package com.classos.platform.tenant;
 
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DuplicateKeyException;
@@ -32,6 +33,12 @@ public class TenantRegistrationService {
 	}
 
 	public TenantDetailResponse create(CreateTenantRequest request) {
+		return create(request, id -> {
+		});
+	}
+
+	/** {@code afterRegistered} chạy trong cùng transaction với việc tạo tổ chức: nó lỗi thì không có tổ chức nào được tạo. */
+	TenantDetailResponse create(CreateTenantRequest request, Consumer<UUID> afterRegistered) {
 		String slug = SlugPolicy.normalizeAndValidate(request.slug());
 		String name = request.name().trim();
 		if (name.isEmpty()) {
@@ -40,7 +47,7 @@ public class TenantRegistrationService {
 		for (int attempt = 1; attempt <= MAX_SCHEMA_NAME_ATTEMPTS; attempt++) {
 			try {
 				UUID id = registrar.register(slug, name, request.ownerIdentifier(), request.ownerDisplayName(),
-						SchemaNameGenerator.next());
+						request.useExistingAccount(), SchemaNameGenerator.next(), afterRegistered);
 				return tenantService.getDetail(id);
 			}
 			catch (DuplicateKeyException ex) {

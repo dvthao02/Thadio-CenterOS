@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { DrawerLink, rowOpen } from "@/components/ui/layers";
+import { Pager } from "@/components/ui/pager";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
@@ -15,6 +15,7 @@ import { PLATFORM_SYSTEM_READ } from "@/types/auth";
 import type { SchemaOverview, SchemaState } from "@/types/system";
 
 import { usePlatformPermission } from "./platform-access";
+import { TenantDrawer } from "./tenant-drawer";
 import { PROVISION_ERROR_LABELS, TENANT_STATUS_LABELS, statusTone } from "./tenant-presenter";
 
 const STATE_LABELS: Record<SchemaState, string> = {
@@ -34,6 +35,7 @@ const STATE_TONES: Record<SchemaState, BadgeTone> = {
 export function DatabaseStatus() {
   const canView = usePlatformPermission(PLATFORM_SYSTEM_READ);
   const [overview, setOverview] = useState<SchemaOverview>();
+  const [viewing, setViewing] = useState<{ id: string; name: string }>();
   const [page, setPage] = useState(0);
   const [error, setError] = useState<unknown>();
 
@@ -68,9 +70,9 @@ export function DatabaseStatus() {
             </thead>
             <tbody>
               {tenants.items.map((item) => (
-                <tr key={item.tenantId}>
+                <tr key={item.tenantId} className="ui-row-open" onClick={rowOpen(() => setViewing({ id: item.tenantId, name: item.tenantName }))}>
                   <td>
-                    <Link className="ui-link font-semibold" href={`/platform/tenants/${item.tenantId}`}>{item.tenantName}</Link>
+                    <DrawerLink className="ui-link font-semibold" href={`/platform/tenants/${item.tenantId}`} onOpen={() => setViewing({ id: item.tenantId, name: item.tenantName })}>{item.tenantName}</DrawerLink>
                     <span className="block text-muted">{item.slug}</span>
                   </td>
                   <td><Badge tone={statusTone(item.tenantStatus)}>{TENANT_STATUS_LABELS[item.tenantStatus]}</Badge></td>
@@ -86,12 +88,9 @@ export function DatabaseStatus() {
       ) : null}
 
       {tenants && tenants.totalItems > tenants.size ? (
-        <div className="mt-5 flex items-center justify-between">
-          <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-          <span className="text-sm text-muted">Trang {tenants.page + 1} · {tenants.totalItems} trung tâm</span>
-          <Button variant="secondary" disabled={(page + 1) * tenants.size >= tenants.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
-        </div>
+        <Pager page={page} size={tenants.size} total={tenants.totalItems} unit="trung tâm" onPage={setPage} />
       ) : null}
+      {viewing ? <TenantDrawer tenant={viewing} onClose={() => setViewing(undefined)} /> : null}
     </div>
   );
 }

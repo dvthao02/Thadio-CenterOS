@@ -6,8 +6,9 @@ import { useCallback, useEffect, useState } from "react";
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Pager } from "@/components/ui/pager";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
@@ -133,7 +134,7 @@ export function SystemHealth() {
 
   return (
     <div>
-      <PageHeader title="System Health" actions={<Button variant="secondary" disabled={isLoading} onClick={() => void load()}>Tải lại</Button>} />
+      <PageHeader title="System Health" actions={<IconButton icon="refresh" label="Tải lại" variant="secondary" disabled={isLoading} onClick={() => void load()} />} />
       <div aria-live="polite">
         {isLoading ? <Spinner label="Đang tải tình trạng hệ thống" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
@@ -173,7 +174,7 @@ export function SystemHealth() {
                       <td>{job.finishedAt ? formatDateTime(job.finishedAt) : ""}</td>
                       <td>
                         {canManage && job.tenantStatus === "FAILED" ? (
-                          <Button variant="secondary" disabled={retrying !== undefined} onClick={() => void retry(job.tenantId)}>Thử lại</Button>
+                          <IconButton icon="refresh" label="Thử lại" variant="secondary" disabled={retrying !== undefined} onClick={() => void retry(job.tenantId)} />
                         ) : null}
                       </td>
                     </tr>
@@ -183,11 +184,7 @@ export function SystemHealth() {
             </div>
           )}
           {jobs.totalItems > jobs.size ? (
-            <div className="mt-5 flex items-center justify-between">
-              <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-              <span className="text-sm text-muted">Trang {jobs.page + 1} · {jobs.totalItems} trung tâm</span>
-              <Button variant="secondary" disabled={(page + 1) * jobs.size >= jobs.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
-            </div>
+            <Pager page={page} size={jobs.size} total={jobs.totalItems} unit="việc" onPage={setPage} />
           ) : null}
         </>
       ) : null}

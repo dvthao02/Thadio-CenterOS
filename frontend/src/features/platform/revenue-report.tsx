@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MonthlyBars, monthLabel } from "@/components/ui/monthly-bars";
 import { PageHeader } from "@/components/ui/page-header";
@@ -57,7 +57,7 @@ export function RevenueReport() {
 
   return (
     <div>
-      <PageHeader title="Doanh thu" meta="Tiền thuê bao đã thu, theo ngày nhận" actions={revenue ? <Button variant="secondary" size="sm" onClick={() => download(revenue)}>Tải CSV</Button> : null} />
+      <PageHeader title="Doanh thu" meta="Tiền thuê bao đã thu, theo ngày nhận" actions={revenue ? <IconButton icon="download" label="Tải CSV" variant="secondary" onClick={() => download(revenue)} /> : null} />
       <label htmlFor="revenue-months" className="block text-sm font-semibold">Khoảng thời gian</label>
       <select id="revenue-months" className="mt-1 w-48" value={months} onChange={(event) => setMonths(Number(event.target.value))}>
         {[3, 6, 12, 24].map((value) => <option key={value} value={value}>{value} tháng gần nhất</option>)}

@@ -351,7 +351,82 @@ class InvoiceIssuingApiIT extends AbstractTenantIT {
 		assertThat(ownerA.get(invoices() + "/" + id).<List<Object>>json("$.adjustments")).isEmpty();
 	}
 
+	@Test
+	@DisplayName("Phát hành theo đợt: nháp đủ điều kiện được đánh số liên tục; nháp lệch version hoặc còn cảnh báo bị bỏ qua kèm lý do; gửi lại không phát hành trùng")
+	void shouldIssueDraftsInBatch() throws Exception {
+		Fixture f = fixture();
+		Response an = ownerA.post(drafts(), draft(f.an));
+		Response binh = ownerA.post(drafts(), draft(f.binh));
+		String url = invoices() + "/issue-batch";
+
+		Response stale = ownerA.post(url, "{\"invoices\":[" + batchItem(an, 0) + "," + batchItem(binh, 5) + "]}");
+		assertThat(stale.status()).isEqualTo(200);
+		assertThat(stale.<Integer>json("$.issued")).isEqualTo(1);
+		assertThat(stale.<List<String>>json("$.skipped[*].studentName")).containsExactly("Bình");
+		assertThat(stale.<List<Boolean>>json("$.skipped[*].needsConfirmation")).containsExactly(false);
+
+		ownerA.post(sessions(f.classId), session(PERIOD.atDay(25)));
+		Response warned = ownerA.post(drafts(), draft(f.binh));
+		Response refused = ownerA.post(url, "{\"invoices\":[" + batchItem(an, 0) + "," + batchItem(warned, 0) + "]}");
+		assertThat(refused.<Integer>json("$.issued")).isZero();
+		assertThat(refused.<List<Boolean>>json("$.skipped[*].needsConfirmation")).containsExactly(false, true);
+		Response confirmed = ownerA.post(url, "{\"invoices\":[" + batchItem(warned, 0) + "],\"acceptWarnings\":true}");
+		assertThat(confirmed.<Integer>json("$.issued")).isEqualTo(1);
+		assertThat(ownerA.get(invoices() + "?status=ISSUED").<List<String>>json("$.items[*].invoiceNumber"))
+				.containsExactlyInAnyOrder(String.format("HD-%d-000001", YEAR), String.format("HD-%d-000002", YEAR));
+		assertThat(((Number) TestPostgres.scalar("SELECT last_number FROM \"" + a.schema() + "\".invoice_number_counters WHERE year = " + YEAR)).intValue()).isEqualTo(2);
+
+		assertThat(ownerA.post(url, "{\"invoices\":[]}").status()).isEqualTo(400);
+		assertThat(ownerA.post(url, "{\"invoices\":[{\"id\":\"" + UUID.randomUUID() + "\",\"version\":0}]}").status()).isEqualTo(404);
+	}
+
+	@Test
+	@DisplayName("Đợt thu và báo phí: lọc theo kỳ và lớp, ghi lần đã gửi gần nhất; chỉ hóa đơn đã phát hành; đúng quyền và đúng tổ chức; lịch sử chỉ thêm")
+	void shouldListCollectionAndRecordNotices() throws Exception {
+		Fixture f = fixture();
+		Response an = ownerA.post(drafts(), draft(f.an));
+		ownerA.post(drafts(), draft(f.binh));
+		String id = an.json("$.id");
+		String collection = invoices() + "/collection?period=" + PERIOD;
+		String notices = invoices() + "/" + id + "/notices";
+
+		assertThat(ownerA.post(notices, "{}").status()).isEqualTo(409);
+		ownerA.post(invoices() + "/" + id + "/issue", issueBody(an));
+		Response listed = ownerA.get(collection + "&classId=" + f.classId);
+		assertThat(listed.<Boolean>json("$.periodEnded")).isTrue();
+		assertThat(listed.<List<String>>json("$.items[*].studentName")).containsExactly("An", "Bình");
+		assertThat(listed.<List<String>>json("$.items[*].status")).containsExactly("ISSUED", "DRAFT");
+		assertThat(listed.<List<String>>json("$.items[*].outstandingTotal")).containsExactly("300000", "0");
+		assertThat((Object) listed.json("$.items[0].lastNotifiedAt")).isNull();
+		assertThat(ownerA.get(collection + "&classId=" + UUID.randomUUID()).<List<Object>>json("$.items")).isEmpty();
+
+		assertThat(ownerA.post(notices, "{}").status()).isEqualTo(201);
+		assertThat(ownerA.post(notices, "{}").status()).isEqualTo(201);
+		assertThat((Object) ownerA.get(collection).json("$.items[0].lastNotifiedAt")).isNotNull();
+		assertTenantRoleRejected("DELETE FROM invoice_notices");
+		assertTenantRoleRejected("UPDATE invoice_notices SET noted_at = now()");
+
+		grant(a, "ql@example.com", TenantRole.MANAGER);
+		grant(a, "gv@example.com", TenantRole.TEACHER);
+		TestHttpClient manager = loggedIn("ql@example.com");
+		TestHttpClient teacher = loggedIn("gv@example.com");
+		assertThat(manager.get(collection).status()).isEqualTo(200);
+		assertThat(manager.post(invoices() + "/issue-batch", "{\"invoices\":[" + batchItem(an, 0) + "]}").status()).isEqualTo(403);
+		assertThat(teacher.get(collection).status()).isEqualTo(403);
+		assertThat(teacher.post(notices, "{}").status()).isEqualTo(403);
+
+		TestHttpClient ownerB = loggedIn("chu.b@example.com");
+		String ofB = "/api/v1/tenants/" + b.id() + "/invoices";
+		assertThat(ownerB.get(ofB + "/collection?period=" + PERIOD).<List<Object>>json("$.items")).isEmpty();
+		assertThat(ownerB.post(ofB + "/" + id + "/notices", "{}").status()).isEqualTo(404);
+		assertThat(ownerB.post(ofB + "/issue-batch", "{\"invoices\":[" + batchItem(an, 0) + "]}").status()).isEqualTo(404);
+	}
+
 	// ---------- Hỗ trợ ----------
+
+	private static String batchItem(Response draft, int versionOffset) {
+		return "{\"id\":\"" + draft.json("$.id") + "\",\"version\":" + (draft.<Integer>json("$.version") + versionOffset) + "}";
+	}
 
 	/** Lớp Toán ACTIVE, chính sách 150k/buổi, ba buổi ngày 5/12/19 của kỳ trước đã chốt. An: có mặt, đi muộn, vắng có phép (300k); Bình: có mặt, vắng có phép, vắng không phép (300k). */
 	private final class Fixture {

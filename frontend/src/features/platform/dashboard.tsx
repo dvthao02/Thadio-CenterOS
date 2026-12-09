@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { MonthlyBars } from "@/components/ui/monthly-bars";
 import { PageHeader } from "@/components/ui/page-header";
@@ -15,6 +15,7 @@ import { formatDate, formatPhone, formatVndAmount } from "@/lib/utils";
 import { getRevenue } from "@/services/billing-service";
 import { completeFollowUp, getDueCareNotes } from "@/services/care-service";
 import { getPlatformDashboard } from "@/services/dashboard-service";
+import { listRegistrations } from "@/services/registration-service";
 import { getSystemHealth } from "@/services/system-service";
 import { listSubscriptions } from "@/services/tenant-service";
 import type { PageResponse } from "@/types/api";
@@ -100,7 +101,7 @@ function DueList({ due, onDone }: { due: DueCareNotes; onDone: () => void }) {
                 <span className="text-sm"> · {note.body}</span>
                 <span className="block text-xs text-muted">{note.followUpOn ? formatDate(note.followUpOn) : ""}{note.contactPhone ? ` · ${formatPhone(note.contactPhone)}` : ""}</span>
               </span>
-              {canWrite ? <Button variant="ghost" size="sm" onClick={() => void complete(note.id)}>Đã làm</Button> : null}
+              {canWrite ? <IconButton icon="done" label="Đã làm" onClick={() => void complete(note.id)} /> : null}
             </li>
           ))}
         </ul>
@@ -148,9 +149,12 @@ export function Dashboard() {
   const [due, setDue] = useState<DueCareNotes>();
   const canBill = usePlatformPermission(PLATFORM_BILLING_READ);
   const [revenue, setRevenue] = useState<Revenue>();
+  const [waiting, setWaiting] = useState(0);
 
   const load = useCallback(() => {
     getPlatformDashboard().then(setData).catch(setError);
+    // Chỉ để nhắc; đọc lỗi thì trang Đăng ký chờ duyệt sẽ báo.
+    listRegistrations("PENDING", 0, 1).then((value) => setWaiting(value.totalItems)).catch(() => undefined);
     if (canSeeSystem) getSystemHealth().then((value) => setHealth({ value, isBackupOld: isOlderThanADay(value.lastBackupAt) })).catch(setError);
     listSubscriptions({ state: "EXPIRED", page: 0, size: 10 }).then(setExpired).catch(setError);
     if (canCare) getDueCareNotes().then(setDue).catch(setError);
@@ -169,6 +173,7 @@ export function Dashboard() {
       <PageHeader title="Tổng quan" meta="Vận hành ClassOS" />
       {error ? <ErrorNotice error={error} /> : null}
       {!data && !error ? <Spinner label="Đang tải số liệu" /> : null}
+      {waiting ? <Alert tone="warning" className="mb-3"><Link className="ui-link" href="/platform/registrations">{waiting} đăng ký dùng thử đang chờ duyệt</Link></Alert> : null}
       {health ? <Alerts health={health.value} isBackupOld={health.isBackupOld} canSeeErrors={canSeeErrors} /> : null}
       {data ? (
         <>

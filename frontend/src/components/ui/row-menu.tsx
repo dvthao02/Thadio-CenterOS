@@ -4,8 +4,9 @@ import Link from "next/link";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { buttonClass } from "./button";
+import { Icon, type IconName } from "./icon";
 
-export type RowMenuItem = { label: string } & ({ href: string; onSelect?: never } | { href?: never; onSelect: () => void });
+export type RowMenuItem = { label: string; icon?: IconName } & ({ href: string; onSelect?: never } | { href?: never; onSelect: () => void });
 
 /** Nút ⋯ chứa các việc phụ của một dòng, để mỗi dòng chỉ còn một nút chính. `label` nói rõ menu của dòng nào. */
 export function RowMenu({ label, items }: { label: string; items: Array<RowMenuItem | false | null | undefined> }) {
@@ -20,6 +21,8 @@ export function RowMenu({ label, items }: { label: string; items: Array<RowMenuI
     const onPointer = (event: Event) => { if (!root.current?.contains(event.target as Node)) close(); };
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // Đang ở trong một ngăn thì Esc chỉ đóng menu, không đóng ngăn.
+      event.preventDefault();
       close();
       root.current?.querySelector("button")?.focus();
     };
@@ -42,8 +45,9 @@ export function RowMenu({ label, items }: { label: string; items: Array<RowMenuI
     <span ref={root} className="inline-block">
       <button
         type="button"
-        className={buttonClass("ghost", "sm")}
+        className={buttonClass("ghost", "sm", "ui-button--icon")}
         aria-label={label}
+        title={label}
         aria-expanded={isOpen}
         onClick={(event) => {
           if (isOpen) return setPosition(undefined);
@@ -51,13 +55,13 @@ export function RowMenu({ label, items }: { label: string; items: Array<RowMenuI
           setPosition({ top: box.bottom + 4, right: Math.max(8, window.innerWidth - box.right) });
         }}
       >
-        ⋯
+        <Icon name="more" />
       </button>
       {isOpen ? (
         <span className="ui-row-menu" style={position}>
           {visible.map((item) => item.href !== undefined
-            ? <Link key={item.label} href={item.href} onClick={() => setPosition(undefined)}>{item.label}</Link>
-            : <button key={item.label} type="button" onClick={() => { setPosition(undefined); item.onSelect(); }}>{item.label}</button>)}
+            ? <Link key={item.label} href={item.href} onClick={() => setPosition(undefined)}>{item.icon ? <Icon name={item.icon} /> : null}{item.label}</Link>
+            : <button key={item.label} type="button" onClick={() => { setPosition(undefined); item.onSelect(); }}>{item.icon ? <Icon name={item.icon} /> : null}{item.label}</button>)}
         </span>
       ) : null}
     </span>

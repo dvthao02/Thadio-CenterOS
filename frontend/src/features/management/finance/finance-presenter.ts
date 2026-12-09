@@ -21,6 +21,12 @@ export const INVOICE_ITEM_TYPE_LABELS = {
   ADJUSTMENT: "Điều chỉnh",
 } as const;
 
+/** "2026-11" thành "11/2026". */
+export function monthLabel(period: string): string {
+  const [year, month] = period.split("-");
+  return `${month}/${year}`;
+}
+
 export function feePolicyTypeDescription(policy: Pick<FeePolicy, "type" | "sessionsCount">): string {
   const label = FEE_POLICY_TYPE_LABELS[policy.type];
   return policy.type === "PACKAGE" && policy.sessionsCount !== null

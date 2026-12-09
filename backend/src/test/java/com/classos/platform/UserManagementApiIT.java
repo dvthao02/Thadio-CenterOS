@@ -75,7 +75,7 @@ class UserManagementApiIT extends AbstractTenantIT {
 		assertThat(added.status()).isEqualTo(201);
 		assertThat(added.<List<String>>json("$.tenant.owners[*].displayName")).hasSize(2).contains("Chủ mới");
 		assertThat(added.<String>json("$.passwordLink.token")).isNotBlank();
-		assertThat(admin.post(url, "{\"identifier\":\"chu.moi@example.com\"," + CONFIRM + "}").status()).isEqualTo(409);
+		assertThat(admin.post(url, "{\"identifier\":\"chu.moi@example.com\",\"useExistingAccount\":true," + CONFIRM + "}").status()).isEqualTo(409);
 		assertThat(admin.post(url, "{\"identifier\":\"admin@example.com\"," + CONFIRM + "}").status()).isEqualTo(409);
 
 		UUID firstOwner = (UUID) TestPostgres.scalar("SELECT id FROM platform.users WHERE email = 'chu.a@example.com'");
@@ -107,6 +107,54 @@ class UserManagementApiIT extends AbstractTenantIT {
 		assertThat(removed.<Boolean>json("$.hasPlatformRole")).isFalse();
 		assertThat(count("SELECT count(*) FROM platform.audit_events WHERE action IN ('platform_admin.granted', 'platform_admin.revoked')"))
 				.isEqualTo(2);
+	}
+
+	@Test
+	@DisplayName("Tài khoản của trung tâm: liệt kê theo nhóm không lộ bí mật; thêm, gỡ nhân sự phải xác nhận mật khẩu; chủ và quản trị không đụng được ở đây")
+	void shouldManageTenantMembers() throws Exception {
+		String url = "/api/v1/platform/tenants/" + a.id() + "/members";
+		String body = "{\"identifier\":\"gv@example.com\",\"displayName\":\"Giáo viên mới\",\"roles\":[\"TEACHER\"],";
+
+		assertThat(admin.post(url, body + "\"confirmation\":{\"password\":\"sai-mat-khau\"}}").status()).isEqualTo(400);
+		assertThat(count("SELECT count(*) FROM platform.users WHERE email = 'gv@example.com'")).isZero();
+
+		Response added = admin.post(url, body + CONFIRM + "}");
+		assertThat(added.status()).isEqualTo(201);
+		assertThat(added.<String>json("$.passwordLink.token")).hasSizeGreaterThan(30);
+		assertThat(added.headers().firstValue("cache-control")).hasValueSatisfying(value -> assertThat(value).contains("no-store"));
+		assertThat(admin.post(url, body + CONFIRM + "}").status()).as("đã là nhân sự").isEqualTo(409);
+		assertThat(admin.post(url, "{\"identifier\":\"admin@example.com\",\"roles\":[\"MANAGER\"]," + CONFIRM + "}").status()).isEqualTo(409);
+		assertThat(admin.post(url, "{\"identifier\":\"x@example.com\",\"displayName\":\"x\",\"roles\":[\"OWNER\"]," + CONFIRM + "}").status()).isEqualTo(400);
+		assertThat(admin.post(url, "{\"identifier\":\"x@example.com\",\"displayName\":\"x\",\"roles\":[]," + CONFIRM + "}").status()).isEqualTo(400);
+
+		Response staff = admin.get(url);
+		assertThat(staff.<List<String>>json("$.items[*].email")).containsExactlyInAnyOrder("chu.a@example.com", "gv@example.com");
+		assertThat(staff.body()).doesNotContain("password", "token", "secret");
+		assertThat(admin.get(url + "?guardians=true").<Integer>json("$.totalItems")).isZero();
+		assertThat(admin.get(url + "?q=gv@exa").<List<String>>json("$.items[*].roles[*]")).containsExactly("TEACHER");
+
+		UUID teacher = (UUID) TestPostgres.scalar("SELECT id FROM platform.users WHERE email = 'gv@example.com'");
+		UUID owner = (UUID) TestPostgres.scalar("SELECT id FROM platform.users WHERE email = 'chu.a@example.com'");
+		assertThat(admin.post(url + "/" + owner + "/remove", "{" + CONFIRM + "}").status()).as("chủ gỡ ở chỗ khác").isEqualTo(409);
+		assertThat(admin.post(url + "/" + teacher + "/remove", "{}").status()).isEqualTo(400);
+		assertThat(admin.post(url + "/" + teacher + "/remove", "{" + CONFIRM + "}").status()).isEqualTo(204);
+		assertThat(admin.get(url).<List<String>>json("$.items[*].email")).containsExactly("chu.a@example.com");
+		assertThat(admin.post(url + "/" + teacher + "/remove", "{" + CONFIRM + "}").status()).isEqualTo(404);
+		assertThat(count("SELECT count(*) FROM platform.audit_events WHERE action = 'membership.revoked'")).isEqualTo(1);
+
+		// Gõ trúng số, email của một tài khoản có sẵn: không tự cấp quyền cho tới khi người thao tác nói rõ đúng là họ.
+		Response unconfirmed = admin.post(url, body + CONFIRM + "}");
+		assertThat(unconfirmed.status()).isEqualTo(409);
+		assertThat(unconfirmed.<String>json("$.code")).isEqualTo("ACCOUNT_EXISTS");
+		assertThat(admin.get(url).<List<String>>json("$.items[*].email")).containsExactly("chu.a@example.com");
+		Response confirmed = admin.post(url, body + "\"useExistingAccount\":true," + CONFIRM + "}");
+		assertThat(confirmed.status()).as(confirmed.body()).isEqualTo(201);
+		assertThat(confirmed.<Object>json("$.passwordLink")).isNull();
+		assertThat(admin.post(url + "/" + teacher + "/remove", "{" + CONFIRM + "}").status()).isEqualTo(204);
+
+		TestHttpClient ownerClient = loggedIn("chu.a@example.com");
+		assertThat(ownerClient.get(url).status()).isEqualTo(403);
+		assertThat(ownerClient.post(url, body + CONFIRM + "}").status()).isEqualTo(403);
 	}
 
 	private static long count(String sql) throws Exception {

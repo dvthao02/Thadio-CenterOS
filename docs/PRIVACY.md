@@ -11,6 +11,7 @@
 | Người giám hộ | họ tên, liên hệ, liên kết học viên | `guardians`, `student_guardians` | phụ huynh |
 | Học vụ | ghi danh, buổi học, điểm danh | schema tenant | học viên |
 | Tài chính | chính sách học phí, hóa đơn, phiếu thu, tài khoản ngân hàng nhận tiền của trung tâm | schema tenant | học viên/phụ huynh/trung tâm |
+| Đăng ký dùng thử | tên trung tâm, tên và số di động người liên hệ, email và ghi chú (tùy chọn) | `platform.registration_requests` | người đăng ký |
 | Nhật ký | audit (người thực hiện, hành động, trước/sau); log ứng dụng có traceId | `audit_events`, log | nhân sự |
 
 Audit platform dùng mã lý do cố định (không văn bản tự do) để không chứa dữ liệu cá nhân. Không lưu CCCD, địa chỉ nhà, ảnh, sức khỏe ở phạm vi MVP hiện tại; nếu thêm phải đánh giá lại.
@@ -32,4 +33,5 @@ Audit platform dùng mã lý do cố định (không văn bản tự do) để k
 4. **Vị trí dữ liệu/nhà cung cấp:** chưa chọn hạ tầng; cần kiểm tra chuyển dữ liệu ra nước ngoài nếu dùng dịch vụ đám mây ngoài Việt Nam.
 5. **Thông báo sự cố:** chưa có quy trình báo cáo vi phạm dữ liệu (OPS_RUNBOOK §8 mới là khung).
 6. **Dịch vụ thứ ba:** chưa dùng Zalo/SMS/email/thanh toán; khi tích hợp phải cập nhật tài liệu này và đánh giá nhà cung cấp.
-7. **Log:** có traceId, nhưng chưa kiểm toán toàn bộ để chắc chắn không log PII ở mọi nhánh lỗi; cần rà trước pilot.
+7. **Đăng ký dùng thử:** bản đã duyệt hoặc từ chối đang được giữ vô thời hạn, chưa xóa được từ ứng dụng; trang đăng ký chỉ có một câu nêu mục đích, chưa có thông báo xử lý dữ liệu đầy đủ.
+8. **Log:** có traceId, nhưng chưa kiểm toán toàn bộ để chắc chắn không log PII ở mọi nhánh lỗi; cần rà trước pilot.

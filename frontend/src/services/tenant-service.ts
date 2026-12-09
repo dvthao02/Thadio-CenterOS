@@ -12,6 +12,7 @@ import type {
   SubscriptionPlan,
   TenantDetail,
   TenantListItem,
+  TenantMember,
   TenantSort,
   TenantStatus,
   TenantSubscriptionDetail,
@@ -97,12 +98,26 @@ export function updateBankAccount(request: { bankBin: string; bankName: string |
   return apiRequest("/api/v1/platform/settings/bank-account", { method: "PUT", body: request });
 }
 
-export function addTenantOwner(tenantId: string, request: { identifier: string; displayName?: string; confirmation: IdentityConfirmation }): Promise<{ tenant: TenantDetail; passwordLink: PasswordLink | null }> {
+export function addTenantOwner(tenantId: string, request: { identifier: string; displayName?: string; useExistingAccount?: boolean; confirmation: IdentityConfirmation }): Promise<{ tenant: TenantDetail; passwordLink: PasswordLink | null }> {
   return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/owners`, { method: "POST", body: request });
 }
 
 export function removeTenantOwner(tenantId: string, userId: string, confirmation: IdentityConfirmation): Promise<TenantDetail> {
   return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/owners/${encodeURIComponent(userId)}/remove`, { method: "POST", body: { confirmation } });
+}
+
+export function listTenantMembers(tenantId: string, options: { guardians: boolean; q?: string; page?: number }): Promise<PageResponse<TenantMember>> {
+  const search = new URLSearchParams({ guardians: String(options.guardians), page: String(options.page ?? 0), size: "20" });
+  if (options.q) search.set("q", options.q);
+  return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/members?${search}`);
+}
+
+export function addTenantMember(tenantId: string, request: { identifier: string; displayName?: string; useExistingAccount?: boolean; roles: string[]; confirmation: IdentityConfirmation }): Promise<{ passwordLink: PasswordLink | null }> {
+  return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/members`, { method: "POST", body: request });
+}
+
+export function removeTenantMember(tenantId: string, userId: string, confirmation: IdentityConfirmation): Promise<void> {
+  return apiRequest(`/api/v1/platform/tenants/${encodeURIComponent(tenantId)}/members/${encodeURIComponent(userId)}/remove`, { method: "POST", body: { confirmation } });
 }
 
 export function updatePlatformSettings(request: PlatformSettings): Promise<PlatformSettings> {

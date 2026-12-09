@@ -10,8 +10,8 @@ import { getFeeReminder } from "@/services/billing-service";
 import type { FeeReminder } from "@/types/billing";
 
 /** Soạn sẵn tin nhắc phí để chép gửi qua Zalo. Không gửi và không ghi nhận gì. */
-export function FeeReminderPanel({ tenantId }: { tenantId: string }) {
-  const [months, setMonths] = useState(1);
+export function FeeReminderPanel({ tenantId, initialMonths = 1 }: { tenantId: string; initialMonths?: number }) {
+  const [months, setMonths] = useState(initialMonths);
   const [reminder, setReminder] = useState<FeeReminder>();
   const [error, setError] = useState<unknown>();
   const [message, setMessage] = useState("");
@@ -47,7 +47,7 @@ export function FeeReminderPanel({ tenantId }: { tenantId: string }) {
               <label htmlFor="reminder-message" className="mb-1 block text-sm font-semibold">Tin nhắn</label>
               <textarea id="reminder-message" readOnly className="h-44 w-full text-sm" value={reminder.message} onFocus={(event) => event.target.select()} />
               <div className="mt-2 flex flex-wrap items-center gap-3">
-                <Button size="sm" onClick={() => void copy(reminder.message)}>Chép tin nhắn</Button>
+                <Button size="sm" icon="copy" onClick={() => void copy(reminder.message)}>Chép tin nhắn</Button>
                 {reminder.contactPhone ? <a className="ui-link text-sm" href={`tel:${reminder.contactPhone.replace(/[^+0-9]/g, "")}`}>{reminder.contactPhone}</a> : <span className="text-sm text-muted">Chưa có số liên hệ</span>}
                 {message ? <span className="text-sm" role="status">{message}</span> : null}
               </div>

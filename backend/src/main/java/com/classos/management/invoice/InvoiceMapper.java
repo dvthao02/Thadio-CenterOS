@@ -54,6 +54,14 @@ public interface InvoiceMapper {
 
 	List<InvoiceAdjustment> listAdjustments(@Param("invoiceId") UUID invoiceId);
 
+	/** Hóa đơn chưa hủy của kỳ (lọc theo lớp nếu có dòng của lớp đó), kèm lần báo phí gần nhất. */
+	List<Invoice> collection(@Param("periodStart") LocalDate periodStart, @Param("classId") UUID classId, @Param("limit") int limit);
+
+	/** Khóa học viên của các hóa đơn theo thứ tự id, trước khi cấp số, để phát hành hàng loạt không khóa chéo với thao tác khác. */
+	List<UUID> lockStudentsOfInvoices(@Param("invoiceIds") List<UUID> invoiceIds);
+
+	OffsetDateTime insertNotice(@Param("invoiceId") UUID invoiceId, @Param("notedBy") UUID notedBy);
+
 	List<UUID> candidateStudents(@Param("periodStart") LocalDate periodStart, @Param("periodEnd") LocalDate periodEnd, @Param("classId") UUID classId);
 
 	List<EnrollmentFact> enrollmentFacts(@Param("studentId") UUID studentId, @Param("periodStart") LocalDate periodStart,

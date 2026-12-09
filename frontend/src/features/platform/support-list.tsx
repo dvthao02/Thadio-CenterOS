@@ -9,7 +9,10 @@ import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { DrawerLink, rowOpen } from "@/components/ui/layers";
+import { Pager } from "@/components/ui/pager";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
@@ -20,6 +23,7 @@ import type { SupportCase, SupportStatus } from "@/types/support";
 
 import { CenterPicker, type Center } from "./center-picker";
 import { usePlatformPermission } from "./platform-access";
+import { SupportDetail } from "./support-detail";
 
 export const SUPPORT_STATUS: Record<SupportStatus, { label: string; tone: BadgeTone }> = {
   OPEN: { label: "Mới", tone: "warning" },
@@ -38,6 +42,7 @@ export function SupportList() {
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [viewing, setViewing] = useState<SupportCase>();
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -64,10 +69,19 @@ export function SupportList() {
       <PageHeader
         title="Hỗ trợ"
         meta={result ? `${result.totalItems} yêu cầu` : undefined}
-        actions={canWrite && <Button size="sm" onClick={() => setIsCreating((value) => !value)}>{isCreating ? "Đóng" : "Ghi yêu cầu mới"}</Button>}
+        actions={canWrite && <Button size="sm" icon="plus" onClick={() => setIsCreating(true)}>Ghi yêu cầu mới</Button>}
       />
 
-      {isCreating ? <NewSupportCase /> : null}
+      {isCreating ? (
+        <Dialog title="Ghi yêu cầu hỗ trợ" onClose={() => setIsCreating(false)}>
+          <NewSupportCase />
+        </Dialog>
+      ) : null}
+      {viewing ? (
+        <Dialog size="wide" title={viewing.title} fullHref={`/platform/support/${viewing.id}`} onClose={() => { setViewing(undefined); void load(); }}>
+          <SupportDetail id={viewing.id} />
+        </Dialog>
+      ) : null}
 
       <Card className="mt-3 p-3">
         <label htmlFor="support-filter" className="block text-sm font-semibold">Trạng thái</label>
@@ -79,20 +93,20 @@ export function SupportList() {
       </Card>
 
       <div className="mt-5" aria-live="polite">
-        {isLoading ? <Spinner label="Đang tải sổ hỗ trợ" /> : null}
+        {isLoading && !result ? <Spinner label="Đang tải sổ hỗ trợ" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
         {!isLoading && !error && result?.items.length === 0 ? <Alert>Chưa có yêu cầu nào.</Alert> : null}
       </div>
 
-      {!isLoading && !error && result?.items.length ? (
+      {!error && result?.items.length ? (
         <>
           <div className="ui-table-wrap mt-3">
             <table className="ui-table">
               <thead><tr><th>Yêu cầu</th><th>Trung tâm</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
               <tbody>
                 {result.items.map((item) => (
-                  <tr key={item.id}>
-                    <td><Link className="ui-link font-semibold" href={`/platform/support/${item.id}`}>{item.title}</Link></td>
+                  <tr key={item.id} className="ui-row-open" onClick={rowOpen(() => setViewing(item))}>
+                    <td><DrawerLink className="ui-link font-semibold" href={`/platform/support/${item.id}`} onOpen={() => setViewing(item)}>{item.title}</DrawerLink></td>
                     <td><Link className="ui-link" href={`/platform/tenants/${item.tenantId}`}>{item.tenantName}</Link></td>
                     <td><Badge tone={SUPPORT_STATUS[item.status].tone}>{SUPPORT_STATUS[item.status].label}</Badge></td>
                     <td>{formatDateTime(item.updatedAt)}</td>
@@ -101,11 +115,7 @@ export function SupportList() {
               </tbody>
             </table>
           </div>
-          <div className="mt-5 flex items-center justify-between">
-            <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-            <span className="text-sm text-muted">Trang {result.page + 1} · {result.totalItems} yêu cầu</span>
-            <Button variant="secondary" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
-          </div>
+          <Pager page={page} size={result.size} total={result.totalItems} unit="yêu cầu" onPage={setPage} />
         </>
       ) : null}
     </div>
@@ -140,14 +150,14 @@ export function NewSupportCase({ center: fixedCenter }: { center?: Center }) {
     <Card className="p-4">
       <form onSubmit={submit}>
         <h2 className="font-semibold">{center.name}</h2>
-        {fixedCenter ? null : <Button variant="ghost" size="sm" onClick={() => setCenter(undefined)}>Chọn trung tâm khác</Button>}
+        {fixedCenter ? null : <Button variant="ghost" size="sm" icon="refresh" onClick={() => setCenter(undefined)}>Chọn trung tâm khác</Button>}
         <label htmlFor="support-title" className="mt-3 mb-1 block text-sm font-semibold">Yêu cầu</label>
         <Input id="support-title" required maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} disabled={isSubmitting} />
         <label htmlFor="support-note" className="mt-3 mb-1 block text-sm font-semibold">Ghi chú thêm (không bắt buộc)</label>
         <textarea id="support-note" className="w-full" maxLength={2000} value={note} onChange={(event) => setNote(event.target.value)} disabled={isSubmitting} />
         <p className="mt-1 text-xs text-muted">{SUPPORT_PRIVACY_HINT}</p>
         {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
-        <div className="mt-3"><Button type="submit" disabled={isSubmitting || !title.trim()}>{isSubmitting ? "Đang lưu…" : "Lưu yêu cầu"}</Button></div>
+        <div className="mt-3"><Button type="submit" icon="save" disabled={isSubmitting || !title.trim()}>{isSubmitting ? "Đang lưu…" : "Lưu yêu cầu"}</Button></div>
       </form>
     </Card>
   );

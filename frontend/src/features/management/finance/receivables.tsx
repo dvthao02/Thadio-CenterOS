@@ -1,12 +1,14 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button, buttonClass } from "@/components/ui/button";
+import { buttonClass, IconButton } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
+import { DrawerLink, rowOpen } from "@/components/ui/layers";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { useSelectedMembership } from "@/hooks/use-selected-membership";
@@ -15,6 +17,8 @@ import { downloadBlob, formatVndAmount } from "@/lib/utils";
 import { downloadReceivablesCsv, getReceivables } from "@/services/finance-service";
 import type { ReceivablesReport } from "@/types/management";
 
+import { StudentDetail } from "../students/student-detail";
+import { PaymentDrawer } from "./payment-form";
 import { ReminderDialog } from "./reminder-dialog";
 
 export function Receivables() {
@@ -27,6 +31,8 @@ export function Receivables() {
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
+  const [viewing, setViewing] = useState<{ studentId: string; studentName: string }>();
+  const [paying, setPaying] = useState<string>();
 
   const load = useCallback(async (selected?: string) => {
     const active = selected || tenantId;
@@ -57,7 +63,7 @@ export function Receivables() {
 
   return (
     <div>
-      <PageHeader title="Công nợ học phí" actions={<Button variant="secondary" disabled={isExporting} onClick={() => void exportCsv()}>{isExporting ? "Đang tải…" : "Tải CSV"}</Button>} />
+      <PageHeader title="Công nợ học phí" actions={<IconButton icon="download" label={isExporting ? "Đang tải…" : "Tải CSV"} variant="secondary" disabled={isExporting} onClick={() => void exportCsv()} />} />
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <label className="grid gap-1 text-sm font-semibold">Từ kỳ<Input type="month" value={periodFrom} onChange={(event) => setPeriodFrom(event.target.value)} /></label>
         <label className="grid gap-1 text-sm font-semibold">Đến kỳ<Input type="month" value={periodTo} onChange={(event) => setPeriodTo(event.target.value)} /></label>
@@ -77,15 +83,15 @@ export function Receivables() {
                 <thead><tr><th>Học viên</th><th className="ui-num">Số hóa đơn</th><th>Kỳ cũ nhất</th><th className="ui-num">Còn phải thu</th><th><span className="sr-only">Thao tác</span></th></tr></thead>
                 <tbody>
                   {report.items.map((item) => (
-                    <tr key={item.studentId}>
-                      <td data-label="Học viên"><Link className="ui-link" href={`/manage/students/${item.studentId}`}>{item.studentName}</Link></td>
+                    <tr key={item.studentId} className="ui-row-open" onClick={rowOpen(() => setViewing(item))}>
+                      <td data-label="Học viên"><DrawerLink className="ui-link" href={`/manage/students/${item.studentId}`} onOpen={() => setViewing(item)}>{item.studentName}</DrawerLink></td>
                       <td className="ui-num" data-label="Số hóa đơn">{item.invoiceCount}</td>
                       <td data-label="Kỳ cũ nhất">{item.oldestPeriod}</td>
                       <td className="ui-num font-semibold text-danger" data-label="Còn phải thu">{formatVndAmount(item.outstandingTotal)}</td>
                       <td className="ui-num">
                         <span className="inline-flex gap-2">
-                          {can("tuition.read") ? <Button variant="secondary" size="sm" onClick={() => setReminding(item)}>Nhắc phí</Button> : null}
-                          {can("payment.record") ? <Link className={buttonClass("primary", "sm")} href={`/manage/payments?studentId=${item.studentId}`}>Thu tiền</Link> : null}
+                          {can("tuition.read") ? <IconButton icon="bell" label="Nhắc phí" variant="secondary" onClick={() => setReminding(item)} /> : null}
+                          {can("payment.record") ? <DrawerLink className={buttonClass("primary", "sm")} href={`/manage/payments?studentId=${item.studentId}`} onOpen={() => setPaying(item.studentId)}><Icon name="wallet" />Thu tiền</DrawerLink> : null}
                         </span>
                       </td>
                     </tr>
@@ -97,6 +103,12 @@ export function Receivables() {
           {report.totalItems > report.items.length ? <p className="mt-2 text-sm text-muted">Đang hiện {report.items.length} học viên nợ nhiều nhất trong {report.totalItems}. Tải CSV để xem đủ.</p> : null}
         </>
       ) : null}
+      {viewing ? (
+        <Dialog size="wide" key={viewing.studentId} title={viewing.studentName} fullHref={`/manage/students/${viewing.studentId}`} onClose={() => { setViewing(undefined); void load(); }}>
+          <StudentDetail studentId={viewing.studentId} />
+        </Dialog>
+      ) : null}
+      {paying ? <PaymentDrawer tenantId={tenantId} studentId={paying} onRecorded={() => void load()} onClose={() => setPaying(undefined)} /> : null}
       {reminding ? <ReminderDialog tenantId={tenantId} studentId={reminding.studentId} studentName={reminding.studentName} canSeeGuardians={can("guardian.read")} onClose={() => setReminding(undefined)} /> : null}
     </div>
   );

@@ -88,6 +88,44 @@ class BillingCareApiIT extends AbstractTenantIT {
 	}
 
 	@Test
+	@DisplayName("Đợt thu gia hạn: dự kiến thu theo số tháng, đánh dấu đã nhắc theo kỳ hạn, gia hạn xong thì ra khỏi danh sách")
+	void shouldRunRenewalRound() throws Exception {
+		LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+		String url = "/api/v1/platform/renewals?months=3";
+		String sent = "/api/v1/platform/tenants/" + a.id() + "/fee-reminder/sent";
+		TestPostgres.execute("UPDATE platform.subscriptions SET started_on = DATE '2020-01-01', ends_on = DATE '" + today.plusDays(90) + "'");
+		assertThat(admin.get(url).<List<Object>>json("$.items")).isEmpty();
+		assertThat(admin.post(sent, "{}").status()).isEqualTo(409);
+
+		TestPostgres.execute("UPDATE platform.subscriptions SET ends_on = DATE '" + today.minusDays(2) + "'");
+		Response before = admin.get(url);
+		assertThat(before.status()).as(before.body()).isEqualTo(200);
+		assertThat(before.<String>json("$.items[0].state")).isEqualTo("EXPIRED");
+		assertThat(before.<Integer>json("$.items[0].daysLeft")).isEqualTo(-2);
+		assertThat(before.<String>json("$.items[0].amount")).isEqualTo("1197000");
+		assertThat(before.<String>json("$.totalAmount")).isEqualTo("1197000");
+		assertThat(before.<Object>json("$.items[0].lastRemindedAt")).isNull();
+
+		assertThat(admin.post(sent, "{}").status()).isEqualTo(204);
+		Response after = admin.get(url);
+		assertThat(after.<Object>json("$.items[0].lastRemindedAt")).isNotNull();
+		assertThat(after.<String>json("$.items[0].lastRemindedByName")).isEqualTo("Quản trị");
+		assertThat(((Number) TestPostgres.scalar("SELECT count(*) FROM platform.audit_events WHERE action = 'renewal.reminded'")).intValue()).isEqualTo(1);
+
+		// Kỳ hạn mới: dấu đã nhắc của kỳ cũ không còn tính.
+		TestPostgres.execute("UPDATE platform.subscriptions SET ends_on = DATE '" + today.plusDays(3) + "'");
+		assertThat(admin.get(url).<Object>json("$.items[0].lastRemindedAt")).isNull();
+
+		pay("CENTER", 3, 1197000, today, "khoan-thu-0003");
+		assertThat(admin.get(url).<List<Object>>json("$.items")).isEmpty();
+
+		assertThat(admin.get("/api/v1/platform/renewals?months=0").status()).isEqualTo(400);
+		TestHttpClient owner = loggedIn("chu.a@example.com");
+		assertThat(owner.get(url).status()).isEqualTo(403);
+		assertThat(owner.post(sent, "{}").status()).isEqualTo(403);
+	}
+
+	@Test
 	@DisplayName("Doanh thu theo tháng có đủ tháng trống, theo gói, bỏ khoản đã hủy")
 	void shouldReportRevenue() throws Exception {
 		LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));

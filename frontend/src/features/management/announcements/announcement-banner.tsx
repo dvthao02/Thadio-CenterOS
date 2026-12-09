@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { getSelectedTenantId } from "@/lib/selected-organization";
 import { getTenantAnnouncements } from "@/services/announcement-service";
 import type { AnnouncementNotice } from "@/types/announcement";
@@ -53,7 +53,7 @@ export function AnnouncementBanner() {
               <strong>{notice.title}</strong>
               <p className="whitespace-pre-line">{notice.body}</p>
             </div>
-            <Button variant="ghost" size="sm" aria-label={`Đã hiểu: ${notice.title}`} onClick={() => dismiss(notice.id)}>Đã hiểu</Button>
+            <IconButton icon="close" label={`Đã hiểu: ${notice.title}`} onClick={() => dismiss(notice.id)} />
           </div>
         </Alert>
       ))}

@@ -6,10 +6,14 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClass } from "@/components/ui/button";
+import { Button, buttonClass, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
+import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
+import { DrawerLink, rowOpen } from "@/components/ui/layers";
+import { Pager } from "@/components/ui/pager";
+import { useToast } from "@/components/ui/toast";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDate, formatDateTime, formatVndAmount } from "@/lib/utils";
@@ -18,7 +22,9 @@ import { PLATFORM_BILLING_READ, PLATFORM_BILLING_VOID } from "@/types/auth";
 import type { PaymentVoidReason, SaasPayment, SaasPaymentPage } from "@/types/payment";
 
 import { ExportButton } from "./export-button";
+import { PaymentReceipt } from "./payment-receipt";
 import { usePlatformPermission } from "./platform-access";
+import { RecordPaymentForm } from "./record-payment-form";
 
 export const PAYMENT_METHOD_LABELS = { CASH: "Tiền mặt", BANK_TRANSFER: "Chuyển khoản" } as const;
 
@@ -40,6 +46,9 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
   const [voiding, setVoiding] = useState<SaasPayment>();
+  const [viewing, setViewing] = useState<SaasPayment>();
+  const [isRecording, setIsRecording] = useState(false);
+  const notify = useToast();
   const [reason, setReason] = useState<PaymentVoidReason>("WRONG_AMOUNT");
   const [voidError, setVoidError] = useState<unknown>();
   const [notice, setNotice] = useState<{ tone: "success" | "warning"; text: string }>();
@@ -98,7 +107,7 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
           actions={(
             <>
               <ExportButton fileName={`thu-thue-bao${month ? `-${month}` : ""}.csv`} load={() => downloadPaymentsCsv({ tenantId, month })} />
-              <Link className={buttonClass("primary", "sm")} href={newHref}>Ghi thu</Link>
+              <DrawerLink className={buttonClass("primary", "sm")} href={newHref} onOpen={() => setIsRecording(true)}><Icon name="plus" />Ghi thu</DrawerLink>
             </>
           )}
         />
@@ -113,6 +122,24 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
 
       {notice ? <Alert className="mt-3" tone={notice.tone}>{notice.text}</Alert> : null}
 
+      {isRecording ? (
+        <Dialog title="Ghi thu" onClose={() => setIsRecording(false)}>
+          <RecordPaymentForm
+            tenantId={tenantId}
+            onSaved={(payment) => {
+              notify(`Đã ghi thu ${formatVndAmount(payment.amount)} của ${payment.tenantName}${payment.endsOn ? `, dùng đến hết ngày ${formatDate(payment.endsOn)}` : ""}.`);
+              setIsRecording(false);
+              void load();
+            }}
+          />
+        </Dialog>
+      ) : null}
+      {viewing ? (
+        <Dialog size="wide" title={`Phiếu thu ${viewing.code}`} fullHref={`/platform/payments/${viewing.id}`} onClose={() => setViewing(undefined)}>
+          <PaymentReceipt id={viewing.id} />
+        </Dialog>
+      ) : null}
+
       {voiding ? (
         <Dialog variant="center" title={`Hủy khoản thu ${formatVndAmount(voiding.amount)} của ${voiding.tenantName}`} onClose={() => setVoiding(undefined)}>
           <form onSubmit={confirmVoid}>
@@ -123,7 +150,7 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
             </select>
             {voidError ? <div className="mt-3"><ErrorNotice error={voidError} /></div> : null}
             <div className="mt-3 flex flex-wrap gap-3">
-              <Button type="submit" variant="danger" disabled={isSubmitting}>{isSubmitting ? "Đang hủy…" : "Xác nhận hủy"}</Button>
+              <Button type="submit" variant="danger" icon="ban" disabled={isSubmitting}>{isSubmitting ? "Đang hủy…" : "Xác nhận hủy"}</Button>
               <Button variant="secondary" disabled={isSubmitting} onClick={() => setVoiding(undefined)}>Giữ lại</Button>
             </div>
           </form>
@@ -131,12 +158,12 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
       ) : null}
 
       <div className="mt-5" aria-live="polite">
-        {isLoading ? <Spinner label="Đang tải thanh toán" /> : null}
+        {isLoading && !result ? <Spinner label="Đang tải thanh toán" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
         {!isLoading && !error && result?.items.length === 0 ? <Alert>Chưa có khoản thu nào.</Alert> : null}
       </div>
 
-      {!isLoading && !error && result?.items.length ? (
+      {!error && result?.items.length ? (
         <>
           <div className="ui-table-wrap mt-3">
             <table className="ui-table">
@@ -145,7 +172,7 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
               </thead>
               <tbody>
                 {result.items.map((item) => (
-                  <tr key={item.id}>
+                  <tr key={item.id} className="ui-row-open" onClick={rowOpen(() => setViewing(item))}>
                     <td>
                       <Link className="ui-link font-semibold" href={`/platform/tenants/${item.tenantId}`}>{item.tenantName}</Link>
                       {item.note ? <span className="block text-muted">{item.note}</span> : null}
@@ -159,11 +186,11 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
                     <td>{item.endsOn ? formatDate(item.endsOn) : "—"}</td>
                     <td>{item.recordedByName ?? "—"}<span className="block text-muted">{formatDateTime(item.recordedAt)}</span></td>
                     <td>
-                      <Link className="ui-link mr-3" href={`/platform/payments/${item.id}`} aria-label={`Phiếu thu ${item.code}`}>Phiếu thu</Link>
+                      <DrawerLink className={buttonClass("ghost", "sm", "ui-button--icon mr-1")} href={`/platform/payments/${item.id}`} aria-label={`Phiếu thu ${item.code}`} title="Phiếu thu" onOpen={() => setViewing(item)}><Icon name="invoice" /></DrawerLink>
                       {item.status === "VOIDED" ? (
                         <><Badge tone="danger">Đã hủy</Badge><span className="block text-muted">{item.voidReason ? VOID_REASONS[item.voidReason] : ""}</span></>
                       ) : canVoid ? (
-                        <Button variant="secondary" size="sm" onClick={() => { setVoiding(item); setVoidError(undefined); setNotice(undefined); }}>Hủy khoản này</Button>
+                        <IconButton icon="ban" label="Hủy khoản này" onClick={() => { setVoiding(item); setVoidError(undefined); setNotice(undefined); }} />
                       ) : null}
                     </td>
                   </tr>
@@ -171,11 +198,7 @@ export function PaymentList({ tenantId, embedded = false }: { tenantId?: string;
               </tbody>
             </table>
           </div>
-          <div className="mt-5 flex items-center justify-between">
-            <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-            <span className="text-sm text-muted">Trang {result.page + 1} · {result.totalItems} khoản</span>
-            <Button variant="secondary" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
-          </div>
+          <Pager page={page} size={result.size} total={result.totalItems} unit="khoản" onPage={setPage} />
         </>
       ) : null}
     </div>

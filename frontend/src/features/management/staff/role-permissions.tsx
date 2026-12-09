@@ -70,12 +70,12 @@ export function RolePermissions({ tenantId, table, onChanged }: { tenantId: stri
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">Tích quyền cho từng vai trong trung tâm của bạn. Vai chỉ thấy lớp được giao không nhận được quyền về tiền.</p>
-        <Button size="sm" onClick={() => open({ kind: "create" })}>Thêm vai</Button>
+        <Button size="sm" icon="plus" onClick={() => open({ kind: "create" })}>Thêm vai</Button>
       </div>
       {changed.length ? (
         <div className="mb-3 flex flex-wrap items-center gap-3" role="status">
           <span className="text-sm font-semibold">Chưa lưu: {changed.map(roleName).join(", ")}</span>
-          <Button size="sm" onClick={() => open({ kind: "save" })}>Lưu thay đổi</Button>
+          <Button size="sm" icon="save" onClick={() => open({ kind: "save" })}>Lưu thay đổi</Button>
           <Button size="sm" variant="secondary" onClick={() => setDrafts({})}>Bỏ thay đổi</Button>
         </div>
       ) : null}
@@ -96,8 +96,8 @@ export function RolePermissions({ tenantId, table, onChanged }: { tenantId: stri
             <RowMenu
               label={`Thao tác với vai ${roleName(role)}`}
               items={role.isSystem
-                ? [{ label: "Về mặc định", onSelect: () => setDrafts((current) => ({ ...current, [role.key]: new Set(role.defaultPermissions) })) }]
-                : [{ label: "Đổi tên", onSelect: () => open({ kind: "rename", role }) }, { label: "Xóa vai", onSelect: () => open({ kind: "delete", role }) }]}
+                ? [{ label: "Về mặc định", icon: "refresh", onSelect: () => setDrafts((current) => ({ ...current, [role.key]: new Set(role.defaultPermissions) })) }]
+                : [{ label: "Đổi tên", icon: "edit", onSelect: () => open({ kind: "rename", role }) }, { label: "Xóa vai", icon: "trash", onSelect: () => open({ kind: "delete", role }) }]}
             />
           ),
         }))}
@@ -158,7 +158,7 @@ export function RolePermissions({ tenantId, table, onChanged }: { tenantId: stri
             ) : null}
             {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
             <div className="mt-4 flex flex-wrap gap-3">
-              <Button type="submit" disabled={isBusy}>{action.kind === "create" ? "Thêm vai" : "Đổi tên"}</Button>
+              <Button type="submit" icon="done" disabled={isBusy}>{action.kind === "create" ? "Thêm vai" : "Đổi tên"}</Button>
               <Button variant="secondary" disabled={isBusy} onClick={() => setAction(undefined)}>Không</Button>
             </div>
           </form>

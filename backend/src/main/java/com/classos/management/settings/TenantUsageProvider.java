@@ -1,5 +1,6 @@
 package com.classos.management.settings;
 
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -18,15 +19,22 @@ class TenantUsageProvider implements TenantUsage {
 
 	private final TenantExecutor tenants;
 	private final StudentMapper students;
+	private final TenantActivityMapper activities;
 
-	TenantUsageProvider(TenantExecutor tenants, StudentMapper students) {
+	TenantUsageProvider(TenantExecutor tenants, StudentMapper students, TenantActivityMapper activities) {
 		this.tenants = tenants;
 		this.students = students;
+		this.activities = activities;
 	}
 
 	@Override
 	public long activeStudents(UUID tenantId) {
 		return tenants.inTransaction(tenantId, true, () -> students.count(RecordStatus.ACTIVE, null, null));
+	}
+
+	@Override
+	public Activity activity(UUID tenantId, OffsetDateTime sessionsSince, OffsetDateTime invoicesSince) {
+		return tenants.inTransaction(tenantId, true, () -> activities.activity(sessionsSince, invoicesSince));
 	}
 
 }

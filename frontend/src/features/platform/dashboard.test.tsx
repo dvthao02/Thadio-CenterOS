@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/services/billing-service", () => ({ getRevenue: mocks.getRevenue }));
 
+vi.mock("@/services/registration-service", () => ({ listRegistrations: async () => ({ items: [], page: 0, size: 1, totalItems: 0 }) }));
 vi.mock("@/services/dashboard-service", () => ({ getPlatformDashboard: mocks.getPlatformDashboard }));
 vi.mock("@/services/system-service", () => ({ getSystemHealth: mocks.getSystemHealth }));
 vi.mock("@/services/tenant-service", () => ({ listSubscriptions: mocks.listSubscriptions }));

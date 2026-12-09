@@ -47,6 +47,7 @@ describe("StaffScreen", () => {
     const user = userEvent.setup();
     render(<StaffScreen />);
     await screen.findByText("Cô Lan");
+    await user.click(screen.getByRole("button", { name: "Thêm thành viên" }));
     await user.type(screen.getByLabelText("Email hoặc số điện thoại"), "thay.minh@example.com");
     await user.type(screen.getByLabelText("Hoặc tạo hồ sơ mới: họ tên giáo viên"), "Thầy Minh");
     await user.type(screen.getByLabelText("Mật khẩu khởi tạo"), "mat-khau-khoi-tao-1");
@@ -56,7 +57,10 @@ describe("StaffScreen", () => {
     expect(mocks.add).toHaveBeenCalledWith("tenant-1", {
       identifier: "thay.minh@example.com", roles: ["TEACHER"], teacherId: "t-new", displayName: undefined, initialPassword: "mat-khau-khoi-tao-1",
     });
-    await waitFor(() => expect(screen.getByLabelText("Mật khẩu khởi tạo")).toHaveValue(""));
+    // Xong việc thì ngăn đóng; mở lại không còn mật khẩu cũ.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Thêm thành viên" }));
+    expect(screen.getByLabelText("Mật khẩu khởi tạo")).toHaveValue("");
   });
 
   it("báo lỗi thân thiện khi chưa có tài khoản và không gửi mật khẩu", async () => {
@@ -64,6 +68,7 @@ describe("StaffScreen", () => {
     const user = userEvent.setup();
     render(<StaffScreen />);
     await screen.findByText("Cô Lan");
+    await user.click(screen.getByRole("button", { name: "Thêm thành viên" }));
     await user.type(screen.getByLabelText("Email hoặc số điện thoại"), "chua.co@example.com");
     await user.click(screen.getByRole("button", { name: "Thêm nhân sự" }));
     expect(await screen.findByText(/Hãy nhập Mật khẩu khởi tạo/)).toBeInTheDocument();

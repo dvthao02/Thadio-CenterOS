@@ -6,9 +6,13 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonClass } from "@/components/ui/button";
+import { buttonClass, IconButton, IconLink } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
+import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
+import { DrawerLink, rowOpen } from "@/components/ui/layers";
 import { PageHeader } from "@/components/ui/page-header";
+import { Pager } from "@/components/ui/pager";
 import { Spinner } from "@/components/ui/spinner";
 import { Tabs } from "@/components/ui/tabs";
 import { useSelectedMembership } from "@/hooks/use-selected-membership";
@@ -20,6 +24,10 @@ import { listStudentOverview } from "@/services/student-service";
 import type { PageResponse } from "@/types/api";
 import type { Classroom } from "@/types/management";
 import type { StudentCard } from "@/types/student";
+
+import { CreateStudentForm } from "./create-student-form";
+import { PaymentDrawer } from "../finance/payment-form";
+import { StudentDetail } from "./student-detail";
 
 type Filter = "ACTIVE" | "DEBT" | "ARCHIVED";
 
@@ -36,6 +44,9 @@ export function StudentList() {
   const [result, setResult] = useState<PageResponse<StudentCard>>();
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
+  const [viewing, setViewing] = useState<{ id: string; fullName: string }>();
+  const [isCreating, setIsCreating] = useState(false);
+  const [paying, setPaying] = useState<string>();
 
   const load = useCallback(async () => {
     const tenantId = getSelectedTenantId();
@@ -81,7 +92,7 @@ export function StudentList() {
       <PageHeader
         title="Học viên"
         meta={result ? `${result.totalItems} hồ sơ` : undefined}
-        actions={can("student.create") ? <><Link className={buttonClass("secondary")} href="/manage/students/import">Nhập từ CSV</Link><Link className={buttonClass()} href="/manage/students/new">Thêm học viên</Link></> : null}
+        actions={can("student.create") ? <><IconLink icon="upload" label="Nhập từ CSV" variant="secondary" size="md" href="/manage/students/import" /><DrawerLink className={buttonClass()} href="/manage/students/new" onOpen={() => setIsCreating(true)}><Icon name="plus" />Thêm học viên</DrawerLink></> : null}
       />
       <Tabs label="Nhóm học viên" items={tabs} active={filter} onChange={(next) => { setFilter(next); setPage(0); }} />
       <form className="mt-3 flex flex-col gap-2 sm:flex-row" onSubmit={submitSearch} role="search">
@@ -92,8 +103,20 @@ export function StudentList() {
             {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         ) : null}
-        <Button type="submit" variant="secondary">Tìm</Button>
+        <IconButton type="submit" icon="search" label="Tìm" variant="secondary" size="md" />
       </form>
+
+      {paying ? <PaymentDrawer tenantId={getSelectedTenantId() ?? ""} studentId={paying} onRecorded={() => void load()} onClose={() => setPaying(undefined)} /> : null}
+      {isCreating ? (
+        <Dialog title="Thêm học viên" onClose={() => setIsCreating(false)}>
+          <CreateStudentForm onCancel={() => setIsCreating(false)} onCreated={(student) => { setIsCreating(false); setViewing(student); void load(); }} />
+        </Dialog>
+      ) : null}
+      {viewing ? (
+        <Dialog size="wide" key={viewing.id} title={viewing.fullName} fullHref={`/manage/students/${viewing.id}`} onClose={() => { setViewing(undefined); void load(); }}>
+          <StudentDetail studentId={viewing.id} />
+        </Dialog>
+      ) : null}
 
       <div className="mt-3" aria-live="polite">
         {isLoading && !result ? <Spinner label="Đang tải học viên" /> : null}
@@ -112,10 +135,10 @@ export function StudentList() {
                 {result.items.map((student) => {
                   const owes = student.outstandingAmount !== null && student.outstandingAmount !== "0";
                   return (
-                    <tr key={student.id}>
+                    <tr key={student.id} className="ui-row-open" onClick={rowOpen(() => setViewing(student))}>
                       <td data-label="Học viên">
                         <span>
-                          <Link className="ui-link" href={`/manage/students/${student.id}`}>{student.fullName}</Link>
+                          <DrawerLink className="ui-link" href={`/manage/students/${student.id}`} onOpen={() => setViewing(student)}>{student.fullName}</DrawerLink>
                           {student.status === "ARCHIVED" ? <span className="ml-2"><Badge>Đã lưu trữ</Badge></span> : null}
                           {student.birthDate || student.phone ? <span className="block text-xs text-muted">{[student.birthDate ? formatDate(student.birthDate) : null, student.phone].filter(Boolean).join(" · ")}</span> : null}
                         </span>
@@ -134,9 +157,7 @@ export function StudentList() {
                       ) : null}
                       {showDebt ? <td className={`ui-num ${owes ? "font-semibold text-danger" : "text-muted"}`} data-label="Còn nợ">{owes ? formatVndAmount(student.outstandingAmount!) : "Không nợ"}</td> : null}
                       <td className="ui-num">
-                        {owes && can("payment.record")
-                          ? <Link className={buttonClass("secondary", "sm")} href={`/manage/payments?studentId=${student.id}`}>Thu tiền</Link>
-                          : <Link className="ui-link" href={`/manage/students/${student.id}`}>Mở hồ sơ</Link>}
+                        {owes && can("payment.record") ? <DrawerLink className={buttonClass("secondary", "sm", "ui-button--icon")} aria-label="Thu tiền" title="Thu tiền" href={`/manage/payments?studentId=${student.id}`} onOpen={() => setPaying(student.id)}><Icon name="wallet" /></DrawerLink> : null}
                       </td>
                     </tr>
                   );
@@ -144,11 +165,7 @@ export function StudentList() {
               </tbody>
             </table>
           </div>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <Button variant="secondary" size="sm" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-            <span className="text-center text-sm text-muted">Trang {result.page + 1} · {result.totalItems} học viên</span>
-            <Button variant="secondary" size="sm" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
-          </div>
+          <Pager page={page} size={result.size} total={result.totalItems} unit="học viên" onPage={setPage} />
         </>
       ) : null}
     </div>

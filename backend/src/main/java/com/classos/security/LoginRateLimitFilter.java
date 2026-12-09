@@ -38,7 +38,8 @@ class LoginRateLimitFilter extends OncePerRequestFilter {
 
 	private static final long WINDOW_MILLIS = 60_000L;
 	private static final int MAX_TRACKED_CLIENTS = 10_000;
-	private static final Set<String> LIMITED_PATHS = Set.of("/api/v1/auth/login", "/api/v1/auth/password-link");
+	private static final Set<String> LIMITED_PATHS = Set.of("/api/v1/auth/login", "/api/v1/auth/password-link",
+			"/api/v1/auth/registration-requests");
 
 	private record Window(long startedAt, int count) {
 	}

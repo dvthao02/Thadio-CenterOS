@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog } from "@/components/ui/dialog";
+import type { IconName } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
@@ -20,6 +21,7 @@ import type { ReasonCode } from "@/types/tenant";
 import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "./identity-fields";
 import { OwnerPasswordLink } from "./owner-password-link";
 import { usePlatformPermission } from "./platform-access";
+import { ReasonConfirm } from "./reason-confirm";
 
 const REASONS: Array<{ value: ReasonCode; label: string }> = [
   { value: "REQUESTED_BY_OWNER", label: "Theo yêu cầu của chủ tài khoản" },
@@ -27,11 +29,11 @@ const REASONS: Array<{ value: ReasonCode; label: string }> = [
   { value: "OTHER", label: "Lý do khác (ví dụ nghi bị lộ)" },
 ];
 
-const ACTIONS: Record<AccountAction, { label: string; confirm: string; done: string }> = {
-  disable: { label: "Khóa tài khoản", confirm: "Người này bị đăng xuất ngay và không đăng nhập được cho tới khi mở lại.", done: "Đã khóa tài khoản." },
-  enable: { label: "Mở khóa", confirm: "Người này đăng nhập lại được bằng mật khẩu cũ.", done: "Đã mở khóa tài khoản." },
-  "revoke-sessions": { label: "Đăng xuất mọi thiết bị", confirm: "Mọi phiên đang mở bị thu hồi. Mật khẩu không đổi.", done: "Đã đăng xuất mọi thiết bị." },
-  "mfa/reset": { label: "Gỡ xác thực hai lớp", confirm: "Chỉ làm khi người này mất thiết bị và mã khôi phục, và bạn đã xác minh đúng là họ.", done: "Đã gỡ xác thực hai lớp." },
+const ACTIONS: Record<AccountAction, { label: string; icon: IconName; confirm: string; done: string }> = {
+  disable: { label: "Khóa tài khoản", icon: "lock", confirm: "Người này bị đăng xuất ngay và không đăng nhập được cho tới khi mở lại.", done: "Đã khóa tài khoản." },
+  enable: { label: "Mở khóa", icon: "unlock", confirm: "Người này đăng nhập lại được bằng mật khẩu cũ.", done: "Đã mở khóa tài khoản." },
+  "revoke-sessions": { label: "Đăng xuất mọi thiết bị", icon: "logout", confirm: "Mọi phiên đang mở bị thu hồi. Mật khẩu không đổi.", done: "Đã đăng xuất mọi thiết bị." },
+  "mfa/reset": { label: "Gỡ xác thực hai lớp", icon: "shield", confirm: "Chỉ làm khi người này mất thiết bị và mã khôi phục, và bạn đã xác minh đúng là họ.", done: "Đã gỡ xác thực hai lớp." },
 };
 
 /** Gỡ quyền quản trị của người khác: nhập lại mật khẩu; máy chủ luôn giữ ít nhất một quản trị. */
@@ -56,7 +58,7 @@ function RemoveAdmin({ userId, name, onRemoved }: { userId: string; name: string
   return (
     <Card className="mt-3 p-4">
       <h2>Quyền quản trị</h2>
-      <Button className="mt-2" variant="danger" onClick={() => setIsOpen(true)}>Gỡ quyền quản trị</Button>
+      <Button className="mt-2" size="sm" variant="danger" icon="userMinus" onClick={() => setIsOpen(true)}>Gỡ quyền quản trị</Button>
       {isOpen ? (
         <Dialog variant="center" title={`Gỡ quyền quản trị của ${name}`} onClose={() => setIsOpen(false)}>
         <form onSubmit={submit}>
@@ -84,12 +86,10 @@ export function AccountDetailView({ id }: { id: string }) {
   const canRecover = usePlatformPermission(PLATFORM_USER_RECOVER);
   const canAccess = usePlatformPermission(PLATFORM_ACCESS_MANAGE);
   const [account, setAccount] = useState<AccountDetail>();
-  const [reason, setReason] = useState<ReasonCode>("REQUESTED_BY_OWNER");
   const [confirming, setConfirming] = useState<AccountAction>();
   const [message, setMessage] = useState("");
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -103,19 +103,12 @@ export function AccountDetailView({ id }: { id: string }) {
     return () => clearTimeout(timer);
   }, [canManage, load]);
 
-  async function run(action: AccountAction) {
-    setIsSubmitting(true);
+  // Lỗi hiện ngay trong hộp xác nhận.
+  async function run(action: AccountAction, reason: ReasonCode) {
     setError(undefined);
-    setMessage("");
-    try {
-      setAccount(await runAccountAction(id, action, reason));
-      setMessage(ACTIONS[action].done);
-      setConfirming(undefined);
-    } catch (reasonValue) {
-      setError(reasonValue);
-    } finally {
-      setIsSubmitting(false);
-    }
+    setAccount(await runAccountAction(id, action, reason));
+    setMessage(ACTIONS[action].done);
+    setConfirming(undefined);
   }
 
   if (!canManage) return <Alert>Tài khoản không có quyền quản lý người dùng.</Alert>;
@@ -175,28 +168,19 @@ export function AccountDetailView({ id }: { id: string }) {
           <>
             {account.hasPlatformRole ? <p className="mt-2 text-sm text-muted">Tài khoản nhân viên ClassOS: không cấp link đặt mật khẩu và không gỡ xác thực hai lớp ở đây.</p> : null}
             {canRecover && isActive && !account.hasPlatformRole ? <OwnerPasswordLink userId={account.id} name={account.displayName} /> : null}
-            <label htmlFor="account-reason" className="mt-4 block text-sm font-semibold">Lý do</label>
-            <select id="account-reason" className="mt-1 w-full sm:max-w-md" value={reason} onChange={(event) => setReason(event.target.value as ReasonCode)}>
-              {REASONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </select>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {actions.map((action) => (
+                <Button key={action} size="sm" variant={action === "disable" ? "danger" : "secondary"} icon={ACTIONS[action].icon} onClick={() => { setMessage(""); setConfirming(action); }}>{ACTIONS[action].label}</Button>
+              ))}
+            </div>
             {confirming ? (
-              <>
-                <Alert className="mt-3">
+              <ReasonConfirm key={confirming} title={`${ACTIONS[confirming].label}: ${account.displayName}`} reasons={REASONS} onCancel={() => setConfirming(undefined)} onConfirm={(reason) => run(confirming, reason)}>
+                <Alert>
                   {ACTIONS[confirming].confirm}
                   {confirming === "disable" && ownedTenants.length ? ` Tài khoản này là chủ của: ${ownedTenants.join(", ")}.` : ""}
                 </Alert>
-                <div className="mt-2 flex gap-2">
-                  <Button disabled={isSubmitting} onClick={() => void run(confirming)}>{isSubmitting ? "Đang xử lý…" : "Xác nhận"}</Button>
-                  <Button variant="secondary" disabled={isSubmitting} onClick={() => setConfirming(undefined)}>Hủy</Button>
-                </div>
-              </>
-            ) : (
-              <div className="mt-3 flex flex-wrap gap-2">
-                {actions.map((action) => (
-                  <Button key={action} variant={action === "disable" ? "danger" : "secondary"} onClick={() => { setMessage(""); setError(undefined); setConfirming(action); }}>{ACTIONS[action].label}</Button>
-                ))}
-              </div>
-            )}
+              </ReasonConfirm>
+            ) : null}
           </>
         )}
       </Card>

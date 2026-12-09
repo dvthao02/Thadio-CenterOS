@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- Tên bảng KHÔNG qualify schema: tenant nào do search_path của transaction quyết định (ADR-019). Chỉ đếm. -->
+<mapper namespace="com.classos.management.settings.TenantActivityMapper">
+
+	<resultMap id="activity" type="com.classos.tenancy.TenantUsage$Activity">
+		<constructor>
+			<arg column="active_students" javaType="_long"/>
+			<arg column="active_classes" javaType="_long"/>
+			<arg column="completed_sessions" javaType="_long"/>
+			<arg column="issued_invoices" javaType="_long"/>
+		</constructor>
+	</resultMap>
+
+	<select id="activity" resultMap="activity">
+		SELECT (SELECT count(*) FROM students WHERE status = 'ACTIVE') AS active_students,
+		       (SELECT count(*) FROM classes WHERE status = 'ACTIVE') AS active_classes,
+		       (SELECT count(*) FROM class_sessions WHERE status = 'COMPLETED' AND starts_at &gt;= #{sessionsSince}) AS completed_sessions,
+		       (SELECT count(*) FROM invoices WHERE status = 'ISSUED' AND issued_at &gt;= #{invoicesSince}) AS issued_invoices
+	</select>
+
+</mapper>

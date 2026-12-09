@@ -6,7 +6,9 @@ import { useEffect, useState } from "react";
 import { ErrorNotice } from "@/components/error-notice";
 import { buttonClass } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { DrawerLink } from "@/components/ui/layers";
 import { MonthlyBars } from "@/components/ui/monthly-bars";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
@@ -18,6 +20,9 @@ import { getCollectionsReport } from "@/services/report-service";
 import { listStudents } from "@/services/student-service";
 import type { ClassSession, CollectionsReport, ReceivablesReport } from "@/types/management";
 import type { Membership } from "@/types/auth";
+
+import { PaymentDrawer } from "./finance/payment-form";
+import { CreateStudentForm } from "./students/create-student-form";
 
 const CHART_MONTHS = 6;
 /** Lịch cho xem tối đa 93 ngày một lần; buổi chưa chốt cũ hơn khoảng này vẫn thấy ở danh sách lớp. */
@@ -81,13 +86,17 @@ export function Dashboard() {
   const { membership, isLoading: isMembershipLoading } = useSelectedMembership();
   const [overview, setOverview] = useState<Overview>();
   const [error, setError] = useState<unknown>();
+  const [isAddingStudent, setIsAddingStudent] = useState(false);
+  const [paying, setPaying] = useState<{ studentId?: string }>();
+  // Tăng sau khi ghi dữ liệu trong ngăn để số liệu phía sau được đọc lại.
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!membership) return;
     let isCurrent = true;
     loadOverview(membership, (reason) => { if (isCurrent) setError(reason); }).then((value) => { if (isCurrent) setOverview(value); });
     return () => { isCurrent = false; };
-  }, [membership]);
+  }, [membership, version]);
 
   const can = (permission: string) => membership?.permissions.includes(permission) ?? false;
 
@@ -115,11 +124,17 @@ export function Dashboard() {
         title="Tổng quan"
         meta={membership?.slug}
         actions={<>
-          {can("student.create") ? <Link className={buttonClass("secondary", "sm")} href="/manage/students/new">Thêm học viên</Link> : null}
-          {can("payment.record") ? <Link className={buttonClass("primary", "sm")} href="/manage/payments">Ghi nhận thu tiền</Link> : null}
+          {can("student.create") ? <DrawerLink className={buttonClass("secondary", "sm")} href="/manage/students/new" onOpen={() => setIsAddingStudent(true)}><Icon name="userPlus" />Thêm học viên</DrawerLink> : null}
+          {can("payment.record") ? <DrawerLink className={buttonClass("primary", "sm")} href="/manage/payments" onOpen={() => setPaying({})}><Icon name="wallet" />Ghi nhận thu tiền</DrawerLink> : null}
         </>}
       />
       {error ? <div className="mb-3"><ErrorNotice error={error} /></div> : null}
+      {isAddingStudent ? (
+        <Dialog title="Thêm học viên" onClose={() => setIsAddingStudent(false)}>
+          <CreateStudentForm onCreated={() => { setIsAddingStudent(false); setVersion((value) => value + 1); }} onCancel={() => setIsAddingStudent(false)} />
+        </Dialog>
+      ) : null}
+      {paying && membership ? <PaymentDrawer tenantId={membership.tenantId} studentId={paying.studentId} onRecorded={() => setVersion((value) => value + 1)} onClose={() => setPaying(undefined)} /> : null}
 
       <section className="ui-kpi-grid" aria-label="Chỉ số chính">
         {receivables ? <Link href="/manage/reports/receivables" className="ui-kpi"><span>Còn phải thu</span><strong className={debtors ? "text-danger" : undefined}>{formatVndAmount(receivables.totals.outstandingTotal)}</strong></Link> : null}
@@ -172,7 +187,9 @@ export function Dashboard() {
                 <ul className="divide-y divide-line">
                   {receivables.items.map((item) => (
                     <li key={item.studentId} className="flex items-center justify-between gap-3 px-4 py-2 text-sm">
-                      <Link className="ui-link min-w-0 truncate" href={can("payment.record") ? `/manage/payments?studentId=${item.studentId}` : `/manage/students/${item.studentId}`}>{item.studentName}</Link>
+                      {can("payment.record")
+                        ? <DrawerLink className="ui-link min-w-0 truncate" href={`/manage/payments?studentId=${item.studentId}`} onOpen={() => setPaying({ studentId: item.studentId })}>{item.studentName}</DrawerLink>
+                        : <Link className="ui-link min-w-0 truncate" href={`/manage/students/${item.studentId}`}>{item.studentName}</Link>}
                       <span className="shrink-0 font-semibold">{formatVndAmount(item.outstandingTotal)}</span>
                     </li>
                   ))}

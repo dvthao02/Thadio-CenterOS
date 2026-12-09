@@ -4,9 +4,10 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ActionLayer } from "@/components/ui/layers";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
 import { formatDate, formatDateTime, toLocalDateInput } from "@/lib/utils";
@@ -34,7 +35,7 @@ export function CareNotes({ tenantId }: { tenantId: string }) {
 
   useEffect(() => load(), [load]);
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent, close: () => void) {
     event.preventDefault();
     if (!body.trim()) return;
     setError(undefined);
@@ -44,6 +45,7 @@ export function CareNotes({ tenantId }: { tenantId: string }) {
       setBody("");
       setFollowUpOn("");
       notify("Đã lưu ghi chú.");
+      close();
       load();
     } catch (failure) {
       setError(failure);
@@ -65,8 +67,9 @@ export function CareNotes({ tenantId }: { tenantId: string }) {
 
   return (
     <Card className="p-4">
-      <h2>Chăm sóc</h2>
-      {canWrite ? <form onSubmit={submit} className="mt-3" aria-label="Thêm ghi chú chăm sóc">
+      <div className="flex items-center justify-between gap-3">
+        <h2>Chăm sóc</h2>
+        {canWrite ? <ActionLayer label="Thêm ghi chú" icon="plus">{(close) => <form onSubmit={(event) => void submit(event, close)} aria-label="Thêm ghi chú chăm sóc">
         <label htmlFor="care-body" className="mb-1 block text-sm font-semibold">Ghi chú</label>
         <textarea id="care-body" required maxLength={2000} className="w-full" value={body} onChange={(event) => setBody(event.target.value)} disabled={isSubmitting} />
         <p className="mt-1 text-xs text-muted">{SUPPORT_PRIVACY_HINT}</p>
@@ -75,9 +78,11 @@ export function CareNotes({ tenantId }: { tenantId: string }) {
             <label htmlFor="care-follow-up" className="mb-1 block text-sm font-semibold">Hẹn gọi lại (không bắt buộc)</label>
             <Input id="care-follow-up" type="date" min={toLocalDateInput(new Date())} value={followUpOn} onChange={(event) => setFollowUpOn(event.target.value)} disabled={isSubmitting} />
           </div>
-          <Button type="submit" disabled={isSubmitting || !body.trim()}>{isSubmitting ? "Đang lưu…" : "Lưu ghi chú"}</Button>
+          <Button type="submit" icon="save" disabled={isSubmitting || !body.trim()}>{isSubmitting ? "Đang lưu…" : "Lưu ghi chú"}</Button>
         </div>
-      </form> : null}
+        {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
+      </form>}</ActionLayer> : null}
+      </div>
       {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
       {!notes && !error ? <Spinner label="Đang tải ghi chú" /> : null}
       {notes?.length === 0 ? <p className="mt-3 text-sm text-muted">Chưa có ghi chú nào.</p> : null}
@@ -89,7 +94,7 @@ export function CareNotes({ tenantId }: { tenantId: string }) {
             {note.followUpOn ? (
               <div className="mt-1 flex flex-wrap items-center gap-2">
                 <Badge tone={note.doneAt ? "success" : "warning"}>{note.doneAt ? "Đã làm" : "Hẹn"} {formatDate(note.followUpOn)}</Badge>
-                {note.doneAt || !canWrite ? null : <Button variant="ghost" size="sm" onClick={() => void complete(note.id)}>Đánh dấu đã làm</Button>}
+                {note.doneAt || !canWrite ? null : <IconButton icon="done" label="Đánh dấu đã làm" onClick={() => void complete(note.id)} />}
               </div>
             ) : null}
           </li>

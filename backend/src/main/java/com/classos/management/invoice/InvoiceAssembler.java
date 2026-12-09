@@ -16,6 +16,12 @@ final class InvoiceAssembler {
 				FeeAmount.format(invoice.getOutstandingTotal()), invoice.getPaymentStatus(), invoice.getInvoiceNumber(), invoice.getCreatedAt(), invoice.getVersion());
 	}
 
+	static CollectionResponse.Item collectionItem(Invoice invoice) {
+		return new CollectionResponse.Item(invoice.getId(), invoice.getStudentId(), invoice.getStudentName(), invoice.getStatus(), invoice.getVersion(),
+				invoice.getInvoiceNumber(), FeeAmount.format(invoice.getPayableTotal()), FeeAmount.format(invoice.getOutstandingTotal()), invoice.getPaymentStatus(),
+				invoice.getLastNotifiedAt());
+	}
+
 	static InvoiceResponse detail(Invoice invoice, List<InvoiceItem> items, List<InvoiceAdjustment> adjustments, List<InvoiceWarningResponse> warnings) {
 		return new InvoiceResponse(invoice.getId(), invoice.getStudentId(), invoice.getStudentName(), BillingPeriod.of(invoice.getPeriodStart()).toString(),
 				invoice.getStatus(), invoice.getCurrency(), FeeAmount.format(invoice.getTotal()), FeeAmount.format(invoice.getAdjustmentsTotal()),

@@ -66,7 +66,7 @@ export function AccessControl() {
 
   return (
     <div>
-      <PageHeader title="Phân quyền" meta="Nhân viên ClassOS" actions={table ? <Button size="sm" onClick={() => open({ kind: "create" })}>Thêm vai</Button> : undefined} />
+      <PageHeader title="Phân quyền" meta="Nhân viên ClassOS" actions={table ? <Button size="sm" icon="plus" onClick={() => open({ kind: "create" })}>Thêm vai</Button> : undefined} />
       <Tabs label="Phân quyền" items={[{ id: "roles", label: "Quyền theo vai" }, { id: "staff", label: "Nhân viên" }]} active={tab} onChange={setTab} />
       {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
       {!table && !error ? <div className="mt-3"><Spinner label="Đang tải phân quyền" /></div> : null}
@@ -79,7 +79,7 @@ export function AccessControl() {
           {changed.length ? (
             <div className="mb-3 flex flex-wrap items-center gap-3" role="status">
               <span className="text-sm font-semibold">Chưa lưu: {changed.map((role) => role.name).join(", ")}</span>
-              <Button size="sm" onClick={() => open({ kind: "save" })}>Lưu thay đổi</Button>
+              <Button size="sm" icon="save" onClick={() => open({ kind: "save" })}>Lưu thay đổi</Button>
               <Button size="sm" variant="secondary" onClick={() => setDrafts({})}>Bỏ thay đổi</Button>
             </div>
           ) : null}
@@ -96,7 +96,7 @@ export function AccessControl() {
                 hint: `${role.memberCount} người`,
                 selected: selectedOf(role),
                 allowed: allCodes,
-                actions: <RowMenu label={`Thao tác với vai ${role.name}`} items={[{ label: "Đổi tên", onSelect: () => open({ kind: "rename", role }) }, { label: "Xóa vai", onSelect: () => open({ kind: "delete", role }) }]} />,
+                actions: <RowMenu label={`Thao tác với vai ${role.name}`} items={[{ label: "Đổi tên", icon: "edit", onSelect: () => open({ kind: "rename", role }) }, { label: "Xóa vai", icon: "trash", onSelect: () => open({ kind: "delete", role }) }]} />,
               })),
             ]}
           />

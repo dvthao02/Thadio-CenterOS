@@ -217,3 +217,10 @@ Chờ cập nhật sau khi chạy `pnpm lint`, `pnpm typecheck`, `pnpm test`, `p
 - Bảng trên điện thoại dùng `ui-table--stack` + `data-label` (lớp, hóa đơn, phiếu thu, nhân sự). Bảng báo cáo, lịch sử thuê bao và xem trước CSV vẫn cuộn ngang.
 - Kiểm tra thật: `eslint --max-warnings=0`, `tsc --noEmit` đạt; Vitest 25 file / 62 test đạt; `next build` đạt. QA trình duyệt (Playwright) 26 màn ở 1440px và 390px, thêm menu tài khoản, sidebar thu gọn, ngăn kéo, trang con của phụ huynh: không tràn ngang trang, không lỗi JavaScript.
 - CHƯA kiểm: QA này dùng API giả lập trong trình duyệt với dữ liệu giả, không chạy với backend thật (không có tài khoản thử). Chưa thử trạng thái lỗi/rỗng của mọi màn, trang in thẻ QR, điện thoại thật. Chỉnh sửa cuối cho căn lề nút "Đăng xuất" trong menu tài khoản chưa chụp lại.
+
+## Cập nhật 2026-12-09 — Ngăn chồng lớp và nút biểu tượng
+
+- Dùng sẵn trong `components/ui`: `Dialog` (`size="wide"` cho hồ sơ, `fullHref` cho trang riêng), `ActionLayer`, `DrawerLink`, `rowOpen` (`layers.tsx`), `IconButton`/`IconLink`, `Button icon`, `Pager`.
+- `IconButton` luôn có `label` tiếng Việt (làm `aria-label` và chú thích khi rê chuột).
+- Kiểm tra thật: `check.ps1 -SkipBackend` đạt (61 file / 162 test, lint, typecheck, build). Đã mở trên trình duyệt với API dev: lớp, ngăn học viên chồng trên ngăn lớp, hóa đơn, thu tiền từ công nợ, thêm nhân sự, học viên ở 390px, cổng phụ huynh, ngăn trung tâm ở Admin Portal.
+- Chưa bấm thử trên trình duyệt: các thao tác ghi trong ngăn (thu tiền, phát hành, hủy), in phiếu thu và thẻ QR từ trong ngăn.

@@ -5,7 +5,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -58,7 +58,7 @@ export function PlanList() {
       <PageHeader
         title="Gói dịch vụ"
         meta={plans ? `${plans.length} gói` : undefined}
-        actions={canManage ? <Button size="sm" onClick={() => setEditing("new")}>Thêm gói</Button> : null}
+        actions={canManage ? <Button size="sm" icon="plus" onClick={() => setEditing("new")}>Thêm gói</Button> : null}
       />
       <Alert className="mb-3">
         Tiền thuê bao đang thu thủ công, ghi ở mục Thanh toán. Ngừng bán chỉ chặn chọn mới: trung tâm đang dùng gói đó vẫn gia hạn được. Hết hạn hoặc ngừng thuê bao thì trung tâm về gói Miễn phí, dữ liệu giữ nguyên.
@@ -81,9 +81,9 @@ export function PlanList() {
                   <td className="ui-num">
                     {canManage ? (
                       <div className="flex flex-wrap items-center justify-end gap-2">
-                        <Button variant="secondary" size="sm" aria-label={`Sửa gói ${plan.name}`} onClick={() => setEditing(plan)}>Sửa</Button>
+                        <IconButton icon="edit" label={`Sửa gói ${plan.name}`} onClick={() => setEditing(plan)} />
                         {plan.code !== "FREE" ? (
-                          <Button variant="ghost" size="sm" aria-label={`${plan.isActive ? "Ngừng bán" : "Bán lại"} gói ${plan.name}`} onClick={() => setToggling(plan)}>{plan.isActive ? "Ngừng bán" : "Bán lại"}</Button>
+                          <IconButton icon={plan.isActive ? "ban" : "refresh"} label={`${plan.isActive ? "Ngừng bán" : "Bán lại"} gói ${plan.name}`} onClick={() => setToggling(plan)} />
                         ) : null}
                       </div>
                     ) : null}
@@ -186,7 +186,7 @@ function PlanForm({ plan, onSaved }: { plan?: SubscriptionPlan; onSaved: (plan: 
       ) : null}
       {validation ? <Alert tone="danger">{validation}</Alert> : null}
       {error ? <ErrorNotice error={error} /> : null}
-      <div><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu gói"}</Button></div>
+      <div><Button type="submit" icon="save" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu gói"}</Button></div>
     </form>
   );
 }

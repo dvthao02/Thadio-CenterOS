@@ -57,7 +57,7 @@ export function PaymentReceipt({ id }: { id: string }) {
       <PageHeader
         title="Phiếu thu"
         back={{ href: "/platform/payments", label: "Thanh toán" }}
-        actions={payment ? <Button size="sm" onClick={() => window.print()}>In phiếu</Button> : null}
+        actions={payment ? <Button size="sm" icon="print" onClick={() => window.print()}>In phiếu</Button> : null}
       />
       {error ? <ErrorNotice error={error} /> : null}
       {!payment && !error ? <Spinner label="Đang tải phiếu thu" /> : null}

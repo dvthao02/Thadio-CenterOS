@@ -4,7 +4,7 @@ import { type FormEvent, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { listTenants } from "@/services/tenant-service";
@@ -35,7 +35,7 @@ export function CenterPicker({ onPick }: { onPick: (center: Center) => void }) {
           <label htmlFor="center-search" className="mb-1 block text-sm font-semibold">Tìm trung tâm</label>
           <Input id="center-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tên trung tâm hoặc đường dẫn" />
         </div>
-        <Button type="submit" variant="secondary">Tìm</Button>
+        <IconButton type="submit" icon="search" label="Tìm" variant="secondary" size="md" />
       </form>
       {error ? <div className="mt-3"><ErrorNotice error={error} /></div> : null}
       {matches?.length === 0 ? <Alert className="mt-3">Không tìm thấy trung tâm.</Alert> : null}

@@ -35,6 +35,21 @@
     box-shadow: none;
   }
 
+  /* Đang xem phiếu trong một ngăn: trải ngăn ra cả trang để in không bị cắt hay lệch. */
+  dialog.ui-dialog[open] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: none;
+    border: 0;
+    box-shadow: none;
+    animation: none;
+  }
+  dialog.ui-dialog::backdrop { display: none; }
+  dialog.ui-dialog .ui-dialog__body { overflow: visible; }
+
   .print-area {
     position: absolute;
     inset: 0 0 auto 0;

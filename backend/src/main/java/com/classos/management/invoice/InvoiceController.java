@@ -46,6 +46,26 @@ public class InvoiceController {
 		return service.list(CurrentAccess.get(), studentId, period, status, paymentStatus, page, size);
 	}
 
+	@GetMapping("/collection")
+	@RequireTenantPermission(Permission.TUITION_READ)
+	public CollectionResponse collection(@PathVariable("tenantId") UUID tenantId, @RequestParam("period") String period,
+			@RequestParam(name = "classId", required = false) UUID classId) {
+		return service.collection(CurrentAccess.get(), period, classId);
+	}
+
+	@PostMapping("/issue-batch")
+	@RequireTenantPermission(Permission.TUITION_FINALIZE)
+	public IssueBatchResponse issueBatch(@PathVariable("tenantId") UUID tenantId, @Valid @RequestBody IssueBatchRequest request) {
+		return service.issueBatch(CurrentAccess.get(), request);
+	}
+
+	@PostMapping("/{id}/notices")
+	@ResponseStatus(HttpStatus.CREATED)
+	@RequireTenantPermission(Permission.TUITION_MANAGE)
+	public InvoiceNoticeResponse recordNotice(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
+		return service.recordNotice(CurrentAccess.get(), id);
+	}
+
 	@GetMapping("/{id}")
 	@RequireTenantPermission(Permission.TUITION_READ)
 	public InvoiceResponse get(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {

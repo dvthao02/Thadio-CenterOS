@@ -133,6 +133,27 @@ export interface InvoiceSummary {
   outstandingTotal?: string;
   paymentStatus?: PaymentStatus | null;
 }
+export interface CollectionItem {
+  id: string;
+  studentId: string;
+  studentName: string;
+  status: InvoiceStatus;
+  version: number;
+  invoiceNumber: string | null;
+  payableTotal: string;
+  outstandingTotal: string;
+  paymentStatus: PaymentStatus | null;
+  lastNotifiedAt: string | null;
+}
+export interface Collection {
+  period: string;
+  periodEnded: boolean;
+  items: CollectionItem[];
+}
+export interface IssueBatchResult {
+  issued: number;
+  skipped: Array<{ invoiceId: string; studentName: string; reason: string; needsConfirmation: boolean }>;
+}
 export interface InvoiceWarning {
   code: string;
   enrollmentId?: string;

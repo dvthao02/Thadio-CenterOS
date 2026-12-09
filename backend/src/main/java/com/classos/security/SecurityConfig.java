@@ -19,8 +19,8 @@ import com.classos.identity.account.AuthProperties;
 import com.classos.identity.account.SessionService;
 
 /**
- * Chuỗi bảo mật duy nhất của ứng dụng (ADR-009, ADR-013). Mặc định từ chối: chỉ health, lấy CSRF và đăng nhập
- * được mở công khai; mọi đường dẫn khác cần phiên hợp lệ. Không dựa vào việc ẩn nút ở frontend.
+ * Chuỗi bảo mật duy nhất của ứng dụng (ADR-009, ADR-013). Mặc định từ chối: chỉ health, lấy CSRF, đăng nhập,
+ * dùng link đặt mật khẩu và gửi đăng ký dùng thử được mở công khai; mọi đường dẫn khác cần phiên hợp lệ. Không dựa vào việc ẩn nút ở frontend.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
@@ -55,7 +55,8 @@ class SecurityConfig {
 				.authorizeHttpRequests(authorize -> authorize
 						.requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
 						.requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
-						.requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/password-link").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/password-link",
+								"/api/v1/auth/registration-requests").permitAll()
 						.anyRequest().authenticated())
 				.exceptionHandling(handling -> handling
 						.authenticationEntryPoint(problemHandler)

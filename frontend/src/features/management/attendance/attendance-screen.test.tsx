@@ -25,7 +25,6 @@ const card = (name: string) => within(screen.getByRole("heading", { name }).clos
 describe("AttendanceScreen", () => {
   beforeEach(() => {
     sessionStorage.setItem("classos.selectedTenantId", "tenant-1");
-    vi.spyOn(window, "confirm").mockReturnValue(true);
   });
 
   it("lưu lựa chọn đang hiển thị trước khi chốt buổi", async () => {
@@ -38,6 +37,7 @@ describe("AttendanceScreen", () => {
 
     await user.click(card("An").getByRole("button", { name: "Vắng" }));
     await user.click(screen.getByRole("button", { name: "Chốt buổi" }));
+    await user.click(screen.getByRole("button", { name: "Xác nhận chốt" }));
 
     expect(mocks.save).toHaveBeenCalledWith("tenant-1", "c1", "s1", [
       { enrollmentId: "e1", status: "ABSENT_UNEXCUSED", note: undefined },
@@ -56,6 +56,7 @@ describe("AttendanceScreen", () => {
 
     await user.click(card("An").getByRole("button", { name: "Vắng" }));
     await user.click(screen.getByRole("button", { name: "Chốt buổi" }));
+    await user.click(screen.getByRole("button", { name: "Xác nhận chốt" }));
 
     expect(mocks.complete).not.toHaveBeenCalled();
     expect(card("An").getByRole("button", { name: "Vắng" })).toHaveAttribute("aria-pressed", "true");

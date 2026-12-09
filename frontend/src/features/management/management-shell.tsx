@@ -20,6 +20,7 @@ const nav: Array<PortalNavItem & { permission?: string }> = [
   { href: "/manage/classes", label: "Lớp", icon: "book", group: "Đào tạo", permission: "class.read" },
   { href: "/manage/staff", label: "Nhân sự", icon: "staff", group: "Đào tạo", permission: "membership.manage" },
   { href: "/manage/tuition", label: "Chính sách học phí", icon: "tag", group: "Học phí", permission: "tuition.read" },
+  { href: "/manage/collection", label: "Thu theo đợt", icon: "bell", group: "Học phí", permission: "tuition.read" },
   { href: "/manage/invoices", label: "Hóa đơn", icon: "invoice", group: "Học phí", permission: "tuition.read" },
   { href: "/manage/payments", label: "Phiếu thu", icon: "wallet", group: "Học phí", permission: "payment.read" },
   { href: "/manage/reports/receivables", label: "Báo cáo công nợ", icon: "chart", group: "Báo cáo", permission: "report.read" },

@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Pager } from "@/components/ui/pager";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { formatDateTime } from "@/lib/utils";
@@ -33,6 +33,9 @@ const ACTIONS: Record<string, string> = {
   "tenant.provision_retried": "Thử tạo lại dữ liệu",
   "subscription.changed": "Đổi thuê bao",
   "subscription.cancelled": "Hủy thuê bao",
+  "registration.approved": "Duyệt đăng ký dùng thử",
+  "registration.rejected": "Từ chối đăng ký dùng thử",
+  "renewal.reminded": "Đánh dấu đã nhắc phí",
   "saas_payment.recorded": "Ghi thu thuê bao",
   "saas_payment.voided": "Hủy khoản thu thuê bao",
   "plan.updated": "Sửa gói dịch vụ",
@@ -211,11 +214,7 @@ export function AuditLog({ userId, tenantId, embedded = false }: { userId?: stri
               </tbody>
             </table>
           </div>
-          <div className="mt-5 flex items-center justify-between">
-            <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-            <span className="text-sm text-muted">Trang {result.page + 1} · {result.totalItems} sự kiện</span>
-            <Button variant="secondary" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
-          </div>
+          <Pager page={page} size={result.size} total={result.totalItems} unit="sự kiện" onPage={setPage} />
         </>
       ) : null}
     </div>

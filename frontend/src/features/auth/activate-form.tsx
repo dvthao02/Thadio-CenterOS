@@ -70,7 +70,7 @@ export function ActivateForm() {
         <Input id="activate-confirmation" type="password" autoComplete="new-password" minLength={8} required value={confirmation} onChange={(event) => setConfirmation(event.target.value)} disabled={isSubmitting} />
       </div>
       {error ? <ErrorNotice error={error} /> : null}
-      <Button type="submit" className="w-full" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Đặt mật khẩu"}</Button>
+      <Button type="submit" icon="key" className="w-full" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Đặt mật khẩu"}</Button>
     </form>
   );
 }

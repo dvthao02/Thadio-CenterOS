@@ -134,7 +134,7 @@ export function LoginForm() {
       <Button type="submit" className="w-full" disabled={isLoading || !identifier.trim() || !password || (isMfaStep && !mfaCode.trim())}>
         {isLoading ? "Đang đăng nhập…" : isMfaStep ? "Xác minh và đăng nhập" : "Đăng nhập"}
       </Button>
-      {isMfaStep ? <Button type="button" variant="ghost" className="w-full" onClick={returnToCredentials} disabled={isLoading}>Quay lại</Button> : null}
+      {isMfaStep ? <Button type="button" variant="ghost" icon="left" className="w-full" onClick={returnToCredentials} disabled={isLoading}>Quay lại</Button> : null}
       <p className="text-center text-xs leading-5 text-muted">
         ClassOS không lưu mật khẩu hoặc token phiên trong trình duyệt. Phiên đăng nhập được backend quản lý bằng cookie HttpOnly.
       </p>

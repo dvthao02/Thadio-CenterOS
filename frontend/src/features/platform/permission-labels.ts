@@ -8,7 +8,7 @@ export const PLATFORM_PERMISSION_GROUPS: PermissionGroups = [
       ["platform.tenant.read", "Xem trung tâm, gói và cài đặt"],
       ["platform.tenant.manage", "Tạo, sửa, khóa, mở trung tâm"],
       ["platform.subscription.manage", "Đổi và hủy thuê bao"],
-      ["platform.owner.manage", "Thêm, gỡ chủ trung tâm (mở được dữ liệu học viên)"],
+      ["platform.owner.manage", "Thêm, gỡ chủ và nhân sự của trung tâm (mở được dữ liệu học viên)"],
     ],
   },
   {

@@ -4,14 +4,15 @@ import { useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { issuePasswordLink } from "@/services/tenant-service";
 import type { PasswordLink } from "@/types/tenant";
 
 import { OneTimeLink } from "./one-time-link";
 
-export function OwnerPasswordLink({ userId, name }: { userId: string; name: string }) {
-  const [isConfirming, setIsConfirming] = useState(false);
+/** Hỏi lại rồi cấp link; link hiện ngay trong lớp này và mất khi đóng. */
+export function PasswordLinkDialog({ userId, name, onClose }: { userId: string; name: string; onClose: () => void }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [link, setLink] = useState<PasswordLink>();
   const [error, setError] = useState<unknown>();
@@ -21,7 +22,6 @@ export function OwnerPasswordLink({ userId, name }: { userId: string; name: stri
     setError(undefined);
     try {
       setLink(await issuePasswordLink(userId));
-      setIsConfirming(false);
     } catch (reason) {
       setError(reason);
     } finally {
@@ -29,22 +29,30 @@ export function OwnerPasswordLink({ userId, name }: { userId: string; name: stri
     }
   }
 
-  if (link) return <OneTimeLink link={link} name={name} />;
-
   return (
-    <div className="mt-2">
-      {isConfirming ? (
+    <Dialog variant="center" title={`Link đặt mật khẩu cho ${name}`} onClose={onClose}>
+      {link ? <OneTimeLink link={link} name={name} /> : (
         <>
           <Alert>Ai có link sẽ đặt được mật khẩu mới cho {name}. Hãy chắc chắn chính chủ đang yêu cầu. Link cũ (nếu có) sẽ hết dùng được.</Alert>
-          <div className="mt-2 flex gap-2">
-            <Button disabled={isSubmitting} onClick={() => void issue()}>{isSubmitting ? "Đang tạo…" : "Xác nhận tạo link"}</Button>
-            <Button variant="secondary" disabled={isSubmitting} onClick={() => setIsConfirming(false)}>Hủy</Button>
+          <div className="mt-3 flex gap-2">
+            <Button icon="done" disabled={isSubmitting} onClick={() => void issue()}>{isSubmitting ? "Đang tạo…" : "Xác nhận tạo link"}</Button>
+            <Button variant="secondary" disabled={isSubmitting} onClick={onClose}>Hủy</Button>
           </div>
         </>
-      ) : (
-        <Button variant="secondary" onClick={() => setIsConfirming(true)}>Tạo link đặt mật khẩu</Button>
       )}
       {error ? <div className="mt-2"><ErrorNotice error={error} /></div> : null}
-    </div>
+    </Dialog>
+  );
+}
+
+export function OwnerPasswordLink({ userId, name, compact = false }: { userId: string; name: string; compact?: boolean }) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      {compact
+        ? <IconButton icon="key" label="Tạo link đặt mật khẩu" onClick={() => setIsOpen(true)} />
+        : <div className="mt-2"><Button variant="secondary" size="sm" icon="key" onClick={() => setIsOpen(true)}>Tạo link đặt mật khẩu</Button></div>}
+      {isOpen ? <PasswordLinkDialog userId={userId} name={name} onClose={() => setIsOpen(false)} /> : null}
+    </>
   );
 }

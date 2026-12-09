@@ -46,7 +46,7 @@ class TenantOwnerService {
 	}
 
 	@Transactional(transactionManager = "platformTransactionManager")
-	TenantOwnerResult add(UUID tenantId, String identifier, String displayName, UUID actorUserId) {
+	TenantOwnerResult add(UUID tenantId, String identifier, String displayName, Boolean useExistingAccount, UUID actorUserId) {
 		requireOpenTenant(tenantId);
 		var existing = userService.findActiveByIdentifier(identifier);
 		IssuedLink link = null;
@@ -56,6 +56,7 @@ class TenantOwnerService {
 			if (!membershipService.listMyPlatformPermissions(owner.getId()).isEmpty()) {
 				throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Tài khoản quản trị platform không được làm chủ trung tâm.");
 			}
+			ExistingAccount.requireConfirmed(owner, useExistingAccount);
 		}
 		else {
 			if (displayName == null || displayName.isBlank()) {

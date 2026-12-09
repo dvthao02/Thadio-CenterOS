@@ -192,7 +192,7 @@ export function RecordPaymentForm({ tenantId, onSaved }: { tenantId?: string; on
             ) : null}
             {validation ? <Alert className="mt-3" tone="danger">{validation}</Alert> : null}
             <div className="mt-4">
-              <Button type="submit" disabled={isSubmitting || !current}>{isSubmitting ? "Đang ghi…" : "Ghi thu và gia hạn"}</Button>
+              <Button type="submit" icon="done" disabled={isSubmitting || !current}>{isSubmitting ? "Đang ghi…" : "Ghi thu và gia hạn"}</Button>
             </div>
           </form>
         </Card>

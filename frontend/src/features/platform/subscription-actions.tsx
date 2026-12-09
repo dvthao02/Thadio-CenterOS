@@ -2,9 +2,8 @@
 
 import { useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { RowMenu } from "@/components/ui/row-menu";
 import { useToast } from "@/components/ui/toast";
 import { formatDate } from "@/lib/utils";
 import { changeTenantSubscription } from "@/services/tenant-service";
@@ -44,14 +43,9 @@ export function SubscriptionActions({ item, onChanged }: { item: SubscriptionOve
 
   return (
     <div className="flex items-center justify-end gap-1">
-      {canRecord ? <Button variant="secondary" size="sm" onClick={() => setTask("pay")}>Ghi thu</Button> : null}
-      <RowMenu
-        label={`Thao tác khác: ${item.tenantName}`}
-        items={[
-          canBill && { label: "Nhắc phí", onSelect: () => setTask("remind") },
-          canExtend && { label: `Thêm ${EXTRA_DAYS} ngày thử`, onSelect: () => setExtendTo(extendedTrialEnd(item.endsOn)) },
-        ]}
-      />
+      {canRecord ? <IconButton icon="wallet" label="Ghi thu" onClick={() => setTask("pay")} /> : null}
+      {canBill ? <IconButton icon="bell" label="Nhắc phí" onClick={() => setTask("remind")} /> : null}
+      {canExtend ? <IconButton icon="plus" label={`Thêm ${EXTRA_DAYS} ngày thử`} onClick={() => setExtendTo(extendedTrialEnd(item.endsOn))} /> : null}
       {extendTo ? (
         <ConfirmDialog title={`Cho thêm dùng thử: ${item.tenantName}`} confirmLabel="Cho thêm" onCancel={() => setExtendTo(undefined)} onConfirm={() => extend(extendTo)}>
           Trung tâm được dùng thử đến hết ngày {formatDate(extendTo)}. Thao tác này thay thuê bao hiện tại.

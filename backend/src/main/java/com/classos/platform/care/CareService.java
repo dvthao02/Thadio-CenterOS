@@ -2,7 +2,9 @@ package com.classos.platform.care;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
@@ -37,6 +39,9 @@ class CareService {
 	private static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 	private static final int NOTE_LIMIT = 100;
 	private static final int DUE_LIMIT = 20;
+	private static final int CUSTOMER_LIMIT = 200;
+	private static final int SESSION_DAYS = 30;
+	private static final int INVOICE_DAYS = 60;
 
 	private final CareMapper mapper;
 	private final TenantMapper tenants;
@@ -94,6 +99,37 @@ class CareService {
 		TenantPlan.Snapshot current = plan.current(tenantId);
 		return new CareResponses.Usage(activeStudents(tenant), current.studentLimit(), current.planName(), mapper.countActiveMembers(tenantId),
 				mapper.lastMemberSignIn(tenantId));
+	}
+
+	/** Không bọc transaction platform: mỗi trung tâm được đếm trong transaction tenant riêng. */
+	CareResponses.Customers customers() {
+		OffsetDateTime now = OffsetDateTime.now(clock);
+		List<CustomerRow> rows = mapper.activeCustomers(CUSTOMER_LIMIT + 1);
+		List<CareResponses.Customer> items = rows.stream().limit(CUSTOMER_LIMIT).map(row -> customer(row, now))
+				.sorted(Comparator.comparing(CareResponses.Customer::stage)).toList();
+		return new CareResponses.Customers(items, rows.size() > CUSTOMER_LIMIT);
+	}
+
+	private CareResponses.Customer customer(CustomerRow row, OffsetDateTime now) {
+		TenantUsage.Activity activity = activity(row.getTenantId(), now);
+		return new CareResponses.Customer(row.getTenantId(), row.getName(), row.getCreatedAt(), row.getContactName(), row.getContactPhone(),
+				row.getLastStaffSignInAt(), activity == null ? null : activity.activeStudents(), activity == null ? null : activity.activeClasses(),
+				activity == null ? null : activity.completedSessions(), activity == null ? null : activity.issuedInvoices(),
+				CustomerStage.of(activity, row.getLastStaffSignInAt(), now));
+	}
+
+	private TenantUsage.Activity activity(UUID tenantId, OffsetDateTime now) {
+		TenantUsage provider = usage.getIfAvailable();
+		if (provider == null) {
+			return null;
+		}
+		try {
+			return provider.activity(tenantId, now.minusDays(SESSION_DAYS), now.minusDays(INVOICE_DAYS));
+		}
+		catch (DataAccessException | TransactionException failure) {
+			log.warn("Không đọc được mức dùng của tenant {}", tenantId, failure);
+			return null;
+		}
 	}
 
 	private Long activeStudents(Tenant tenant) {

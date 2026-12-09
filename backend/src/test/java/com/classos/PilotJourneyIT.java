@@ -59,7 +59,7 @@ class PilotJourneyIT extends AbstractIntegrationTest {
 		TestHttpClient admin = loggedIn("admin@example.com");
 
 		Response created = admin.post("/api/v1/platform/tenants",
-				"{\"slug\":\"lop-co-lan\",\"name\":\"Lớp cô Lan\",\"ownerIdentifier\":\"chu.lan@example.com\"}");
+				"{\"slug\":\"lop-co-lan\",\"name\":\"Lớp cô Lan\",\"ownerIdentifier\":\"chu.lan@example.com\",\"useExistingAccount\":true}");
 		assertThat(created.status()).isEqualTo(201);
 		String tenantId = created.json("$.id");
 		assertThat(provisioning.processNext()).isTrue();
@@ -170,7 +170,7 @@ class PilotJourneyIT extends AbstractIntegrationTest {
 
 		userService.createUser("chu.khac@example.com", null, "Chủ khác", PASSWORD);
 		String otherTenant = admin.post("/api/v1/platform/tenants",
-				"{\"slug\":\"lop-khac\",\"name\":\"Lớp khác\",\"ownerIdentifier\":\"chu.khac@example.com\"}").json("$.id");
+				"{\"slug\":\"lop-khac\",\"name\":\"Lớp khác\",\"ownerIdentifier\":\"chu.khac@example.com\",\"useExistingAccount\":true}").json("$.id");
 		assertThat(provisioning.processNext()).isTrue();
 		TestHttpClient otherOwner = loggedIn("chu.khac@example.com");
 		for (String path : List.of("/students/" + an, "/invoices/" + anInvoice, "/classes/" + classId)) {

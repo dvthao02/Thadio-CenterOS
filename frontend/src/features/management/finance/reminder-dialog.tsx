@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
+import { ApiError } from "@/lib/api-error";
 import { formatVndAmount } from "@/lib/utils";
 import { getReceivables, listInvoices } from "@/services/finance-service";
 import { listStudentGuardians } from "@/services/student-service";
@@ -57,7 +58,7 @@ export function ReminderDialog({ tenantId, studentId, studentName, canSeeGuardia
       await navigator.clipboard.writeText(message);
       toast("Đã sao chép tin nhắn.");
     }
-    catch { setError(new Error("Trình duyệt không cho sao chép. Hãy bôi đen nội dung rồi sao chép tay.")); }
+    catch { setError(new ApiError({ message: "Trình duyệt không cho sao chép. Hãy bôi đen nội dung rồi sao chép tay.", code: "COPY_BLOCKED" })); }
   }
 
   return (
@@ -93,7 +94,7 @@ export function ReminderDialog({ tenantId, studentId, studentName, canSeeGuardia
             <label className="grid gap-1 text-sm font-semibold">Tin nhắn soạn sẵn
               <textarea rows={8} className="w-full font-normal" value={message} onChange={(event) => setMessage(event.target.value)} />
             </label>
-            <div><Button onClick={() => void copy()}>Sao chép tin nhắn</Button></div>
+            <div><Button icon="copy" onClick={() => void copy()}>Sao chép tin nhắn</Button></div>
           </section>
         ) : null}
       </div>

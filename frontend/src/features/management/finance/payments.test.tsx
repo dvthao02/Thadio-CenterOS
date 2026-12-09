@@ -21,6 +21,7 @@ describe("Payments", () => {
     const user = userEvent.setup();
     render(<Payments />);
 
+    await user.click(await screen.findByRole("button", { name: "Ghi nhận thu tiền" }));
     await user.type(await screen.findByLabelText("Tìm học viên để thu tiền"), "Zũng{Enter}");
     expect(mocks.students).toHaveBeenCalledWith("tenant-1", { q: "Zũng", size: 20 });
     expect(mocks.record).not.toHaveBeenCalled();
@@ -35,6 +36,7 @@ describe("Payments", () => {
     const user = userEvent.setup();
     render(<Payments />);
 
+    await user.click(await screen.findByRole("button", { name: "Ghi nhận thu tiền" }));
     await user.type(await screen.findByLabelText("Số tiền thu"), "450000");
     await user.click(screen.getByRole("button", { name: "Ghi nhận phiếu thu" }));
 

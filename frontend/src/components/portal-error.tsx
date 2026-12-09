@@ -16,7 +16,7 @@ export function PortalError({ error, reset }: { error: Error & { digest?: string
       <div className="mt-4">
         <ErrorNotice error={error} />
       </div>
-      <Button className="mt-5" onClick={reset}>
+      <Button className="mt-5" icon="refresh" onClick={reset}>
         Thử lại
       </Button>
     </Card>

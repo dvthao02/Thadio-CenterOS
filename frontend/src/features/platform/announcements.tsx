@@ -5,10 +5,11 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Pager } from "@/components/ui/pager";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
 import { useToast } from "@/components/ui/toast";
@@ -66,7 +67,7 @@ export function Announcements({ tenantId }: { tenantId?: string }) {
 
   return (
     <div>
-      <PageHeader title="Thông báo" meta={result ? `${result.totalItems} thông báo` : undefined} actions={canSend && <Button size="sm" onClick={() => setIsWriting(true)}>Soạn thông báo</Button>} />
+      <PageHeader title="Thông báo" meta={result ? `${result.totalItems} thông báo` : undefined} actions={canSend && <Button size="sm" icon="plus" onClick={() => setIsWriting(true)}>Soạn thông báo</Button>} />
       <p className="mb-3 text-sm text-muted">Hiện ở đầu trang quản lý của trung tâm trong khoảng ngày đã chọn. Không gửi email hay tin nhắn, phụ huynh không nhận.</p>
       {error ? <ErrorNotice error={error} /> : null}
       {!result && !error ? <Spinner label="Đang tải thông báo" /> : null}
@@ -87,18 +88,14 @@ export function Announcements({ tenantId }: { tenantId?: string }) {
                     <td>{formatDate(item.startsOn)} – {formatDate(item.endsOn)}<span className="block text-muted">{item.createdByName ?? "—"}</span></td>
                     <td><Badge tone={STATES[item.state].tone}>{STATES[item.state].label}</Badge></td>
                     <td className="ui-num">
-                      {canSend && (item.state === "ACTIVE" || item.state === "SCHEDULED") ? <Button variant="ghost" size="sm" aria-label={`Gỡ ${item.title}`} onClick={() => setStopping(item)}>Gỡ</Button> : null}
+                      {canSend && (item.state === "ACTIVE" || item.state === "SCHEDULED") ? <IconButton icon="trash" label={`Gỡ ${item.title}`} onClick={() => setStopping(item)} /> : null}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <div className="mt-5 flex items-center justify-between">
-            <Button variant="secondary" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>Trang trước</Button>
-            <span className="text-sm text-muted">Trang {result.page + 1}</span>
-            <Button variant="secondary" disabled={(page + 1) * result.size >= result.totalItems} onClick={() => setPage((value) => value + 1)}>Trang sau</Button>
-          </div>
+          <Pager page={page} size={result.size} total={result.totalItems} unit="thông báo" onPage={setPage} />
         </>
       ) : null}
 
@@ -190,7 +187,7 @@ function AnnouncementForm({ tenantId, onPublished }: { tenantId?: string; onPubl
       </div>
       {target === "ONE" ? (
         center ? (
-          <p className="text-sm">Trung tâm: <strong>{center.name}</strong> <Button variant="ghost" size="sm" onClick={() => setCenter(undefined)}>Chọn trung tâm khác</Button></p>
+          <p className="text-sm">Trung tâm: <strong>{center.name}</strong> <IconButton icon="refresh" label="Chọn trung tâm khác" onClick={() => setCenter(undefined)} /></p>
         ) : <CenterPicker onPick={setCenter} />
       ) : null}
       <form onSubmit={submit} className="flex flex-col gap-3" aria-label="Nội dung thông báo">
@@ -227,7 +224,7 @@ function AnnouncementForm({ tenantId, onPublished }: { tenantId?: string; onPubl
         </div>
         {validation ? <Alert tone="danger">{validation}</Alert> : null}
         {error ? <ErrorNotice error={error} /> : null}
-        <div><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang đăng…" : "Đăng thông báo"}</Button></div>
+        <div><Button type="submit" icon="send" disabled={isSubmitting}>{isSubmitting ? "Đang đăng…" : "Đăng thông báo"}</Button></div>
       </form>
     </div>
   );

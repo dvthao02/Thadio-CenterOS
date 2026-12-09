@@ -3,8 +3,9 @@
 import { type FormEvent, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { formatDateTime } from "@/lib/utils";
 import { updateTenant } from "@/services/tenant-service";
@@ -52,10 +53,11 @@ export function TenantProfileCard({ tenant, canEdit, onSaved }: { tenant: Tenant
     <Card className="p-4">
       <div className="flex items-center justify-between gap-3">
         <h2>Thông tin</h2>
-        {canEdit && !draft ? <Button variant="secondary" onClick={() => { setError(undefined); setDraft(draftOf(tenant)); }}>Sửa</Button> : null}
+        {canEdit ? <IconButton icon="edit" label="Sửa" onClick={() => { setError(undefined); setDraft(draftOf(tenant)); }} /> : null}
       </div>
       {draft ? (
-        <form className="mt-4 space-y-3" onSubmit={save}>
+        <Dialog title="Sửa thông tin trung tâm" onClose={() => { if (!isSaving) setDraft(undefined); }}>
+        <form className="space-y-3" onSubmit={save}>
           {FIELDS.map((field) => (
             <div key={field.key}>
               <label htmlFor={`tenant-${field.key}`} className="mb-1 block text-sm font-semibold">{field.label}</label>
@@ -64,11 +66,12 @@ export function TenantProfileCard({ tenant, canEdit, onSaved }: { tenant: Tenant
           ))}
           {error ? <ErrorNotice error={error} /> : null}
           <div className="flex gap-2">
-            <Button type="submit" disabled={isSaving}>{isSaving ? "Đang lưu…" : "Lưu"}</Button>
+            <Button type="submit" icon="save" disabled={isSaving}>{isSaving ? "Đang lưu…" : "Lưu"}</Button>
             <Button variant="secondary" disabled={isSaving} onClick={() => setDraft(undefined)}>Hủy</Button>
           </div>
         </form>
-      ) : (
+        </Dialog>
+      ) : null}
         <dl className="mt-4 grid gap-3 text-sm">
           <div><dt className="text-muted">Người liên hệ</dt><dd className="mt-1">{tenant.contactName ?? "Chưa có"}</dd></div>
           <div><dt className="text-muted">Điện thoại liên hệ</dt><dd className="mt-1">{tenant.contactPhone ?? "Chưa có"}</dd></div>
@@ -77,7 +80,6 @@ export function TenantProfileCard({ tenant, canEdit, onSaved }: { tenant: Tenant
           <div><dt className="text-muted">Ngày tạo</dt><dd className="mt-1">{formatDateTime(tenant.createdAt)}</dd></div>
           <div><dt className="text-muted">Cập nhật</dt><dd className="mt-1">{formatDateTime(tenant.updatedAt)}</dd></div>
         </dl>
-      )}
     </Card>
   );
 }

@@ -230,7 +230,7 @@ class TenantAdminIT extends AbstractIntegrationTest {
 	void shouldIgnoreClientSuppliedSchemaNameAndStatus() throws Exception {
 		Response response = loggedIn("admin@example.com").post(BASE,
 				"{\"slug\":\"lop-gia\",\"name\":\"Lớp giả\",\"ownerIdentifier\":\"chu@example.com\","
-						+ "\"schemaName\":\"tnhack01\",\"status\":\"ACTIVE\"}");
+						+ "\"useExistingAccount\":true,\"schemaName\":\"tnhack01\",\"status\":\"ACTIVE\"}");
 
 		assertThat(response.status()).isEqualTo(201);
 		assertThat(response.<String>json("$.status")).isEqualTo("PROVISIONING");
@@ -402,7 +402,9 @@ class TenantAdminIT extends AbstractIntegrationTest {
 
 			List<Integer> statuses = race(
 					() -> first.post(BASE + "/" + tenant + "/suspend", reason("NON_PAYMENT")).status(),
-					() -> second.post(BASE + "/" + tenant + "/archive", reason("OTHER")).status());
+					// Cùng một chuyển trạng thái: chạy đè hay nối tiếp thì cũng chỉ một lần hợp lệ.
+					// (Tạm khóa rồi lưu trữ nối tiếp nhau là hợp lệ cả hai, nên không dùng cặp đó.)
+					() -> second.post(BASE + "/" + tenant + "/suspend", reason("OTHER")).status());
 
 			assertThat(statuses).as("vòng %d", round).containsExactlyInAnyOrder(200, 409);
 			assertThat(countChangeAudits()).as("vòng %d", round).isEqualTo(1);
@@ -488,7 +490,7 @@ class TenantAdminIT extends AbstractIntegrationTest {
 	}
 
 	private static String createBody(String slug, String name, String owner) {
-		return "{\"slug\":\"" + slug + "\",\"name\":\"" + name + "\",\"ownerIdentifier\":\"" + owner + "\"}";
+		return "{\"slug\":\"" + slug + "\",\"name\":\"" + name + "\",\"ownerIdentifier\":\"" + owner + "\",\"useExistingAccount\":true}";
 	}
 
 	private static String reason(String code) {

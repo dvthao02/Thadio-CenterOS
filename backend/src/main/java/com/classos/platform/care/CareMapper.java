@@ -27,6 +27,9 @@ public interface CareMapper {
 
 	long countActiveMembers(@Param("tenantId") UUID tenantId);
 
+	/** Trung tâm ACTIVE, mới nhất trước. */
+	List<CustomerRow> activeCustomers(@Param("limit") int limit);
+
 	OffsetDateTime lastMemberSignIn(@Param("tenantId") UUID tenantId);
 
 }

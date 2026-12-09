@@ -8,6 +8,8 @@ import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { Icon } from "@/components/ui/icon";
+import { DrawerLink, rowOpen } from "@/components/ui/layers";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Spinner } from "@/components/ui/spinner";
@@ -20,6 +22,7 @@ import { formatDate, formatTimeRange, toLocalDateInput } from "@/lib/utils";
 import { createClassroom, listClassOverview } from "@/services/class-service";
 import type { ClassCard, ClassroomStatus } from "@/types/management";
 
+import { ClassDetail } from "./class-detail";
 import { CLASSROOM_STATUS_LABELS as STATUS_LABELS, CLASSROOM_STATUS_TONES } from "./classroom-presenter";
 
 type Filter = ClassroomStatus | "ALL";
@@ -40,6 +43,7 @@ export function ClassList() {
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
+  const [viewing, setViewing] = useState<ClassCard>();
 
   const load = useCallback(async () => {
     const tenantId = getSelectedTenantId();
@@ -68,7 +72,7 @@ export function ClassList() {
       <PageHeader
         title="Lớp học"
         meta={isLoading ? undefined : `${total} lớp`}
-        actions={can("class.manage") ? <Button onClick={() => setIsCreating(true)}>Tạo lớp</Button> : null}
+        actions={can("class.manage") ? <Button icon="plus" onClick={() => setIsCreating(true)}>Tạo lớp</Button> : null}
       />
       <Tabs label="Trạng thái lớp" items={TABS} active={filter} onChange={setFilter} />
       <Input className="mt-3 sm:max-w-sm" type="search" aria-label="Tìm lớp" placeholder="Tìm theo tên lớp" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -86,10 +90,10 @@ export function ClassList() {
               </thead>
               <tbody>
                 {items.map((item) => (
-                  <tr key={item.id}>
+                  <tr key={item.id} className="ui-row-open" onClick={rowOpen(() => setViewing(item))}>
                     <td data-label="Lớp">
                       <span>
-                        <Link className="ui-link" href={`/manage/classes/${item.id}`}>{item.name}</Link>
+                        <DrawerLink className="ui-link" href={`/manage/classes/${item.id}`} onOpen={() => setViewing(item)}>{item.name}</DrawerLink>
                         {item.subject ? <span className="block text-xs text-muted">{item.subject}</span> : null}
                       </span>
                     </td>
@@ -110,8 +114,8 @@ export function ClassList() {
                     <td data-label="Trạng thái"><Badge tone={CLASSROOM_STATUS_TONES[item.status]}>{STATUS_LABELS[item.status]}</Badge></td>
                     <td className="ui-num">
                       {item.nextSession?.date === today && can("attendance.write")
-                        ? <Link className={buttonClass("primary", "sm")} href={sessionHref(item.id, item.nextSession.id)}>Điểm danh</Link>
-                        : <Link className="ui-link" href={`/manage/classes/${item.id}`}>Mở lớp</Link>}
+                        ? <Link className={buttonClass("primary", "sm")} href={sessionHref(item.id, item.nextSession.id)}><Icon name="check" />Điểm danh</Link>
+                        : null}
                     </td>
                   </tr>
                 ))}
@@ -120,6 +124,11 @@ export function ClassList() {
           </div>
         ) : null}
       </div>
+      {viewing ? (
+        <Dialog size="wide" key={viewing.id} title={viewing.name} fullHref={`/manage/classes/${viewing.id}`} onClose={() => { setViewing(undefined); void load(); }}>
+          <ClassDetail classId={viewing.id} />
+        </Dialog>
+      ) : null}
       {isCreating ? <CreateClassDialog onClose={() => setIsCreating(false)} onCreated={() => { setIsCreating(false); void load(); }} /> : null}
     </div>
   );
@@ -151,7 +160,7 @@ function CreateClassDialog({ onClose, onCreated }: { onClose: () => void; onCrea
         <label className="grid gap-1 text-sm font-semibold">Tên lớp<Input required maxLength={150} value={name} onChange={(event) => setName(event.target.value)} /></label>
         <label className="grid gap-1 text-sm font-semibold">Môn học (không bắt buộc)<Input maxLength={100} value={subject} onChange={(event) => setSubject(event.target.value)} /></label>
         {error ? <ErrorNotice error={error} /> : null}
-        <div><Button type="submit" disabled={isSubmitting}>{isSubmitting ? "Đang tạo…" : "Tạo lớp"}</Button></div>
+        <div><Button type="submit" icon="done" disabled={isSubmitting}>{isSubmitting ? "Đang tạo…" : "Tạo lớp"}</Button></div>
       </form>
     </Dialog>
   );
