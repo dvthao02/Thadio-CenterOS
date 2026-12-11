@@ -4,7 +4,10 @@ import java.util.UUID;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,7 +19,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.classos.common.web.PageResponse;
+import com.classos.common.auth.AuthenticatedUser;
 import com.classos.identity.access.Permission;
+import com.classos.identity.account.AuthService;
+import com.classos.identity.account.IdentityConfirmation;
+import com.classos.identity.account.PasswordLinkService.IssuedLink;
 import com.classos.management.shared.CurrentAccess;
 import com.classos.management.shared.RecordStatus;
 import com.classos.security.RequireTenantPermission;
@@ -32,9 +39,12 @@ public class GuardianController {
 	private final GuardianService service;
 	private final GuardianAccountService accountService;
 
-	GuardianController(GuardianService service, GuardianAccountService accountService) {
+	private final AuthService authService;
+
+	GuardianController(GuardianService service, GuardianAccountService accountService, AuthService authService) {
 		this.service = service;
 		this.accountService = accountService;
+		this.authService = authService;
 	}
 
 	@GetMapping
@@ -101,6 +111,17 @@ public class GuardianController {
 	@RequireTenantPermission(Permission.GUARDIAN_MANAGE)
 	public GuardianAccountResponse revokeAccount(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id) {
 		return accountService.revoke(CurrentAccess.get(), tenantId, id);
+	}
+
+	/** Phụ huynh quên mật khẩu: link đặt mật khẩu mới, người cấp nhập lại mật khẩu của mình; token chỉ trả đúng lần này. */
+	@PostMapping("/{id}/account/password-link")
+	@RequireTenantPermission(Permission.GUARDIAN_MANAGE)
+	public ResponseEntity<IssuedLink> issuePasswordLink(@PathVariable("tenantId") UUID tenantId, @PathVariable("id") UUID id,
+			@Valid @RequestBody IdentityConfirmation confirmation, @AuthenticationPrincipal AuthenticatedUser principal) {
+		authService.confirmIdentity(principal, confirmation.password(), confirmation.mfaCode());
+		return ResponseEntity.status(HttpStatus.CREATED)
+				.cacheControl(CacheControl.noStore())
+				.body(accountService.issuePasswordLink(CurrentAccess.get(), tenantId, id, principal.userId()));
 	}
 
 }

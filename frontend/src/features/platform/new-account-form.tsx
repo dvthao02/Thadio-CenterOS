@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { addPlatformAdmin, createAccount, type CreatedAccount } from "@/services/account-service";
 
-import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "./identity-fields";
-import { OneTimeLink } from "./one-time-link";
+import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "@/components/identity-fields";
+import { OneTimeLink } from "@/components/one-time-link";
 
 /** Tạo tài khoản thường, hoặc tài khoản quản trị (phải nhập lại mật khẩu). */
 export function NewAccountForm({ isAdmin, onDone }: { isAdmin: boolean; onDone: () => void }) {

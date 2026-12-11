@@ -3,6 +3,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
+import { PasswordResetDialog } from "@/components/password-reset-dialog";
 import { Alert } from "@/components/ui/alert";
 import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -16,10 +17,10 @@ import { useSelectedMembership } from "@/hooks/use-selected-membership";
 import { getSelectedTenantId } from "@/lib/selected-organization";
 import {
   addStaffMember,
-  changeTeacherProfileStatus,
   createTeacherProfile,
   listStaffMembers,
   listTeacherProfiles,
+  issueMemberPasswordLink,
   revokeStaffMember,
   updateStaffMemberRoles,
   updateStaffMemberTeacher,
@@ -29,7 +30,7 @@ import type { CenterRole, CenterRoleTable } from "@/types/role";
 import type { StaffMember, StaffRole, Teacher } from "@/types/staff";
 
 import { RolePermissions } from "./role-permissions";
-import { getStaffActionMessage, roleName, STAFF_ROLES, STAFF_ROLE_LABELS, STAFF_STATUS_LABELS, TEACHER_STATUS_LABELS } from "./staff-presenter";
+import { getStaffActionMessage, roleName, STAFF_ROLES, STAFF_ROLE_LABELS, STAFF_STATUS_LABELS } from "./staff-presenter";
 
 /** Người giám hộ (role GUARDIAN) cũng là thành viên của tổ chức nhưng được quản lý ở trang học viên, không phải nhân sự. */
 function staffOnly(members: StaffMember[]): StaffMember[] {
@@ -43,6 +44,17 @@ function splitRoles(keys: string[]): { roles: StaffRole[]; customRoleIds: string
 }
 
 const selectClass = "w-full";
+
+async function listAllTeacherProfiles(tenantId: string): Promise<Teacher[]> {
+  const first = await listTeacherProfiles(tenantId, { status: "", page: 0, size: 100 });
+  const items = [...first.items];
+  for (let page = 1; items.length < first.totalItems; page += 1) {
+    const next = await listTeacherProfiles(tenantId, { status: "", page, size: 100 });
+    items.push(...next.items);
+    if (next.items.length === 0) break;
+  }
+  return items;
+}
 
 function RoleCheckboxes({ idPrefix, value, customRoles, onChange, disabled }: { idPrefix: string; value: string[]; customRoles: CenterRole[]; onChange: (roles: string[]) => void; disabled?: boolean }) {
   const options = [...STAFF_ROLES.map((role) => ({ key: role as string, label: STAFF_ROLE_LABELS[role] })), ...customRoles.map((role) => ({ key: role.key, label: roleName(role) }))];
@@ -62,6 +74,7 @@ function RoleCheckboxes({ idPrefix, value, customRoles, onChange, disabled }: { 
 export function StaffScreen() {
   const { membership } = useSelectedMembership();
   const canManageMembers = membership?.permissions.includes("membership.manage") ?? false;
+  const canReadTeachers = membership?.permissions.includes("teacher.read") ?? false;
   const canManageTeachers = membership?.permissions.includes("teacher.manage") ?? false;
   const [tenantId, setTenantId] = useState("");
   const [members, setMembers] = useState<StaffMember[]>([]);
@@ -72,8 +85,9 @@ export function StaffScreen() {
   const [actionError, setActionError] = useState<string>();
   const [message, setMessage] = useState("");
   const [editing, setEditing] = useState<StaffMember>();
-  const [adding, setAdding] = useState<"member" | "teacher">();
+  const [isAdding, setIsAdding] = useState(false);
   const [revoking, setRevoking] = useState<StaffMember>();
+  const [resetting, setResetting] = useState<StaffMember>();
   const [editRoles, setEditRoles] = useState<string[]>([]);
   const [tab, setTab] = useState<"members" | "permissions">("members");
   const [roleTable, setRoleTable] = useState<CenterRoleTable>();
@@ -88,13 +102,13 @@ export function StaffScreen() {
   const [teacherPhone, setTeacherPhone] = useState("");
 
   const reload = useCallback(async (tenant: string) => {
-    const [memberList, teacherPage] = await Promise.all([
+    const [memberList, teacherList] = await Promise.all([
       listStaffMembers(tenant),
-      listTeacherProfiles(tenant, "").catch(() => ({ items: [] as Teacher[], page: 0, size: 0, totalItems: 0 })),
+      canReadTeachers ? listAllTeacherProfiles(tenant) : Promise.resolve([] as Teacher[]),
     ]);
     setMembers(memberList);
-    setTeachers(teacherPage.items);
-  }, []);
+    setTeachers(teacherList);
+  }, [canReadTeachers]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -123,21 +137,21 @@ export function StaffScreen() {
     finally { setIsBusy(false); }
   }
 
-  function openAdd(kind: "member" | "teacher") {
+  function openAdd() {
     setActionError(undefined); setMessage(""); setTeacherName(""); setTeacherPhone("");
-    setAdding(kind);
+    setIsAdding(true);
   }
 
   /** Đóng ngăn thì bỏ luôn mật khẩu đang gõ dở. */
   function closeLayer() {
-    setAdding(undefined); setEditing(undefined); setInitialPassword(""); setActionError(undefined);
+    setIsAdding(false); setEditing(undefined); setInitialPassword(""); setActionError(undefined);
   }
 
   async function submitMember(event: FormEvent) {
     event.preventDefault();
     const ok = await run(async () => {
       let linkId = teacherId || undefined;
-      if (usesTeacherProfile(roles) && !linkId && teacherName.trim()) {
+      if (usesTeacherProfile(roles) && !linkId && teacherName.trim() && canManageTeachers) {
         linkId = (await createTeacherProfile(tenantId, { fullName: teacherName.trim(), phone: teacherPhone.trim() || undefined })).id;
       }
       const chosen = splitRoles(roles);
@@ -148,29 +162,20 @@ export function StaffScreen() {
       });
     }, "Đã thêm nhân sự. Hãy trao mật khẩu khởi tạo (nếu có) riêng cho họ và nhắc đổi ngay sau khi đăng nhập.");
     setInitialPassword("");
-    if (ok) { setIdentifier(""); setDisplayName(""); setTeacherId(""); setTeacherName(""); setTeacherPhone(""); setAdding(undefined); }
-  }
-
-  async function submitTeacher(event: FormEvent) {
-    event.preventDefault();
-    const ok = await run(() => createTeacherProfile(tenantId, { fullName: teacherName.trim(), phone: teacherPhone.trim() || undefined }), "Đã tạo hồ sơ giáo viên.");
-    if (ok) { setTeacherName(""); setTeacherPhone(""); setAdding(undefined); }
+    if (ok) { setIdentifier(""); setDisplayName(""); setTeacherId(""); setTeacherName(""); setTeacherPhone(""); setIsAdding(false); }
   }
 
   if (isLoading) return <Spinner label="Đang tải nhân sự" />;
   if (loadError) return <ErrorNotice error={loadError} />;
-  if (!canManageMembers && !canManageTeachers) return <Alert>Chỉ chủ tổ chức mới quản lý nhân sự.</Alert>;
+  if (!canManageMembers) return <Alert>Chỉ người có quyền quản lý thành viên mới mở được trang này.</Alert>;
   const activeTeachers = teachers.filter((teacher) => teacher.status === "ACTIVE");
 
   return (
     <div className="space-y-3">
       <PageHeader
-        title="Nhân sự"
+        title="Nhân sự & phân quyền"
         actions={tab === "members" ? (
-          <>
-            {canManageTeachers ? <Button variant="secondary" size="sm" icon="plus" onClick={() => openAdd("teacher")}>Tạo hồ sơ giáo viên</Button> : null}
-            {canManageMembers ? <Button size="sm" icon="userPlus" onClick={() => openAdd("member")}>Thêm thành viên</Button> : null}
-          </>
+          <Button size="sm" icon="userPlus" onClick={openAdd}>Thêm thành viên</Button>
         ) : undefined}
       />
       {canManageMembers ? <Tabs label="Nhân sự" items={[{ id: "members", label: "Nhân sự" }, { id: "permissions", label: "Phân quyền" }]} active={tab} onChange={setTab} /> : null}
@@ -182,7 +187,7 @@ export function StaffScreen() {
       ) : null}
       <div className="space-y-3" hidden={tab !== "members"}>
       <p className="text-muted">Thêm giáo viên, kế toán, quản lý và cấp quyền đăng nhập. Phụ huynh được cấp tài khoản ở trang chi tiết học viên.</p>
-      {actionError && !adding && !editing ? <Alert tone="danger">{actionError}</Alert> : null}
+      {actionError && !isAdding && !editing ? <Alert tone="danger">{actionError}</Alert> : null}
       {message ? <Alert tone="success">{message}</Alert> : null}
 
       {canManageMembers ? (
@@ -213,6 +218,7 @@ export function StaffScreen() {
                       {member.status === "ACTIVE" ? (
                         <div className="flex justify-end gap-1">
                           <IconButton icon="edit" label="Đổi vai trò" disabled={isBusy} onClick={() => { setActionError(undefined); setEditing(member); setEditRoles([...member.roles, ...member.customRoles.map((role) => role.id)]); }} />
+                          {member.roles.includes("OWNER") ? null : <IconButton icon="key" label="Cấp lại mật khẩu" disabled={isBusy} onClick={() => setResetting(member)} />}
                           <IconButton icon="userMinus" label="Thu hồi" variant="danger" disabled={isBusy} onClick={() => setRevoking(member)} />
                         </div>
                       ) : null}
@@ -226,24 +232,8 @@ export function StaffScreen() {
         </Card>
       ) : null}
 
-      {canManageTeachers ? (
-        <Card className="p-4">
-          <h2>Hồ sơ giáo viên</h2>
-          <p className="mt-1 text-sm text-muted">Hồ sơ dùng để phân công lớp; không cần có tài khoản đăng nhập.</p>
-          {teachers.length === 0 ? <p className="mt-4 text-muted">Chưa có hồ sơ giáo viên nào.</p> : (
-            <ul className="mt-4 divide-y">
-              {teachers.map((teacher) => (
-                <li key={teacher.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div><span className="font-semibold">{teacher.fullName}</span> <span className="text-sm text-muted">· {TEACHER_STATUS_LABELS[teacher.status]}{teacher.phone ? ` · ${teacher.phone}` : ""}</span></div>
-                  <IconButton icon={teacher.status === "ACTIVE" ? "archive" : "refresh"} label={teacher.status === "ACTIVE" ? "Lưu trữ" : "Khôi phục"} disabled={isBusy} onClick={() => void run(() => changeTeacherProfileStatus(tenantId, teacher.id, teacher.status === "ACTIVE" ? "archive" : "restore"), teacher.status === "ACTIVE" ? "Đã lưu trữ hồ sơ." : "Đã khôi phục hồ sơ.")} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      ) : null}
       </div>
-      {adding === "member" ? (
+      {isAdding ? (
         <Dialog title="Thêm nhân sự" onClose={closeLayer}>
           <form className="space-y-4" onSubmit={submitMember}>
             <div className="grid gap-4">
@@ -255,23 +245,13 @@ export function StaffScreen() {
               <div className="grid gap-4">
                 <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-teacher">Gắn hồ sơ giáo viên có sẵn</label>
                   <select id="staff-teacher" className={selectClass} value={teacherId} onChange={(event) => setTeacherId(event.target.value)}><option value="">Không / tạo mới bên dưới</option>{activeTeachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.fullName}</option>)}</select></div>
-                {!teacherId ? <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-teacher-name">Hoặc tạo hồ sơ mới: họ tên giáo viên</label><Input id="staff-teacher-name" value={teacherName} onChange={(event) => setTeacherName(event.target.value)} /></div> : null}
+                {!teacherId && canManageTeachers ? <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-teacher-name">Hoặc tạo hồ sơ mới: họ tên giáo viên</label><Input id="staff-teacher-name" value={teacherName} onChange={(event) => setTeacherName(event.target.value)} /></div> : null}
               </div>
             ) : null}
             <div><label className="mb-1 block text-sm font-semibold" htmlFor="staff-password">Mật khẩu khởi tạo</label><Input id="staff-password" type="password" autoComplete="new-password" minLength={8} maxLength={72} value={initialPassword} onChange={(event) => setInitialPassword(event.target.value)} />
               <p className="mt-1 text-xs text-muted">Chỉ cần khi email/SĐT chưa có tài khoản. Hãy trao riêng và yêu cầu người đó đổi ngay sau khi đăng nhập.</p></div>
             {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
             <Button type="submit" icon="done" disabled={isBusy || roles.length === 0}>{isBusy ? "Đang lưu…" : "Thêm nhân sự"}</Button>
-          </form>
-        </Dialog>
-      ) : null}
-      {adding === "teacher" ? (
-        <Dialog title="Tạo hồ sơ giáo viên" onClose={closeLayer}>
-          <form className="grid gap-4" onSubmit={submitTeacher}>
-            <div><label className="mb-1 block text-sm font-semibold" htmlFor="teacher-name">Họ tên</label><Input id="teacher-name" required value={teacherName} onChange={(event) => setTeacherName(event.target.value)} /></div>
-            <div><label className="mb-1 block text-sm font-semibold" htmlFor="teacher-phone">Điện thoại</label><Input id="teacher-phone" value={teacherPhone} onChange={(event) => setTeacherPhone(event.target.value)} /></div>
-            {actionError ? <Alert tone="danger">{actionError}</Alert> : null}
-            <div><Button type="submit" icon="done" disabled={isBusy}>Tạo hồ sơ</Button></div>
           </form>
         </Dialog>
       ) : null}
@@ -284,6 +264,7 @@ export function StaffScreen() {
           </div>
         </Dialog>
       ) : null}
+      {resetting ? <PasswordResetDialog name={resetting.displayName} recipient="management" issue={(confirmation) => issueMemberPasswordLink(tenantId, resetting.userId, confirmation)} onClose={() => setResetting(undefined)} /> : null}
       {revoking ? (
         <ConfirmDialog title={`Thu hồi quyền của ${revoking.displayName}`} confirmLabel="Thu hồi quyền" tone="danger" onCancel={() => setRevoking(undefined)} onConfirm={async () => { await run(() => revokeStaffMember(tenantId, revoking.userId), "Đã thu hồi quyền truy cập."); setRevoking(undefined); }}>
           Người này sẽ không còn vào được trung tâm. Dữ liệu họ đã ghi vẫn giữ nguyên.

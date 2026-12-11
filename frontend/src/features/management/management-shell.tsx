@@ -10,28 +10,29 @@ import { useSelectedMembership } from "@/hooks/use-selected-membership";
 
 import { AnnouncementBanner } from "./announcements/announcement-banner";
 import { membershipRoleLabel } from "./staff/staff-presenter";
-import { SubscriptionBanner } from "./subscription/subscription-banner";
+import { SubscriptionBanner, SubscriptionChip, useSubscriptionUsage } from "./subscription/subscription-banner";
 
 const nav: Array<PortalNavItem & { permission?: string }> = [
   { href: "/manage", label: "Tổng quan", icon: "home", group: "Công việc" },
+  { href: "/manage/schedule", label: "Lịch học", icon: "calendar", group: "Công việc", permission: "class.read" },
   { href: "/manage/attendance", label: "Điểm danh", icon: "check", group: "Công việc", permission: "attendance.read" },
   { href: "/manage/students", label: "Học viên", icon: "users", group: "Đào tạo", permission: "student.read" },
-  { href: "/manage/students/import", label: "Nhập CSV", icon: "upload", group: "Đào tạo", permission: "student.create" },
   { href: "/manage/classes", label: "Lớp", icon: "book", group: "Đào tạo", permission: "class.read" },
-  { href: "/manage/staff", label: "Nhân sự", icon: "staff", group: "Đào tạo", permission: "membership.manage" },
-  { href: "/manage/tuition", label: "Chính sách học phí", icon: "tag", group: "Học phí", permission: "tuition.read" },
-  { href: "/manage/collection", label: "Thu theo đợt", icon: "bell", group: "Học phí", permission: "tuition.read" },
+  { href: "/manage/teachers", label: "Giáo viên", icon: "staff", group: "Đào tạo", permission: "teacher.read" },
+  { href: "/manage/collection", label: "Thu học phí", icon: "bell", group: "Học phí", permission: "tuition.read" },
+  { href: "/manage/reports/receivables", label: "Công nợ", icon: "chart", group: "Học phí", permission: "report.read" },
   { href: "/manage/invoices", label: "Hóa đơn", icon: "invoice", group: "Học phí", permission: "tuition.read" },
   { href: "/manage/payments", label: "Phiếu thu", icon: "wallet", group: "Học phí", permission: "payment.read" },
-  { href: "/manage/reports/receivables", label: "Báo cáo công nợ", icon: "chart", group: "Báo cáo", permission: "report.read" },
-  { href: "/manage/reports/collections", label: "Báo cáo thu tiền", icon: "chart", group: "Báo cáo", permission: "report.read" },
-  { href: "/manage/reports/attendance", label: "Báo cáo chuyên cần", icon: "chart", group: "Báo cáo", permission: "report.read" },
+  { href: "/manage/tuition", label: "Chính sách học phí", icon: "tag", group: "Học phí", permission: "tuition.read" },
+  { href: "/manage/reports", label: "Báo cáo", icon: "chart", group: "Báo cáo", permission: "report.read" },
+  { href: "/manage/staff", label: "Nhân sự & phân quyền", icon: "staff", group: "Cài đặt", permission: "membership.manage" },
   { href: "/manage/settings/bank-account", label: "Tài khoản ngân hàng", icon: "bank", group: "Cài đặt", permission: "payment.read" },
 ];
 
 export function ManagementShell({ children }: { children: ReactNode }) {
   const { membership, isLoading } = useSelectedMembership();
-  const items = isLoading || !membership ? nav : nav.filter((item) => !item.permission || membership.permissions.includes(item.permission));
+  const subscription = useSubscriptionUsage(membership?.tenantId);
+  const items = !isLoading && membership ? nav.filter((item) => !item.permission || membership.permissions.includes(item.permission)) : [];
   const roleLabel = membership ? membershipRoleLabel(membership) : "";
   return (
     <PortalShell
@@ -39,12 +40,15 @@ export function ManagementShell({ children }: { children: ReactNode }) {
       navItems={items}
       roleLabel={roleLabel || "Management Portal"}
       context={
-        <Link href="/select-organization" className="ui-topbar__chip">
-          <span>{membership?.slug ?? "Chọn tổ chức"}</span>
-          {membership ? <small>Đổi tổ chức</small> : null}
-        </Link>
+        <>
+          <Link href="/select-organization" className="ui-topbar__chip">
+            <span>{membership?.tenantName ?? membership?.slug ?? "Chọn tổ chức"}</span>
+            {membership ? <small>Đổi tổ chức</small> : null}
+          </Link>
+          <SubscriptionChip subscription={subscription.subscription} />
+        </>
       }
-      banner={<><AnnouncementBanner /><SubscriptionBanner /></>}
+      banner={<><AnnouncementBanner /><SubscriptionBanner usage={subscription} /></>}
     >
       {!isLoading && !membership ? (
         <Card className="p-6">

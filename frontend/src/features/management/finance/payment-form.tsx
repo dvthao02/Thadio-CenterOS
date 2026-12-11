@@ -72,7 +72,7 @@ export function PaymentForm({ tenantId, presetStudentId, onRecorded }: { tenantI
         )}
         <Input required aria-label="Số tiền thu" inputMode="numeric" pattern="[0-9]+" placeholder="Số tiền VND" value={amount} onChange={(event) => { setAmount(event.target.value); changed(); }} />
         <select aria-label="Phương thức thu" value={method} onChange={(event) => { setMethod(event.target.value as "CASH" | "BANK_TRANSFER"); changed(); }}><option value="BANK_TRANSFER">Chuyển khoản</option><option value="CASH">Tiền mặt</option></select>
-        <Input aria-label="Ngày nhận tiền" type="date" value={receivedOn} onChange={(event) => { setReceivedOn(event.target.value); changed(); }} />
+        <label className="grid gap-1 text-sm font-semibold">Ngày nhận tiền (để trống là hôm nay)<Input type="date" value={receivedOn} onChange={(event) => { setReceivedOn(event.target.value); changed(); }} /></label>
         <select aria-label="Cách phân bổ" value={allocationMode} onChange={(event) => { setAllocationMode(event.target.value as "AUTO" | "SELECT"); changed(); }}><option value="AUTO">Tự phân bổ hóa đơn cũ nhất</option><option value="SELECT">Chọn một hóa đơn</option></select>
         {allocationMode === "SELECT" ? <select aria-label="Hóa đơn phân bổ" value={invoiceId} onChange={(event) => { setInvoiceId(event.target.value); changed(); }}><option value="">Chọn hóa đơn còn nợ</option>{invoices.map((invoice) => <option key={invoice.id} value={invoice.id}>{invoice.invoiceNumber} · còn {formatVndAmount(invoice.outstandingTotal ?? invoice.total)}</option>)}</select> : null}
         <Input aria-label="Ghi chú phiếu thu" placeholder="Ghi chú nội bộ" value={note} onChange={(event) => { setNote(event.target.value); changed(); }} />

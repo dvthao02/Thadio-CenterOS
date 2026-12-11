@@ -142,6 +142,7 @@ public final class TestPostgres {
 			statement.executeUpdate("DELETE FROM platform.subscriptions");
 			statement.executeUpdate("DELETE FROM platform.tenant_role_changes");
 			statement.executeUpdate("DELETE FROM platform.tenant_role_versions");
+			statement.executeUpdate("DELETE FROM platform.password_links WHERE tenant_id IS NOT NULL");
 			// Membership tham chiếu tenant bằng khóa ngoại nên phải xóa trước.
 			statement.executeUpdate("DELETE FROM platform.membership_tenant_roles");
 			statement.executeUpdate("DELETE FROM platform.tenant_role_permissions");

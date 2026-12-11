@@ -8,6 +8,8 @@ export interface UserProfile {
 export interface Membership {
   tenantId: string;
   slug: string;
+  /** Tên hiển thị của trung tâm; slug chỉ dùng cho địa chỉ/định danh kỹ thuật. */
+  tenantName?: string;
   roles: string[];
   /** Tên các vai trung tâm tự thêm. */
   customRoles?: string[];

@@ -18,6 +18,14 @@ export function listInvoices(tenantId: string, options: { studentId?: string; pe
   Object.entries(options).forEach(([key, value]) => { if (value !== undefined && value !== "" && key !== "page") search.set(key, String(value)); });
   return apiRequest(tenantPath(tenantId, `/invoices?${search}`));
 }
+export function updateFeePolicy(tenantId: string, feePolicyId: string, input: { name: string; note?: string; version: number }): Promise<FeePolicy> {
+  return apiRequest(tenantPath(tenantId, `/fee-policies/${encodeURIComponent(feePolicyId)}`), { method: "PATCH", body: input });
+}
+
+export function changeFeePolicyStatus(tenantId: string, feePolicyId: string, action: "archive" | "restore"): Promise<FeePolicy> {
+  return apiRequest(tenantPath(tenantId, `/fee-policies/${encodeURIComponent(feePolicyId)}/${action}`), { method: "POST" });
+}
+
 export function getInvoice(tenantId: string, invoiceId: string): Promise<InvoiceDetail> {
   return apiRequest(tenantPath(tenantId, `/invoices/${encodeURIComponent(invoiceId)}`));
 }

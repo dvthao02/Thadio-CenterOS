@@ -297,3 +297,10 @@ Quyền platform đổi so với các mục ở trên: thuê bao `platform.subsc
 | GET | `/platform/registration-requests?status=PENDING|APPROVED|REJECTED` | `platform.tenant.read` | Phân trang |
 | POST | `/platform/registration-requests/{id}/approve` | `platform.tenant.manage` | Body như tạo tổ chức → 201 chi tiết tổ chức. 409 khi đã xử lý hoặc slug trùng (đăng ký vẫn chờ) |
 | POST | `/platform/registration-requests/{id}/reject` | `platform.tenant.manage` | `{reason: DUPLICATE|UNREACHABLE|SPAM|NOT_SUITABLE|OTHER}` → 204 |
+
+## Cấp lại mật khẩu từ trung tâm (2026-12-09, ADR-029, tiền tố `/api/v1/tenants/{tenantId}`)
+
+| Endpoint | Quyền | Ghi chú |
+|---|---|---|
+| `POST /members/{userId}/password-link` `{password, mfaCode?}` | `membership.manage` | 201 `{token, expiresAt}`, `no-store`. Mật khẩu người cấp sai → 400. Tài khoản không được phép → 409 |
+| `POST /guardians/{id}/account/password-link` `{password, mfaCode?}` | `guardian.manage` | Như trên; người giám hộ chưa có tài khoản → 409 |

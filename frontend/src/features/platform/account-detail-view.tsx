@@ -18,7 +18,7 @@ import type { AccountAction, AccountDetail } from "@/types/account";
 import { PLATFORM_ACCESS_MANAGE, PLATFORM_USER_MANAGE, PLATFORM_USER_READ, PLATFORM_USER_RECOVER } from "@/types/auth";
 import type { ReasonCode } from "@/types/tenant";
 
-import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "./identity-fields";
+import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "@/components/identity-fields";
 import { OwnerPasswordLink } from "./owner-password-link";
 import { usePlatformPermission } from "./platform-access";
 import { ReasonConfirm } from "./reason-confirm";

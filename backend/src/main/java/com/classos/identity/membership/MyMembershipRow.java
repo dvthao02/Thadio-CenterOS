@@ -7,6 +7,7 @@ public class MyMembershipRow {
 
 	private UUID tenantId;
 	private String slug;
+	private String tenantName;
 	private String roleCode;
 
 	public UUID getTenantId() {
@@ -23,6 +24,14 @@ public class MyMembershipRow {
 
 	public void setSlug(String slug) {
 		this.slug = slug;
+	}
+
+	public String getTenantName() {
+		return tenantName;
+	}
+
+	public void setTenantName(String tenantName) {
+		this.tenantName = tenantName;
 	}
 
 	private String customRoleName;

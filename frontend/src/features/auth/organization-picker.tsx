@@ -41,7 +41,8 @@ export function OrganizationPicker() {
           }}
         >
           <Card className="p-4 transition hover:border-primary hover:shadow-md">
-            <p className="text-lg font-semibold">{membership.slug}</p>
+            <p className="text-lg font-semibold">{membership.tenantName ?? membership.slug}</p>
+            {membership.tenantName ? <p className="text-xs text-muted">{membership.slug}</p> : null}
             <p className="mt-1 text-sm text-muted">Vai trò: {membershipRoleLabel(membership)}</p>
           </Card>
         </button>

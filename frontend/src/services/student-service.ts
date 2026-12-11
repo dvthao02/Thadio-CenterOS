@@ -1,4 +1,5 @@
 import { apiRequest, apiRequestBlob } from "@/lib/api-client";
+import type { IdentityConfirmation, PasswordLink } from "@/types/tenant";
 import type { PageResponse } from "@/types/api";
 import type {
   Guardian,
@@ -89,6 +90,10 @@ export function getGuardianAccount(tenantId: string, guardianId: string): Promis
 
 export function grantGuardianAccount(tenantId: string, guardianId: string, input: { identifier: string; displayName?: string; initialPassword?: string }): Promise<GuardianAccount> {
   return apiRequest(tenantPath(tenantId, `/guardians/${encodeURIComponent(guardianId)}/account`), { method: "POST", body: input });
+}
+
+export function issueGuardianPasswordLink(tenantId: string, guardianId: string, confirmation: IdentityConfirmation): Promise<PasswordLink> {
+  return apiRequest(tenantPath(tenantId, `/guardians/${encodeURIComponent(guardianId)}/account/password-link`), { method: "POST", body: confirmation });
 }
 
 export function revokeGuardianAccount(tenantId: string, guardianId: string): Promise<GuardianAccount> {

@@ -270,3 +270,11 @@ Reviewer đọc mã (không chạy test) và nêu 5 phát hiện; kết luận c
 - **Giới hạn (kiểm ở service và ràng buộc DB):** `membership.manage`, `settings.manage`, `data.export`, `parent.read`, `platform.access.manage` không tích được; vai "chỉ lớp được giao" chỉ nhận quyền mà API đã lọc theo lớp, nên không có quyền tiền và không xem danh bạ giáo viên; tích quyền ghi tự kèm quyền xem.
 - **Quyền chi tiết hơn:** `platform.billing.manage` tách thành xem, ghi thu, hủy; thêm quyền riêng cho thuê bao, chủ trung tâm, khôi phục tài khoản, thông báo, tình trạng hệ thống, sao lưu; `guardian.read` tách khỏi `guardian.manage`.
 - **Đánh đổi:** quyền của một người không còn đọc được chỉ từ migration, phải xem DB; `RbacMatrixIT` chỉ khóa phần mặc định, giới hạn do `PermissionTablesIT` giữ. Thêm quyền vào vai "lớp được giao" phải kèm test phạm vi.
+
+## ADR-029 — Trung tâm cấp lại mật khẩu cho thành viên (2026-12-09)
+
+- Trạng thái: Product Owner duyệt "cấp lại mật khẩu"; các giới hạn dưới đây do trợ lý chọn trong phạm vi đó.
+- **Quyết định:** dùng lại link một lần (24 giờ) sẵn có. Nhân sự: quyền `membership.manage`. Phụ huynh: quyền `guardian.manage`. Cả hai nhập lại mật khẩu.
+- **Giới hạn:** không cấp cho chính mình, chủ sở hữu, nhân viên ClassOS, tài khoản còn là thành viên trung tâm khác; qua đường phụ huynh thì tài khoản không được kiêm vai nhân sự. `password_links` lưu `tenant_id` và `audience` (platform `V028`), điều kiện được kiểm cả lúc cấp lẫn lúc dùng bằng cùng một đoạn SQL.
+- **Lý do:** quên mật khẩu là việc hằng ngày; chưa có email/SMS để người dùng tự lấy lại.
+- **Đánh đổi:** trung tâm đăng nhập thay được thành viên của mình (xem SECURITY.md). Tài khoản dùng chung nhiều trung tâm vẫn phải nhờ ClassOS.

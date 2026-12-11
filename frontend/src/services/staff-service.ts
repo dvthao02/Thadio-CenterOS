@@ -1,4 +1,5 @@
 import { apiRequest } from "@/lib/api-client";
+import type { IdentityConfirmation, PasswordLink } from "@/types/tenant";
 import type { PageResponse } from "@/types/api";
 import type { AddStaffMemberInput, StaffMember, StaffRole, Teacher, TeacherInput, TeacherStatus } from "@/types/staff";
 
@@ -22,13 +23,18 @@ export function updateStaffMemberTeacher(tenantId: string, userId: string, teach
   return apiRequest(tenantPath(tenantId, `/members/${encodeURIComponent(userId)}/teacher`), { method: "PUT", body: { teacherId } });
 }
 
+export function issueMemberPasswordLink(tenantId: string, userId: string, confirmation: IdentityConfirmation): Promise<PasswordLink> {
+  return apiRequest(tenantPath(tenantId, `/members/${encodeURIComponent(userId)}/password-link`), { method: "POST", body: confirmation });
+}
+
 export function revokeStaffMember(tenantId: string, userId: string): Promise<StaffMember> {
   return apiRequest(tenantPath(tenantId, `/members/${encodeURIComponent(userId)}/revoke`), { method: "POST" });
 }
 
-export function listTeacherProfiles(tenantId: string, status: TeacherStatus | "" = "ACTIVE"): Promise<PageResponse<Teacher>> {
-  const search = new URLSearchParams({ page: "0", size: "100" });
-  if (status) search.set("status", status);
+export function listTeacherProfiles(tenantId: string, options: TeacherStatus | "" | { status?: TeacherStatus | ""; page?: number; size?: number } = "ACTIVE"): Promise<PageResponse<Teacher>> {
+  const normalized = typeof options === "string" ? { status: options } : options;
+  const search = new URLSearchParams({ page: String(normalized.page ?? 0), size: String(normalized.size ?? 100) });
+  if (normalized.status) search.set("status", normalized.status);
   return apiRequest(tenantPath(tenantId, `/teachers?${search}`));
 }
 

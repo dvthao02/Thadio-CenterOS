@@ -7,14 +7,17 @@ export function PageHeader({
   meta,
   back,
   actions,
+  sticky = false,
 }: {
   title: ReactNode;
   meta?: ReactNode;
   back?: { href: string; label: string };
   actions?: ReactNode;
+  /** Chỉ dùng cho màn dài cần giữ hành động khi cuộn. Mặc định là tiêu đề nội dung gọn. */
+  sticky?: boolean;
 }) {
   return (
-    <div className="ui-pagebar">
+    <div className={`ui-pagebar${sticky ? " ui-pagebar--sticky" : ""}`}>
       <div className="ui-pagebar__title">
         {back ? <Link href={back.href} className="ui-pagebar__back">{back.label}</Link> : null}
         <h1>{title}</h1>

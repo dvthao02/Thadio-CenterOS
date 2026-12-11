@@ -43,7 +43,7 @@ export function ClassList() {
   const [error, setError] = useState<unknown>();
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
-  const [viewing, setViewing] = useState<ClassCard>();
+  const [viewing, setViewing] = useState<Pick<ClassCard, "id" | "name">>();
 
   const load = useCallback(async () => {
     const tenantId = getSelectedTenantId();
@@ -126,15 +126,15 @@ export function ClassList() {
       </div>
       {viewing ? (
         <Dialog size="wide" key={viewing.id} title={viewing.name} fullHref={`/manage/classes/${viewing.id}`} onClose={() => { setViewing(undefined); void load(); }}>
-          <ClassDetail classId={viewing.id} />
+          <ClassDetail classId={viewing.id} onRenamed={(name) => setViewing({ id: viewing.id, name })} />
         </Dialog>
       ) : null}
-      {isCreating ? <CreateClassDialog onClose={() => setIsCreating(false)} onCreated={() => { setIsCreating(false); void load(); }} /> : null}
+      {isCreating ? <CreateClassDialog onClose={() => setIsCreating(false)} onCreated={(created) => { setIsCreating(false); setViewing(created); void load(); }} /> : null}
     </div>
   );
 }
 
-function CreateClassDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+function CreateClassDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (created: Pick<ClassCard, "id" | "name">) => void }) {
   const toast = useToast();
   const [name, setName] = useState("");
   const [subject, setSubject] = useState("");
@@ -147,9 +147,9 @@ function CreateClassDialog({ onClose, onCreated }: { onClose: () => void; onCrea
     if (!tenantId) return;
     setIsSubmitting(true); setError(undefined);
     try {
-      await createClassroom(tenantId, { name: name.trim(), subject: subject.trim() || undefined });
-      toast("Đã tạo lớp. Mở lớp để phân công giáo viên và ghi danh.");
-      onCreated();
+      const created = await createClassroom(tenantId, { name: name.trim(), subject: subject.trim() || undefined });
+      toast("Đã tạo lớp.");
+      onCreated(created);
     }
     catch (reason) { setError(reason); setIsSubmitting(false); }
   }

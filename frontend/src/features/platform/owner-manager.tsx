@@ -16,8 +16,8 @@ import type { PasswordLink, TenantDetail, TenantOwner } from "@/types/tenant";
 
 import { AccountDetailView } from "./account-detail-view";
 import { useExistingAccount } from "./existing-account";
-import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "./identity-fields";
-import { OneTimeLink } from "./one-time-link";
+import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "@/components/identity-fields";
+import { OneTimeLink } from "@/components/one-time-link";
 import { OwnerPasswordLink } from "./owner-password-link";
 import { usePlatformPermission } from "./platform-access";
 

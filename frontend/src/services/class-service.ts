@@ -38,6 +38,9 @@ export function getClassroom(tenantId: string, classId: string): Promise<Classro
 export function createClassroom(tenantId: string, input: { name: string; subject?: string; startsOn?: string; endsOn?: string }): Promise<Classroom> {
   return apiRequest(tenantPath(tenantId, "/classes"), { method: "POST", body: input });
 }
+export function updateClassroom(tenantId: string, classId: string, input: { name: string; subject?: string; startsOn?: string; endsOn?: string; version: number }): Promise<Classroom> {
+  return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}`), { method: "PATCH", body: input });
+}
 export function changeClassroomStatus(tenantId: string, classId: string, target: ClassroomStatus, effectiveTo?: string): Promise<Classroom> {
   return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}/status`), { method: "POST", body: { target, effectiveTo } });
 }
@@ -75,8 +78,25 @@ export function listSessions(tenantId: string, from: string, to: string, status?
   if (status) search.set("status", status);
   return apiRequest(tenantPath(tenantId, `/sessions?${search}`));
 }
+export function listSessionCalendar(tenantId: string, options: { from: string; to: string; classId?: string; status?: ClassSession["status"] | ""; page?: number; size?: number }): Promise<PageResponse<ClassSession>> {
+  const search = new URLSearchParams({
+    from: options.from,
+    to: options.to,
+    page: String(options.page ?? 0),
+    size: String(options.size ?? 50),
+  });
+  if (options.classId) search.set("classId", options.classId);
+  if (options.status) search.set("status", options.status);
+  return apiRequest(tenantPath(tenantId, `/sessions?${search}`));
+}
 export function createClassSession(tenantId: string, classId: string, input: { date: string; startTime: string; endTime: string; note?: string }): Promise<ClassSession> {
   return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}/sessions`), { method: "POST", body: input });
+}
+export function generateClassSessions(tenantId: string, classId: string, input: { fromDate: string; toDate: string; weekdays: string[]; startTime: string; endTime: string }): Promise<{ created: number; skipped: number }> {
+  return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}/sessions/generate`), { method: "POST", body: input });
+}
+export function updateClassSession(tenantId: string, classId: string, sessionId: string, input: { date: string; startTime: string; endTime: string; note?: string; version: number }): Promise<ClassSession> {
+  return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}/sessions/${encodeURIComponent(sessionId)}`), { method: "PATCH", body: input });
 }
 export function cancelClassSession(tenantId: string, classId: string, sessionId: string, reason: string): Promise<ClassSession> {
   return apiRequest(tenantPath(tenantId, `/classes/${encodeURIComponent(classId)}/sessions/${encodeURIComponent(sessionId)}/cancel`), { method: "POST", body: { reason: reason || undefined } });

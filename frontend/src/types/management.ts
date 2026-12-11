@@ -177,6 +177,7 @@ export interface InvoiceDetail extends InvoiceSummary {
     unitAmount: string;
     amount: string;
   }>;
+  adjustments: Array<{ id: string; amount: string; reason: string; createdAt: string; createdBy: string }>;
   warnings: InvoiceWarning[];
 }
 

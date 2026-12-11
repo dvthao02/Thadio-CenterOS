@@ -33,6 +33,11 @@ describe("passwordLinkUrl", () => {
     expect(passwordLinkUrl("http://admin.localhost:3000", "abc")).toBe("http://center.localhost:3000/activate#token=abc");
   });
 
+  it("link cho phụ huynh trỏ về tên miền phụ huynh", () => {
+    expect(passwordLinkUrl("https://center.classos.vn", "abc", "learning")).toBe("https://parent.classos.vn/activate#token=abc");
+    expect(passwordLinkUrl("http://localhost:3000", "abc", "learning")).toBe("http://localhost:3000/activate#token=abc");
+  });
+
   it("giữ nguyên tên miền khi không ở cổng quản trị", () => {
     expect(passwordLinkUrl("http://localhost:3000", "abc")).toBe("http://localhost:3000/activate#token=abc");
   });

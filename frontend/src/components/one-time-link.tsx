@@ -9,9 +9,9 @@ import { formatDateTime } from "@/lib/utils";
 import type { PasswordLink } from "@/types/tenant";
 
 /** Link đặt mật khẩu chỉ hiện đúng một lần: người vận hành chép và gửi cho đúng người. */
-export function OneTimeLink({ link, name }: { link: PasswordLink; name: string }) {
+export function OneTimeLink({ link, name, recipient }: { link: PasswordLink; name: string; recipient?: "management" | "learning" }) {
   const [message, setMessage] = useState("");
-  const url = passwordLinkUrl(window.location.origin, link.token);
+  const url = passwordLinkUrl(window.location.origin, link.token, recipient);
 
   async function copy() {
     try {

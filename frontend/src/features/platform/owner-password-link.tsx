@@ -9,7 +9,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { issuePasswordLink } from "@/services/tenant-service";
 import type { PasswordLink } from "@/types/tenant";
 
-import { OneTimeLink } from "./one-time-link";
+import { OneTimeLink } from "@/components/one-time-link";
 
 /** Hỏi lại rồi cấp link; link hiện ngay trong lớp này và mất khi đóng. */
 export function PasswordLinkDialog({ userId, name, onClose }: { userId: string; name: string; onClose: () => void }) {

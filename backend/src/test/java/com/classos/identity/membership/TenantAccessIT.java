@@ -265,6 +265,7 @@ class TenantAccessIT extends AbstractIntegrationTest {
 
 		assertThat(response.status()).isEqualTo(200);
 		assertThat(response.<List<String>>json("$[*].slug")).containsExactly("to-chuc-a", "to-chuc-b");
+		assertThat(response.<List<String>>json("$[*].tenantName")).allMatch(name -> name != null && !name.isBlank());
 		assertThat(response.<List<String>>json("$[0].roles")).containsExactly("TEACHER");
 		assertThat(response.<List<String>>json("$[0].permissions")).contains("attendance.write")
 				.doesNotContain("payment.record", "membership.manage");

@@ -44,19 +44,19 @@ export function AnnouncementBanner() {
     setNotices((current) => current.filter((item) => item.id !== id));
   }
 
+  const notice = notices[0];
+  if (!notice) return null;
+
   return (
-    <>
-      {notices.map((notice) => (
-        <Alert key={notice.id} className="mb-2" tone={notice.level === "WARNING" ? "warning" : "info"}>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <strong>{notice.title}</strong>
-              <p className="whitespace-pre-line">{notice.body}</p>
-            </div>
-            <IconButton icon="close" label={`Đã hiểu: ${notice.title}`} onClick={() => dismiss(notice.id)} />
+    <Alert tone={notice.level === "WARNING" ? "warning" : "info"}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <strong>{notice.title}</strong>
+          <p className="whitespace-pre-line">{notice.body}</p>
+          {notices.length > 1 ? <p className="mt-1 text-xs">Còn {notices.length - 1} thông báo khác.</p> : null}
           </div>
-        </Alert>
-      ))}
-    </>
+        <IconButton icon="close" label={`Đã hiểu: ${notice.title}`} onClick={() => dismiss(notice.id)} />
+      </div>
+    </Alert>
   );
 }

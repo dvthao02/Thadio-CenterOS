@@ -122,8 +122,9 @@ export function Dashboard() {
     <div>
       <PageHeader
         title="Tổng quan"
-        meta={membership?.slug}
+        meta={membership?.tenantName ?? membership?.slug}
         actions={<>
+          {can("class.read") ? <Link className={buttonClass("secondary", "sm")} href="/manage/schedule"><Icon name="calendar" />Lịch học</Link> : null}
           {can("student.create") ? <DrawerLink className={buttonClass("secondary", "sm")} href="/manage/students/new" onOpen={() => setIsAddingStudent(true)}><Icon name="userPlus" />Thêm học viên</DrawerLink> : null}
           {can("payment.record") ? <DrawerLink className={buttonClass("primary", "sm")} href="/manage/payments" onOpen={() => setPaying({})}><Icon name="wallet" />Ghi nhận thu tiền</DrawerLink> : null}
         </>}
@@ -159,7 +160,7 @@ export function Dashboard() {
             <Card>
               <div className="ui-card-header"><h2>Buổi học hôm nay</h2><span className="text-sm text-muted">{today.length} buổi</span></div>
               {today.length === 0 ? (
-                <p className="px-4 py-3 text-sm text-muted">Hôm nay không có buổi học. {can("class.read") ? <Link className="ui-link" href="/manage/classes">Xem lịch các lớp</Link> : null}</p>
+                <p className="px-4 py-3 text-sm text-muted">Hôm nay không có buổi học. {can("class.read") ? <Link className="ui-link" href="/manage/schedule">Mở lịch học</Link> : null}</p>
               ) : (
                 <div className="ui-list">
                   {today.map((session) => (

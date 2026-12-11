@@ -132,7 +132,7 @@ export function CollectionScreen() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {can("tuition.manage") ? <Button variant="secondary" icon="refresh" onClick={() => setConfirming("draft")}>Tính nháp</Button> : null}
-                {can("tuition.finalize") ? <Button icon="done" disabled={!drafts.length || !data.periodEnded} onClick={() => setConfirming("issue")}>Phát hành {drafts.length} nháp</Button> : null}
+                {can("tuition.finalize") && drafts.length ? <Button icon="done" disabled={!data.periodEnded} onClick={() => setConfirming("issue")}>Phát hành {drafts.length} nháp</Button> : null}
               </div>
             </div>
             {draftNote ? <div className="mt-3"><Alert tone="success">{draftNote}</Alert></div> : null}

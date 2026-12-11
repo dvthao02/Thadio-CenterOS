@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Brand } from "./brand";
 import { useGuardedUser } from "./current-user-context";
 import { LogoutButton } from "./logout-button";
-import { IconLink } from "./ui/button";
+import { IconButton, IconLink } from "./ui/button";
 import { Icon, type IconName } from "./ui/icon";
 
 export interface PortalNavItem {
@@ -81,16 +81,44 @@ export function PortalShell({
 }) {
   const pathname = usePathname() ?? "";
   const current = activeHref(pathname, navItems);
+  const currentGroup = navItems.find((item) => item.href === current)?.group;
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  // Mọi nhóm mở sẵn; chỉ nhóm người dùng tự đóng mới đóng, chuyển trang không đổi.
-  const [closedGroups, setClosedGroups] = useState<string[]>([]);
+  const [closedGroups, setClosedGroups] = useState<string[]>(["Báo cáo", "Cài đặt"]);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const columnRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setIsOpen(false); };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    const sidebar = sidebarRef.current;
+    const column = columnRef.current;
+    const opener = menuButtonRef.current;
+    if (!sidebar || !column) return;
+    column.inert = true;
+    const focusable = () => [...sidebar.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])')]
+      .filter((element) => !element.hidden && window.getComputedStyle(element).display !== "none");
+    (sidebar.querySelector<HTMLElement>(".ui-sidebar__close") ?? focusable()[0])?.focus();
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setIsOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      column.inert = false;
+      opener?.focus();
+    };
   }, [isOpen]);
 
   if (mobileFirst) {
@@ -119,13 +147,13 @@ export function PortalShell({
 
   return (
     <div className={`ui-shell${isCollapsed ? " ui-shell--collapsed" : ""}${isOpen ? " ui-shell--open" : ""}`}>
-      <aside className="ui-sidebar">
-        <div className="ui-sidebar__brand"><Brand inverse /></div>
+      <aside ref={sidebarRef} className="ui-sidebar" role={isOpen ? "dialog" : undefined} aria-modal={isOpen || undefined} aria-label={isOpen ? `Menu ${portalName}` : undefined}>
+        <div className="ui-sidebar__brand"><Brand inverse /><IconButton className="ui-sidebar__close" icon="close" label="Đóng menu" onClick={() => setIsOpen(false)} /></div>
         <div className="ui-sidebar__scroll">
           <nav className="ui-nav" aria-label={`Điều hướng ${portalName}`}>
             {groupItems(navItems).map((group) => {
               // Khi thu gọn thanh bên không còn nút mở nhóm nên mọi nhóm đều hiện biểu tượng.
-              const isExpanded = isCollapsed || !closedGroups.includes(group.name);
+              const isExpanded = isCollapsed || group.name === currentGroup || !closedGroups.includes(group.name);
               return (
                 <div className="ui-nav__group" key={group.name}>
                   {group.name ? (
@@ -156,11 +184,11 @@ export function PortalShell({
       <button type="button" className="ui-sidebar-toggle" aria-label={isCollapsed ? "Mở rộng thanh bên" : "Thu gọn thanh bên"} onClick={() => setIsCollapsed((value) => !value)}>
         <Icon name="chevron" />
       </button>
-      {isOpen ? <button type="button" className="ui-backdrop" aria-label="Đóng menu" onClick={() => setIsOpen(false)} /> : null}
-      <div className="ui-shell__column">
+      {isOpen ? <button type="button" tabIndex={-1} className="ui-backdrop" aria-label="Đóng menu khi bấm ra ngoài" onClick={() => setIsOpen(false)} /> : null}
+      <div ref={columnRef} className="ui-shell__column">
         <header className="ui-topbar">
           <div className="ui-topbar__start">
-            <button type="button" className="ui-menu-button" aria-label="Mở menu" aria-expanded={isOpen} onClick={() => setIsOpen(true)}>
+            <button ref={menuButtonRef} type="button" className="ui-menu-button" aria-label="Mở menu" aria-expanded={isOpen} onClick={() => setIsOpen(true)}>
               <Icon name="menu" />
             </button>
             {context}

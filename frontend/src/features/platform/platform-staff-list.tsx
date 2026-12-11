@@ -16,7 +16,7 @@ import type { PasswordLink } from "@/types/tenant";
 
 import { AccountDetailView } from "./account-detail-view";
 import { ConfirmedDialog } from "./confirmed-dialog";
-import { OneTimeLink } from "./one-time-link";
+import { OneTimeLink } from "@/components/one-time-link";
 
 type Action = { kind: "add" } | { kind: "roles" | "remove"; staff: PlatformStaff };
 

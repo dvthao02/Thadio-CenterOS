@@ -37,7 +37,8 @@ public class MembershipService {
 	private static final Logger log = LoggerFactory.getLogger(MembershipService.class);
 
 	/** Một tổ chức của người dùng hiện tại: vai có sẵn, tên vai tự thêm và quyền hiệu lực. */
-	public record MyMembership(UUID tenantId, String slug, List<String> roles, List<String> customRoles, List<String> permissions) {
+	public record MyMembership(UUID tenantId, String slug, String tenantName, List<String> roles, List<String> customRoles,
+			List<String> permissions) {
 	}
 
 	private final MembershipMapper membershipMapper;
@@ -211,10 +212,12 @@ public class MembershipService {
 	@Transactional(readOnly = true, transactionManager = "platformTransactionManager")
 	public List<MyMembership> listMine(UUID userId) {
 		Map<UUID, String> slugs = new LinkedHashMap<>();
+		Map<UUID, String> names = new LinkedHashMap<>();
 		Map<UUID, List<String>> roles = new LinkedHashMap<>();
 		Map<UUID, List<String>> customRoles = new LinkedHashMap<>();
 		for (MyMembershipRow row : accessMapper.findMyMemberships(userId)) {
 			slugs.putIfAbsent(row.getTenantId(), row.getSlug());
+			names.putIfAbsent(row.getTenantId(), row.getTenantName());
 			if (row.getRoleCode() != null) {
 				roles.computeIfAbsent(row.getTenantId(), key -> new ArrayList<>()).add(row.getRoleCode());
 			}
@@ -227,7 +230,8 @@ public class MembershipService {
 			permissions.computeIfAbsent(row.getTenantId(), key -> new TreeSet<>()).add(row.getPermissionCode());
 		}
 		return slugs.entrySet().stream()
-				.map(entry -> new MyMembership(entry.getKey(), entry.getValue(), roles.getOrDefault(entry.getKey(), List.of()),
+				.map(entry -> new MyMembership(entry.getKey(), entry.getValue(), names.get(entry.getKey()),
+						roles.getOrDefault(entry.getKey(), List.of()),
 						customRoles.getOrDefault(entry.getKey(), List.of()),
 						List.copyOf(permissions.getOrDefault(entry.getKey(), Set.of()))))
 				.toList();

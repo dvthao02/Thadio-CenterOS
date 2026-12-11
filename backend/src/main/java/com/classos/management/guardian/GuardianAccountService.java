@@ -13,6 +13,9 @@ import com.classos.common.error.ApiException;
 import com.classos.common.error.ErrorCode;
 import com.classos.identity.access.AccessContext;
 import com.classos.identity.account.IdentifierNormalizer;
+import com.classos.identity.account.PasswordLinkService;
+import com.classos.identity.account.PasswordLinkService.CenterAudience;
+import com.classos.identity.account.PasswordLinkService.IssuedLink;
 import com.classos.identity.account.User;
 import com.classos.identity.account.UserService;
 import com.classos.identity.membership.MembershipService;
@@ -38,7 +41,11 @@ public class GuardianAccountService {
 	private final MembershipService membershipService;
 	private final UserService userService;
 
-	GuardianAccountService(GuardianAccountLinkService linkService, MembershipService membershipService, UserService userService) {
+	private final PasswordLinkService passwordLinks;
+
+	GuardianAccountService(GuardianAccountLinkService linkService, MembershipService membershipService, UserService userService,
+			PasswordLinkService passwordLinks) {
+		this.passwordLinks = passwordLinks;
 		this.linkService = linkService;
 		this.membershipService = membershipService;
 		this.userService = userService;
@@ -104,6 +111,16 @@ public class GuardianAccountService {
 		}
 		log.info("Thu hồi tài khoản người giám hộ: tenantId={} guardianId={} userId={}", tenantId, guardianId, userId);
 		return describe(linkService.get(guardianId), null);
+	}
+
+	/** Link đặt mật khẩu mới cho tài khoản của người giám hộ. */
+	public IssuedLink issuePasswordLink(AccessContext access, UUID tenantId, UUID guardianId, UUID actorUserId) {
+		requireScope(access);
+		UUID userId = linkService.get(guardianId).getUserId();
+		if (userId == null) {
+			throw new ApiException(ErrorCode.RESOURCE_CONFLICT, "Người giám hộ chưa có tài khoản.");
+		}
+		return passwordLinks.issueForCenter(tenantId, userId, actorUserId, CenterAudience.GUARDIAN);
 	}
 
 	private GuardianAccountResponse describe(Guardian guardian, Boolean created) {

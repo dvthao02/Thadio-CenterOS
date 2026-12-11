@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudentDetail } from "./student-detail";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), guardians: vi.fn(), create: vi.fn(), link: vi.fn(), archive: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), guardians: vi.fn(), create: vi.fn(), link: vi.fn(), archive: vi.fn(), account: vi.fn(), reset: vi.fn() }));
 const membership = vi.hoisted(() => ({ current: { permissions: [] as string[] } }));
 vi.mock("@/services/student-service", () => ({
   getStudent: mocks.get, listStudentGuardians: mocks.guardians, createGuardian: mocks.create, linkGuardian: mocks.link, changeStudentArchiveStatus: mocks.archive,
-  getGuardian: vi.fn(), getGuardianAccount: vi.fn(), grantGuardianAccount: vi.fn(), listGuardians: vi.fn(), revokeGuardianAccount: vi.fn(),
+  getGuardian: vi.fn(), getGuardianAccount: mocks.account, issueGuardianPasswordLink: mocks.reset, grantGuardianAccount: vi.fn(), listGuardians: vi.fn(), revokeGuardianAccount: vi.fn(),
   revokeGuardianLink: vi.fn(), updateGuardian: vi.fn(), updateStudent: vi.fn(),
 }));
 vi.mock("@/hooks/use-selected-membership", () => ({ useSelectedMembership: () => ({ membership: membership.current, isLoading: false }) }));
@@ -50,6 +50,22 @@ describe("StudentDetail", () => {
     expect(mocks.create).toHaveBeenCalledTimes(1);
     expect(mocks.create).toHaveBeenCalledWith("tenant-1", { fullName: "Trần Thị Lan", phone: "0912345678", email: undefined });
     expect(mocks.link).toHaveBeenLastCalledWith("tenant-1", "st1", "g1", "MOTHER", false);
+  });
+
+  it("cấp lại mật khẩu cho phụ huynh đã có tài khoản", async () => {
+    const user = userEvent.setup();
+    membership.current = manager;
+    mocks.guardians.mockResolvedValue([{ guardianId: "g1", fullName: "Mẹ của Nam", phone: null, email: null, relationship: "MOTHER", isPrimaryContact: true, linkStatus: "ACTIVE" }]);
+    mocks.account.mockResolvedValue({ guardianId: "g1", linked: true, displayName: "Mẹ của Nam", email: "me@example.com", phone: null });
+    mocks.reset.mockResolvedValue({ token: "tok9", expiresAt: "2026-12-10T10:00:00+07:00" });
+    render(<StudentDetail studentId="st1" />);
+
+    await user.click(await screen.findByRole("button", { name: "Cấp lại mật khẩu" }));
+    await user.type(screen.getByLabelText("Nhập lại mật khẩu của bạn"), "mat-khau-gia-lap");
+    await user.click(screen.getByRole("button", { name: "Tạo link" }));
+
+    expect(mocks.reset).toHaveBeenCalledWith("tenant-1", "g1", { password: "mat-khau-gia-lap" });
+    expect(await screen.findByLabelText("Link đặt mật khẩu của Mẹ của Nam")).toBeInTheDocument();
   });
 
   it("lưu trữ hỏi ngày học cuối", async () => {

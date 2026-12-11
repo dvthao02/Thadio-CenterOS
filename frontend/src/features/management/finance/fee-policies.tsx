@@ -4,23 +4,62 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 
 import { ErrorNotice } from "@/components/error-notice";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ActionLayer } from "@/components/ui/layers";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { useSelectedMembership } from "@/hooks/use-selected-membership";
 import { getSelectedTenantId } from "@/lib/selected-organization";
 import { formatVndAmount, isIntegerVndAmount } from "@/lib/utils";
-import { createFeePolicy, listFeePolicies } from "@/services/finance-service";
+import { changeFeePolicyStatus, createFeePolicy, listFeePolicies, updateFeePolicy } from "@/services/finance-service";
 import type { FeePolicy, FeePolicyType } from "@/types/management";
 
 import { feePolicyTypeDescription, FEE_POLICY_TYPE_LABELS } from "./finance-presenter";
 
 const POLICY_TYPES = Object.entries(FEE_POLICY_TYPE_LABELS) as Array<[FeePolicyType, string]>;
 
+function EditPolicyDialog({ tenantId, policy, onClose, onSaved }: { tenantId: string; policy: FeePolicy; onClose: () => void; onSaved: () => void }) {
+  const [name, setName] = useState(policy.name);
+  const [note, setNote] = useState(policy.note ?? "");
+  const [error, setError] = useState<unknown>();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setIsSubmitting(true);
+    setError(undefined);
+    try {
+      await updateFeePolicy(tenantId, policy.id, { name: name.trim(), note: note.trim() || undefined, version: policy.version });
+      onSaved();
+    } catch (reason) {
+      setError(reason);
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <Dialog title="Sửa chính sách" onClose={onClose}>
+      <form className="grid gap-3" onSubmit={save}>
+        <label className="grid gap-1 text-sm font-semibold">Tên chính sách<Input required maxLength={150} value={name} onChange={(event) => setName(event.target.value)} /></label>
+        <label className="grid gap-1 text-sm font-semibold">Ghi chú<Input maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} /></label>
+        <p className="text-sm text-muted">{feePolicyTypeDescription(policy)} · {formatVndAmount(policy.amount)}. Loại và mức giá không sửa được: muốn đổi giá, tạo chính sách mới rồi gán lại cho học viên từ ngày áp dụng.</p>
+        {error ? <ErrorNotice error={error} /> : null}
+        <div><Button type="submit" icon="done" disabled={isSubmitting}>{isSubmitting ? "Đang lưu…" : "Lưu chính sách"}</Button></div>
+      </form>
+    </Dialog>
+  );
+}
+
 export function FeePolicies() {
+  const { membership } = useSelectedMembership();
+  const canManage = membership?.permissions.includes("tuition.manage") ?? false;
+  const [editing, setEditing] = useState<FeePolicy>();
+  const [archiving, setArchiving] = useState<FeePolicy>();
   const [tenantId, setTenantId] = useState("");
   const [items, setItems] = useState<FeePolicy[]>([]);
   const [name, setName] = useState("");
@@ -98,6 +137,13 @@ export function FeePolicies() {
     }
   }
 
+  async function changeStatus(policy: FeePolicy, action: "archive" | "restore") {
+    setError(undefined);
+    await changeFeePolicyStatus(tenantId, policy.id, action);
+    setMessage(action === "archive" ? "Đã lưu trữ chính sách." : "Đã khôi phục chính sách.");
+    await load();
+  }
+
   return (
     <div>
       <PageHeader
@@ -122,8 +168,14 @@ export function FeePolicies() {
       <div className="mt-3" aria-live="polite">
         {isLoading ? <Spinner label="Đang tải chính sách" /> : null}
         {error ? <ErrorNotice error={error} /> : null}
+        {editing ? <EditPolicyDialog tenantId={tenantId} policy={editing} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); setMessage("Đã lưu chính sách."); void load(); }} /> : null}
+        {archiving ? (
+          <ConfirmDialog title={`Lưu trữ ${archiving.name}`} confirmLabel="Lưu trữ" tone="danger" onCancel={() => setArchiving(undefined)} onConfirm={async () => { await changeStatus(archiving, "archive"); setArchiving(undefined); }}>
+            <p>Không gán chính sách này cho ghi danh mới được nữa. Học viên đã gán vẫn được tính theo chính sách này cho đến khi bạn gán chính sách khác.</p>
+          </ConfirmDialog>
+        ) : null}
         {!isLoading && !error && items.length === 0 ? <Alert>Chưa có chính sách học phí.</Alert> : null}
-        {!isLoading && !error && items.length > 0 ? <div className="grid gap-3 sm:grid-cols-2">{items.map((item) => <Card key={item.id} className="p-5"><div className="flex justify-between gap-3"><div><h2 className="font-semibold">{item.name}</h2><p className="mt-1 text-sm text-muted">{feePolicyTypeDescription(item)}</p></div><strong className="text-primary-strong">{formatVndAmount(item.amount)}</strong></div>{item.note ? <p className="mt-3 text-sm text-muted">{item.note}</p> : null}<div className="mt-3"><Badge tone={item.status === "ACTIVE" ? "success" : "neutral"}>{item.status === "ACTIVE" ? "Đang áp dụng" : "Đã lưu trữ"}</Badge></div></Card>)}</div> : null}
+        {!isLoading && !error && items.length > 0 ? <div className="grid gap-3 sm:grid-cols-2">{items.map((item) => <Card key={item.id} className="p-5"><div className="flex justify-between gap-3"><div><h2 className="font-semibold">{item.name}</h2><p className="mt-1 text-sm text-muted">{feePolicyTypeDescription(item)}</p></div><strong className="text-primary-strong">{formatVndAmount(item.amount)}</strong></div>{item.note ? <p className="mt-3 text-sm text-muted">{item.note}</p> : null}<div className="mt-3 flex items-center justify-between gap-2"><Badge tone={item.status === "ACTIVE" ? "success" : "neutral"}>{item.status === "ACTIVE" ? "Đang áp dụng" : "Đã lưu trữ"}</Badge>{canManage ? <span className="flex gap-1">{item.status === "ACTIVE" ? <><IconButton icon="edit" label={`Sửa chính sách ${item.name}`} onClick={() => { setMessage(""); setEditing(item); }} /><IconButton icon="archive" label={`Lưu trữ chính sách ${item.name}`} variant="danger" onClick={() => { setMessage(""); setArchiving(item); }} /></> : <IconButton icon="refresh" label={`Khôi phục chính sách ${item.name}`} onClick={() => void changeStatus(item, "restore").catch(setError)} />}</span> : null}</div></Card>)}</div> : null}
       </div>
     </div>
   );

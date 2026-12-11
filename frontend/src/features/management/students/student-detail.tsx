@@ -13,6 +13,8 @@ import { ActionLayer } from "@/components/ui/layers";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
+import { PasswordResetDialog } from "@/components/password-reset-dialog";
+import { useToast } from "@/components/ui/toast";
 import { useSelectedMembership } from "@/hooks/use-selected-membership";
 import { ApiError } from "@/lib/api-error";
 import { getSelectedTenantId } from "@/lib/selected-organization";
@@ -27,7 +29,7 @@ import {
   linkGuardian,
   listGuardians,
   listStudentGuardians,
-  revokeGuardianAccount,
+  revokeGuardianAccount, issueGuardianPasswordLink,
   revokeGuardianLink,
   updateGuardian,
   updateStudent,
@@ -49,7 +51,7 @@ function GuardianAccountPanel({ tenantId, guardianId, canManage }: { tenantId: s
   const [account, setAccount] = useState<GuardianAccount>();
   const [identifier, setIdentifier] = useState(""); const [displayName, setDisplayName] = useState(""); const [initialPassword, setInitialPassword] = useState("");
   const [error, setError] = useState<unknown>(); const [isLoading, setIsLoading] = useState(true); const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRevoking, setIsRevoking] = useState(false);
+  const [isRevoking, setIsRevoking] = useState(false); const [isResetting, setIsResetting] = useState(false);
 
   const load = useCallback(async () => { setIsLoading(true); setError(undefined); try { setAccount(await getGuardianAccount(tenantId, guardianId)); } catch (reason) { setError(reason); } finally { setIsLoading(false); } }, [guardianId, tenantId]);
   useEffect(() => { const timer = setTimeout(() => void load(), 0); return () => clearTimeout(timer); }, [load]);
@@ -68,7 +70,13 @@ function GuardianAccountPanel({ tenantId, guardianId, canManage }: { tenantId: s
       {!isLoading && account ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span className={account.linked ? undefined : "text-muted"}>{account.linked ? `Đã cấp tài khoản cho ${account.displayName || account.email || account.phone || "người giám hộ"}.` : "Chưa cấp tài khoản phụ huynh."}</span>
-          {canManage && account.linked ? <IconButton icon="lock" label="Thu hồi tài khoản" variant="danger" onClick={() => setIsRevoking(true)} /> : null}
+          {canManage && account.linked ? (
+            <span className="flex gap-1">
+              <IconButton icon="key" label="Cấp lại mật khẩu" onClick={() => setIsResetting(true)} />
+              <IconButton icon="lock" label="Thu hồi tài khoản" variant="danger" onClick={() => setIsRevoking(true)} />
+            </span>
+          ) : null}
+          {isResetting ? <PasswordResetDialog name={account.displayName || account.email || account.phone || "người giám hộ"} recipient="learning" issue={(confirmation) => issueGuardianPasswordLink(tenantId, guardianId, confirmation)} onClose={() => setIsResetting(false)} /> : null}
           {canManage && !account.linked ? (
             <ActionLayer label="Cấp tài khoản" icon="key" title="Tài khoản phụ huynh">{() => (
               <form className="space-y-3" onSubmit={grant}>
@@ -202,7 +210,7 @@ function GuardianCreator({ tenantId, studentId, onChanged, onDone }: { tenantId:
 export function StudentDetail({ studentId }: { studentId: string }) {
   const [tenantId, setTenantId] = useState<string>(); const [student, setStudent] = useState<Student>(); const [guardians, setGuardians] = useState<StudentGuardian[]>([]);
   const [fullName, setFullName] = useState(""); const [birthDate, setBirthDate] = useState(""); const [phone, setPhone] = useState(""); const [email, setEmail] = useState(""); const [note, setNote] = useState("");
-  const [error, setError] = useState<unknown>(); const [isLoading, setIsLoading] = useState(true); const [isSubmitting, setIsSubmitting] = useState(false); const [success, setSuccess] = useState("");
+  const [error, setError] = useState<unknown>(); const [isLoading, setIsLoading] = useState(true); const [isSubmitting, setIsSubmitting] = useState(false); const toast = useToast();
   const [isArchiving, setIsArchiving] = useState(false); const [lastDay, setLastDay] = useState(""); const [isEditing, setIsEditing] = useState(false);
   const { membership, isLoading: isMembershipLoading } = useSelectedMembership();
   const canEdit = membership?.permissions.includes("student.update") ?? false;
@@ -228,16 +236,16 @@ export function StudentDetail({ studentId }: { studentId: string }) {
   useEffect(() => { if (isMembershipLoading) return; const timer = setTimeout(() => void load(), 0); return () => clearTimeout(timer); }, [isMembershipLoading, load]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); if (!tenantId || !student) return; setIsSubmitting(true); setError(undefined); setSuccess("");
-    try { const updated = await updateStudent(tenantId, student.id, { fullName: fullName.trim(), birthDate: birthDate || null, phone: phone.trim() || null, email: email.trim() || null, note: note.trim() || null, version: student.version }); setStudent(updated); setIsEditing(false); setSuccess("Đã cập nhật hồ sơ học viên."); }
+    event.preventDefault(); if (!tenantId || !student) return; setIsSubmitting(true); setError(undefined);
+    try { const updated = await updateStudent(tenantId, student.id, { fullName: fullName.trim(), birthDate: birthDate || null, phone: phone.trim() || null, email: email.trim() || null, note: note.trim() || null, version: student.version }); setStudent(updated); setIsEditing(false); toast("Đã cập nhật hồ sơ học viên."); }
     catch (reason) { setError(reason); }
     finally { setIsSubmitting(false); }
   }
 
   async function changeArchive(action: "archive" | "restore") {
     if (!tenantId || !student) return;
-    setIsSubmitting(true); setError(undefined); setSuccess("");
-    try { const updated = await changeStudentArchiveStatus(tenantId, student.id, action, action === "archive" ? lastDay || undefined : undefined); setStudent(updated); setIsArchiving(false); setSuccess(action === "archive" ? "Đã lưu trữ học viên và đóng các ghi danh." : "Đã khôi phục học viên."); }
+    setIsSubmitting(true); setError(undefined);
+    try { const updated = await changeStudentArchiveStatus(tenantId, student.id, action, action === "archive" ? lastDay || undefined : undefined); setStudent(updated); setIsArchiving(false); toast(action === "archive" ? "Đã lưu trữ học viên và đóng các ghi danh." : "Đã khôi phục học viên."); }
     catch (reason) { setError(reason); }
     finally { setIsSubmitting(false); }
   }
@@ -251,16 +259,15 @@ export function StudentDetail({ studentId }: { studentId: string }) {
   function openEdit() {
     if (!student) return;
     setFullName(student.fullName); setBirthDate(student.birthDate ?? ""); setPhone(student.phone ?? ""); setEmail(student.email ?? ""); setNote(student.note ?? "");
-    setError(undefined); setSuccess(""); setIsEditing(true);
+    setError(undefined); setIsEditing(true);
   }
   return (
     <div>
       <PageHeader back={{ href: "/manage/students", label: "Danh sách học viên" }} title={student.fullName} meta="Hồ sơ học viên" actions={<>
         <Badge tone={student.status === "ACTIVE" ? "success" : "neutral"}>{student.status === "ACTIVE" ? "Đang hoạt động" : "Đã lưu trữ"}</Badge>
-        {canChange ? <><IconButton icon="edit" label="Sửa hồ sơ" variant="secondary" onClick={openEdit} /><IconButton icon="archive" label="Lưu trữ" variant="danger" disabled={isSubmitting} onClick={() => { setError(undefined); setSuccess(""); setIsArchiving(true); }} /></> : null}
+        {canChange ? <><IconButton icon="edit" label="Sửa hồ sơ" variant="secondary" onClick={openEdit} /><IconButton icon="archive" label="Lưu trữ" variant="danger" disabled={isSubmitting} onClick={() => { setError(undefined); setIsArchiving(true); }} /></> : null}
         {canEdit && student.status === "ARCHIVED" ? <IconButton icon="refresh" label="Khôi phục" variant="secondary" disabled={isSubmitting} onClick={() => void changeArchive("restore")} /> : null}
       </>} />
-      {success ? <Alert tone="success" className="mb-3">{success}</Alert> : null}
       {!isEditing && !isArchiving && notice ? <div className="mb-3">{notice}</div> : null}
       <Card className="p-4">
         <dl className="grid gap-3 text-sm sm:grid-cols-2">

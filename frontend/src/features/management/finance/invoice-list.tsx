@@ -43,7 +43,7 @@ export function InvoiceList() {
       {isDrafting ? (
         <Dialog title="Tạo nháp hàng loạt" onClose={() => setIsDrafting(false)}>
             <form className="grid gap-3" onSubmit={(event: FormEvent) => { event.preventDefault(); setIsConfirming(true); }}>
-              <Input aria-label="Kỳ lập hóa đơn hàng loạt" required type="month" value={batchPeriod} onChange={(event) => setBatchPeriod(event.target.value)} />
+              <label className="grid gap-1 text-sm font-semibold">Kỳ lập hóa đơn<Input aria-label="Kỳ lập hóa đơn hàng loạt" required type="month" value={batchPeriod} onChange={(event) => setBatchPeriod(event.target.value)} /></label>
               <select aria-label="Lập cho lớp" value={batchClassId} onChange={(event) => setBatchClassId(event.target.value)}>
                 <option value="">Tất cả lớp</option>
                 {classes.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
@@ -60,7 +60,7 @@ export function InvoiceList() {
         </ConfirmDialog>
       ) : null}
       <div className="grid gap-2 sm:max-w-2xl sm:grid-cols-3">
-        <Input aria-label="Lọc kỳ hóa đơn" type="month" value={period} onChange={(event) => setPeriod(event.target.value)} />
+        <label className="flex items-center gap-2 text-sm font-semibold">Kỳ<Input className="min-w-0 flex-1" aria-label="Lọc kỳ hóa đơn" type="month" value={period} onChange={(event) => setPeriod(event.target.value)} /></label>
         <select aria-label="Lọc trạng thái hóa đơn" value={status} onChange={(event) => setStatus(event.target.value)}>
           <option value="">Tất cả hóa đơn</option><option value="DRAFT">Nháp</option><option value="ISSUED">Đã phát hành</option><option value="VOID">Đã hủy</option>
         </select>

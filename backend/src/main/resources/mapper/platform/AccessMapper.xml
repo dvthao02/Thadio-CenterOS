@@ -35,7 +35,7 @@
 	</select>
 
 	<select id="findMyMemberships" resultType="com.classos.identity.membership.MyMembershipRow">
-		SELECT t.id AS tenant_id, t.slug, mr.role_code, NULL::text AS custom_role_name
+		SELECT t.id AS tenant_id, t.slug, t.name AS tenant_name, mr.role_code, NULL::text AS custom_role_name
 		FROM platform.memberships m
 		JOIN platform.tenants t ON t.id = m.tenant_id
 		JOIN platform.membership_roles mr ON mr.membership_id = m.id
@@ -43,7 +43,7 @@
 		  AND m.status = 'ACTIVE'
 		  AND t.status = 'ACTIVE'
 		UNION ALL
-		SELECT t.id, t.slug, NULL, r.name
+		SELECT t.id, t.slug, t.name, NULL, r.name
 		FROM platform.memberships m
 		JOIN platform.tenants t ON t.id = m.tenant_id
 		JOIN platform.membership_tenant_roles a ON a.membership_id = m.id

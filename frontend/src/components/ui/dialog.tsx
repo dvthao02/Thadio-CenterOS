@@ -7,7 +7,7 @@ import { IconButton, IconLink } from "./button";
 /**
  * Hộp nổi dùng <dialog> của trình duyệt (tự giữ focus trong hộp, Esc để đóng lớp trên cùng).
  * `side` là ngăn trượt bên phải để xem và nhập liệu; `center` là hộp xác nhận. Cha chỉ render khi đang mở.
- * Ngăn mở trên ngăn khác thì hẹp hơn để lớp dưới còn ló ra. `fullHref` là trang riêng của bản ghi đang xem.
+ * Ngăn mở trên ngăn khác che lớp dưới để người dùng chỉ tập trung vào một tác vụ. `fullHref` là trang riêng của bản ghi đang xem.
  */
 export function Dialog({ title, onClose, variant = "side", size, fullHref, children }: {
   title: ReactNode;

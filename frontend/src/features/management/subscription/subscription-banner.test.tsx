@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "@/lib/api-error";
 
-import { SubscriptionBanner } from "./subscription-banner";
+import { SubscriptionBanner, SubscriptionChip } from "./subscription-banner";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock("@/services/tenant-service", () => ({ getTenantSubscriptionUsage: mocks.get }));
@@ -27,5 +27,24 @@ describe("SubscriptionBanner", () => {
     const { container } = render(<SubscriptionBanner />);
     await waitFor(() => expect(mocks.get).toHaveBeenCalled());
     await waitFor(() => expect(container).toBeEmptyDOMElement());
+  });
+
+  it("gói hoạt động bình thường chỉ hiện chip gọn, không chiếm vùng banner", async () => {
+    const active = { planCode: "CENTER", planName: "Trung tâm", state: "ACTIVE", endsOn: null, daysLeft: null, studentLimit: 300, activeStudents: 125 } as const;
+    mocks.get.mockResolvedValue(active);
+    const { container } = render(<SubscriptionBanner />);
+    await waitFor(() => expect(mocks.get).toHaveBeenCalled());
+    await waitFor(() => expect(container).toBeEmptyDOMElement());
+
+    render(<SubscriptionChip subscription={active} />);
+    expect(screen.getByText("Trung tâm")).toBeInTheDocument();
+    expect(screen.getByText("125/300 học viên")).toBeInTheDocument();
+  });
+
+  it("ưu tiên cảnh báo hết hạn khi đồng thời chạm hạn mức", async () => {
+    mocks.get.mockResolvedValue({ planCode: "FREE", planName: "Miễn phí", state: "EXPIRED", endsOn: "2026-12-08", daysLeft: 0, studentLimit: 30, activeStudents: 30 });
+    render(<SubscriptionBanner />);
+    expect(await screen.findByText("Gói đã hết hạn — đang dùng hạn mức gói miễn phí")).toBeInTheDocument();
+    expect(screen.queryByText("Đã chạm hạn mức học viên")).not.toBeInTheDocument();
   });
 });

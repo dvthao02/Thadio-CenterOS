@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FeePolicies } from "./fee-policies";
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn() }));
-vi.mock("@/services/finance-service", () => ({ listFeePolicies: mocks.list, createFeePolicy: mocks.create }));
+const mocks = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), update: vi.fn(), archive: vi.fn() }));
+vi.mock("@/services/finance-service", () => ({ listFeePolicies: mocks.list, createFeePolicy: mocks.create, updateFeePolicy: mocks.update, changeFeePolicyStatus: mocks.archive }));
+const membership = vi.hoisted(() => ({ current: { permissions: ["tuition.read", "tuition.manage"] } }));
+vi.mock("@/hooks/use-selected-membership", () => ({ useSelectedMembership: () => ({ membership: membership.current, isLoading: false }) }));
 
 describe("FeePolicies", () => {
   beforeEach(() => {
@@ -48,5 +50,35 @@ describe("FeePolicies", () => {
       amount: "5000000",
       note: undefined,
     });
+  });
+
+  const policy = { id: "p1", name: "Theo buổi", type: "PER_SESSION", amount: "100000", currency: "VND", note: null, sessionsCount: null, status: "ACTIVE", version: 2 };
+
+  it("sửa tên và ghi chú; mức giá không sửa được", async () => {
+    const user = userEvent.setup();
+    mocks.list.mockResolvedValue({ items: [policy] });
+    mocks.update.mockResolvedValue({});
+    render(<FeePolicies />);
+
+    await user.click(await screen.findByRole("button", { name: "Sửa chính sách Theo buổi" }));
+    expect(screen.queryByLabelText("Số tiền VND")).not.toBeInTheDocument();
+    await user.clear(screen.getByLabelText("Tên chính sách"));
+    await user.type(screen.getByLabelText("Tên chính sách"), "Theo buổi 2026");
+    await user.click(screen.getByRole("button", { name: "Lưu chính sách" }));
+
+    expect(mocks.update).toHaveBeenCalledWith("tenant-1", "p1", { name: "Theo buổi 2026", note: undefined, version: 2 });
+  });
+
+  it("lưu trữ hỏi lại trước khi làm", async () => {
+    const user = userEvent.setup();
+    mocks.list.mockResolvedValue({ items: [policy] });
+    mocks.archive.mockResolvedValue({});
+    render(<FeePolicies />);
+
+    await user.click(await screen.findByRole("button", { name: "Lưu trữ chính sách Theo buổi" }));
+    expect(mocks.archive).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Lưu trữ" }));
+
+    expect(mocks.archive).toHaveBeenCalledWith("tenant-1", "p1", "archive");
   });
 });

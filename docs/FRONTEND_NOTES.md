@@ -224,3 +224,22 @@ Chờ cập nhật sau khi chạy `pnpm lint`, `pnpm typecheck`, `pnpm test`, `p
 - `IconButton` luôn có `label` tiếng Việt (làm `aria-label` và chú thích khi rê chuột).
 - Kiểm tra thật: `check.ps1 -SkipBackend` đạt (61 file / 162 test, lint, typecheck, build). Đã mở trên trình duyệt với API dev: lớp, ngăn học viên chồng trên ngăn lớp, hóa đơn, thu tiền từ công nợ, thêm nhân sự, học viên ở 390px, cổng phụ huynh, ngăn trung tâm ở Admin Portal.
 - Chưa bấm thử trên trình duyệt: các thao tác ghi trong ngăn (thu tiền, phát hành, hủy), in phiếu thu và thẻ QR từ trong ngăn.
+
+## Cập nhật 2026-12-09 — Thử trọn luồng với API dev
+
+- Đã bấm thật: chính sách học phí, hồ sơ giáo viên, tạo và kích hoạt lớp, ghi danh, gán học phí, tạo và hủy buổi, điểm danh ở 390px, thu theo đợt, điều chỉnh hóa đơn, thu và hủy phiếu thu, xuất CSV công nợ, báo cáo, thêm học viên và người giám hộ, kết thúc ghi danh, kết thúc lớp, cổng phụ huynh ở 390px. Không có phản hồi API từ 400 trở lên.
+- Đã sửa: hóa đơn thiếu dòng điều chỉnh; học viên đã nghỉ vẫn nằm trong danh sách đang ghi danh; lớp đã kết thúc còn nút ghi danh và tạo buổi; ngăn học phí không cho biết đang áp dụng gì; tạo lớp xong không mở lớp; ghi danh không báo đã xong; nút "Phát hành 0 nháp"; ô ngày thu và ô kỳ không có nhãn; số tiền bị xuống dòng trên điện thoại; thiếu biểu tượng tab (`app/icon.svg`).
+- Chưa thử: in phiếu thu và thẻ QR, quét camera, nhập CSV, tài khoản vai giáo viên và kế toán, điện thoại thật.
+
+## Cập nhật 2026-12-09 — Chuẩn hóa điều hướng và vận hành trung tâm
+
+- Navigation Management Portal được gom theo công việc, đào tạo, học phí, báo cáo và cài đặt; chỉ hiện mục người dùng có quyền. Thêm trang Lịch học toàn trung tâm, Giáo viên riêng, hub Báo cáo và dùng tên trung tâm thay cho slug.
+- Lịch học hỗ trợ tuần, lọc lớp/trạng thái, phân trang, tạo/sửa/hủy buổi và tạo lịch lặp; chống response cũ ghi đè khi đổi bộ lọc nhanh. Danh sách giáo viên có phân trang backend, lưu trữ/khôi phục và tách khỏi quản lý tài khoản/phân quyền.
+- Shell mobile có focus trap, `inert`, khôi phục focus; panel lồng nhau che lớp dưới rõ hơn. Header gọn, banner gói chỉ hiện khi cần, thông báo hiển thị lần lượt; Report Hub tự kiểm tra `report.read`.
+- Kiểm tra thật: frontend 70 file / 191 test, lint, typecheck và production build đều đạt; backend 215 unit + 458 integration test đạt khi bỏ bước repackage vì JAR dev đang được tiến trình khác sử dụng.
+
+## Cập nhật 2026-12-09 — Sửa lớp, chính sách học phí và cấp lại mật khẩu
+
+- `one-time-link.tsx` và `identity-fields.tsx` chuyển từ `features/platform` sang `components/` để cổng quản lý dùng chung.
+- `components/password-reset-dialog.tsx`: người cấp nhập lại mật khẩu của mình rồi nhận link dùng một lần. `passwordLinkUrl(origin, token, recipient)` đổi sang tên miền con của người nhận.
+- Nút "Cấp lại mật khẩu" ở Nhân sự (thành viên đang hoạt động, trừ chủ trung tâm) và ở tài khoản người giám hộ trong hồ sơ học viên. Điều kiện thật nằm ở backend.

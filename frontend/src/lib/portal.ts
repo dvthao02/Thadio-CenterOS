@@ -38,10 +38,11 @@ export function portalForPath(pathname: string): Portal | null {
   return null;
 }
 
-/** Link gửi cho chủ trung tâm: khi quản trị đang ở tên miền admin. thì trỏ sang center. để họ đăng nhập được. */
-export function passwordLinkUrl(origin: string, token: string): string {
+/** Link đặt mật khẩu trỏ về tên miền cổng của người nhận: người cấp có thể đang đứng ở cổng khác. */
+export function passwordLinkUrl(origin: string, token: string, recipient: "management" | "learning" = "management"): string {
   const url = new URL("/activate", origin);
-  if (portalForHost(url.host) === "platform") url.hostname = url.hostname.replace(/^admin\./, "center.");
+  const current = portalForHost(url.host);
+  if (current && current !== recipient) url.hostname = url.hostname.replace(/^[^.]+\./, recipient === "learning" ? "parent." : "center.");
   url.hash = `token=${token}`;
   return url.toString();
 }

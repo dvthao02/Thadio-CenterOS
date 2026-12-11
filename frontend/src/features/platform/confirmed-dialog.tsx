@@ -8,7 +8,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { IdentityConfirmation } from "@/types/tenant";
 
-import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "./identity-fields";
+import { EMPTY_CONFIRMATION, IdentityFields, toConfirmation } from "@/components/identity-fields";
 
 /** Hộp xác nhận cho việc đổi quyền: nêu hậu quả, bắt nhập lại mật khẩu, lỗi hiện ngay trong hộp. */
 export function ConfirmedDialog({ title, confirmLabel, tone = "primary", onConfirm, onClose, children }: {

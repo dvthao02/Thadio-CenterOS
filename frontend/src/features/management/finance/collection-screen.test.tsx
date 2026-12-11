@@ -87,6 +87,14 @@ describe("Thu theo đợt", () => {
     expect(await screen.findByText(/Hãy bôi đen nội dung rồi sao chép tay/)).toBeInTheDocument();
   });
 
+  it("không còn nháp thì không bày nút phát hành", async () => {
+    mocks.collection.mockResolvedValue({ period: "2026-11", periodEnded: true, items: [item("1", "An", "ISSUED")] });
+    render(<CollectionScreen />);
+
+    await screen.findByRole("button", { name: "Tính nháp" });
+    expect(screen.queryByRole("button", { name: /^Phát hành/ })).not.toBeInTheDocument();
+  });
+
   it("tin báo phí lấy đúng số còn phải thu và không bịa thông tin ngân hàng", () => {
     const message = noticeMessage(item("1", "An", "ISSUED"), "2026-11");
     expect(message).toContain("Học phí tháng 11/2026 còn phải đóng: 300.000");
